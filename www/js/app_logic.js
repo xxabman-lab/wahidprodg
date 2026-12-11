@@ -1,0 +1,106 @@
+/**
+ * 🛠️ WahidProDG 2026+ - Clean Navigation, Workflow Ribbon, Popover & Sidebar Controller
+ */
+
+document.addEventListener('DOMContentLoaded', () => {
+    const menuToggle = document.getElementById('menu-toggle') || document.querySelector('.menu-toggle');
+    const sidebar = document.getElementById('sidebar');
+    const closeBtns = document.querySelectorAll('#sidebar .close-btn');
+
+    if (menuToggle) {
+        menuToggle.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (sidebar) sidebar.classList.toggle('active');
+        });
+    }
+
+    closeBtns.forEach(btn => {
+        btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (sidebar) sidebar.classList.remove('active');
+        });
+    });
+
+    document.addEventListener('click', (e) => {
+        if (sidebar && sidebar.classList.contains('active') &&
+            !sidebar.contains(e.target) &&
+            (!menuToggle || !menuToggle.contains(e.target))) {
+            sidebar.classList.remove('active');
+        }
+
+        const langWrap = document.getElementById('langDropdownWrap');
+        const langPop = document.getElementById('langMenuPopover');
+        if (langPop && langPop.classList.contains('open') && langWrap && !langWrap.contains(e.target)) {
+            langPop.classList.remove('open');
+        }
+    });
+});
+
+function toggleSidebar() {
+    const sidebar = document.getElementById('sidebar');
+    if (sidebar) sidebar.classList.toggle('active');
+}
+
+function closeSidebar() {
+    const sidebar = document.getElementById('sidebar');
+    if (sidebar) sidebar.classList.remove('active');
+}
+
+function openSidebar() {
+    const sidebar = document.getElementById('sidebar');
+    if (sidebar) sidebar.classList.add('active');
+}
+
+function switchPage(pageName) {
+    let pageId = pageName || 'dashboardPage';
+    if (!pageId.endsWith('Page')) pageId += 'Page';
+    if (pageId === 'homePage') pageId = 'dashboardPage';
+
+    const pages = document.querySelectorAll('.page, section[id$="Page"]');
+    pages.forEach(p => {
+        p.style.display = 'none';
+        p.classList.remove('active');
+    });
+
+    const navId = pageId.replace('Page', '');
+    document.querySelectorAll('.nav-item').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.page === navId);
+    });
+    document.querySelectorAll('.wf-tab').forEach(tab => {
+        tab.classList.toggle('active', tab.dataset.wf === navId);
+    });
+
+    const targetPage = document.getElementById(pageId);
+    if (targetPage) {
+        targetPage.style.display = 'block';
+        requestAnimationFrame(() => targetPage.classList.add('active'));
+    }
+
+    // Trigger page-specific workspace rendering
+    if (navId === 'aiadvisor' && window.AIMechanicAdvisor) {
+        window.AIMechanicAdvisor.analyzeAndRender();
+    } else if (navId === 'reports' && typeof window.renderPrintableReportSheet === 'function') {
+        window.renderPrintableReportSheet();
+    } else if (navId === 'dtc') {
+        if (typeof window.renderMultiSystemScanGrid === 'function') window.renderMultiSystemScanGrid();
+        if (typeof window.ensureDtcEncyclopediaInit === 'function') window.ensureDtcEncyclopediaInit();
+    } else if (navId === 'modules' && typeof window.renderEcuModulesPage === 'function') {
+        window.renderEcuModulesPage();
+    } else if (navId === 'updates' && window.LiveUpdatesHub) {
+        window.LiveUpdatesHub.renderHubPage();
+    }
+
+    if (window.innerWidth <= 1080) {
+        closeSidebar();
+    }
+}
+
+window.showPage = switchPage;
+window.switchPage = switchPage;
+window.toggleSidebar = toggleSidebar;
+window.openSidebar = openSidebar;
+window.closeSidebar = closeSidebar;
+
+window.addEventListener('load', () => {
+    switchPage('dashboardPage');
+});

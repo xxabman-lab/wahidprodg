@@ -1,0 +1,1400 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+        content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">
+    <title>WahidProDG 2026+ | Global Cloud Automotive Diagnostic &amp; AI Suite</title>
+    <meta name="description" content="Full-Stack Cloud & Field OBD-II / UDS Automotive Diagnostic Platform — 20 Languages, 112+ Car Brands, Smart Simulator, AI Mechanic & Pro PDF Reports">
+
+    <!-- PWA Manifest -->
+    <link rel="manifest" href="manifest.json">
+
+    <!-- Apple iOS / Safari PWA Support -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="WahidProDG">
+    <link rel="icon" type="image/png" href="logo.png">
+    <link rel="apple-touch-icon" href="logo.png">
+
+    <!-- Theme Color -->
+    <meta name="theme-color" content="#0b1120">
+    <meta name="msapplication-TileColor" content="#0b1120">
+
+    <!-- Fonts & Styles -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js" defer></script>
+
+    <!-- Service Worker (Web/Cloud HTTP(S) only; skipped on file:/// or native Capacitor) -->
+    <script>
+        if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+            window.addEventListener('load', () => {
+                const isNative = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+                if (isNative) {
+                    navigator.serviceWorker.getRegistrations().then(regs => regs.forEach(r => r.unregister())).catch(() => {});
+                } else {
+                    navigator.serviceWorker.register('sw.js').catch(() => {});
+                }
+            });
+        }
+    </script>
+</head>
+
+<body>
+    <!-- Splash Screen -->
+    <div id="splash-screen" class="pro-splash">
+        <div class="splash-box">
+            <img src="logo.png" id="splash-logo" alt="WahidProDG">
+            <div class="splash-title">WAHID PRO DG <span>CLOUD &amp; VCI GLOBAL EDITION</span></div>
+            <div class="splash-bar"><div class="splash-bar-fill"></div></div>
+        </div>
+    </div>
+    <script>
+        window.addEventListener('load', () => {
+            setTimeout(() => {
+                const splash = document.getElementById('splash-screen');
+                if (splash) splash.style.display = 'none';
+            }, 650);
+        });
+    </script>
+
+    <!-- Smart Notification Bar -->
+    <div class="smart-notification-bar hidden" id="notificationBar" style="display:none;">
+        <div class="notification-content">
+            <span class="notification-icon" id="notificationIcon">🔔</span>
+            <span class="notification-text" id="notificationText">WahidProDG 2026+ Ready</span>
+        </div>
+        <button type="button" class="notification-close" onclick="closeNotification()">✕</button>
+    </div>
+
+    <!-- Sidebar (Autel MaxiSys / Launch X431 Grade Diagnostic Navigation) -->
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-header" id="sidebarHeader">
+            <div class="brand-lockup">
+                <img src="logo.png" alt="WahidProDG" class="logo-image">
+                <div>
+                    <h1 id="appTitle">WahidProDG</h1>
+                    <span class="pro-edition-tag" dir="ltr">GLOBAL CLOUD V5.0</span>
+                </div>
+            </div>
+            <button type="button" class="close-btn" aria-label="Close Menu">✕</button>
+        </div>
+
+        <nav class="sidebar-nav">
+            <div class="nav-group-label" data-lang="nav_core">منظومة الفحص الأساسية</div>
+            <button type="button" class="nav-item active" data-page="dashboard" onclick="switchPage('dashboard')">
+                <span class="nav-icon">📡</span>
+                <span class="nav-text" data-text="dashboard">الاتصال والمحاكي</span>
+            </button>
+            <button type="button" class="nav-item" data-page="dtc" onclick="switchPage('dtc')">
+                <span class="nav-icon">🔍</span>
+                <span class="nav-text" data-text="dtc">الفحص الشامل للأعطال</span>
+            </button>
+            <button type="button" class="nav-item" data-page="live" onclick="switchPage('live')">
+                <span class="nav-icon">📊</span>
+                <span class="nav-text" data-text="live">البيانات الحية والعدادات</span>
+            </button>
+            <button type="button" class="nav-item" data-page="prolab" onclick="switchPage('prolab')">
+                <span class="nav-icon">❄️</span>
+                <span class="nav-text" data-text="prolab">الإطار المجمد والجاهزية</span>
+            </button>
+            <button type="button" class="nav-item" data-page="battery" onclick="switchPage('battery')">
+                <span class="nav-icon">🔋</span>
+                <span class="nav-text" data-text="battery">فحص البطارية والدينامو</span>
+            </button>
+            <button type="button" class="nav-item nav-item-ai" data-page="aiadvisor" onclick="switchPage('aiadvisor')">
+                <span class="nav-icon">🤖</span>
+                <span class="nav-text" data-text="aiadvisor">المساعد الذكي وموقع القطعة</span>
+            </button>
+            <button type="button" class="nav-item" data-page="reports" onclick="switchPage('reports')">
+                <span class="nav-icon">📄</span>
+                <span class="nav-text" data-text="reports">تقرير PDF الاحترافي</span>
+            </button>
+            <button type="button" class="nav-item nav-item-updates" data-page="updates" onclick="switchPage('updates')">
+                <span class="nav-icon">🌐</span>
+                <span class="nav-text" data-text="updates">مركز التحديثات الحية</span>
+                <span class="nav-live-pill has-new" id="sidebarUpdatesBadge" dir="ltr">NEW</span>
+            </button>
+
+            <div class="nav-group-label" data-lang="nav_adv">وظائف الورش المتقدمة</div>
+            <button type="button" class="nav-item" data-page="modules" onclick="switchPage('modules')">
+                <span class="nav-icon">🔌</span>
+                <span class="nav-text" data-text="modules">وحدات كمبيوتر السيارة</span>
+            </button>
+            <button type="button" class="nav-item" data-page="coding" onclick="switchPage('coding')">
+                <span class="nav-icon">⚙️</span>
+                <span class="nav-text" data-text="coding">التكويد والبرمجة</span>
+            </button>
+            <button type="button" class="nav-item" data-page="tests" onclick="switchPage('tests')">
+                <span class="nav-icon">🧪</span>
+                <span class="nav-text" data-text="tests">الاختبارات النشطة</span>
+            </button>
+            <button type="button" class="nav-item" data-page="mileage" onclick="switchPage('mileage')">
+                <span class="nav-icon">🛡️</span>
+                <span class="nav-text" data-text="mileage">كشف التلاعب بالعداد</span>
+            </button>
+            <button type="button" class="nav-item" data-page="datalog" onclick="switchPage('datalog')">
+                <span class="nav-icon">📈</span>
+                <span class="nav-text" data-text="datalog">تسجيل البيانات (CSV)</span>
+            </button>
+            <button type="button" class="nav-item" data-page="maps" onclick="switchPage('maps')">
+                <span class="nav-icon">🗺️</span>
+                <span class="nav-text" data-text="maps">تحديث الخرائط</span>
+            </button>
+            <button type="button" class="nav-item" data-page="themes" onclick="switchPage('themes')">
+                <span class="nav-icon">🎨</span>
+                <span class="nav-text" data-text="themes">تخصيص المظهر</span>
+            </button>
+            <button type="button" class="nav-item" data-page="settings" onclick="switchPage('settings')">
+                <span class="nav-icon">⚡</span>
+                <span class="nav-text" data-text="settings">الإعدادات العامة</span>
+            </button>
+        </nav>
+
+        <div class="sidebar-footer">
+            <div class="connection-box" id="connectionBox" onclick="openConnModal()">
+                <div class="status-indicator disconnected" id="statusIndicator"></div>
+                <div class="conn-box-meta">
+                    <span id="connectionText">جاهز (المحاكي الذكي)</span>
+                    <small id="sidebarProtoText" dir="ltr">OBD-II / CAN / UDS</small>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Top Diagnostic Command Bar -->
+    <header class="top-bar no-print">
+        <div class="topbar-start">
+            <button type="button" class="menu-toggle" id="menu-toggle" onclick="toggleSidebar()" aria-label="Menu">
+                ☰
+            </button>
+            <div class="topbar-title">
+                <h2 id="topbarTitleText" dir="ltr">WAHID PRO DG</h2>
+                <span class="vci-badge" id="topbarProtocolBadge" dir="ltr">OBD-II / CAN / UDS</span>
+            </div>
+            <button type="button" class="pro-top-btn vehicle-top-pill" id="topVehicleBtn" onclick="openGlobalVehicleModal()" title="112+ Global Car Brands">
+                <span>🚗</span>
+                <span id="topVehicleLabel">DS Automobiles • DS 5</span>
+                <span class="chevron-mini">▾</span>
+            </button>
+        </div>
+
+        <div class="topbar-actions">
+            <button type="button" class="pro-top-btn sim-btn" id="quickSimBtn" onclick="toggleQuickSimulator()" title="Online Smart Vehicle Simulator">
+                <span>🎮</span> <span data-lang="sim_quick_btn">المحاكي الذكي</span>
+            </button>
+
+            <div id="headerVoltagePill" class="voltage-pill" dir="ltr" title="Battery Voltage">
+                <span>🔋</span><strong id="headerVoltage">--.-V</strong>
+            </div>
+
+            <!-- Live Global Updates Notification Bell & Popover -->
+            <div class="updates-bell-wrap" id="updatesBellWrap">
+                <button type="button" class="pro-top-btn bell-top-btn has-unread" id="topUpdatesBellBtn"
+                    onclick="LiveUpdatesHub.toggleBellMenu(event)" title="Live Global Updates & Alerts">
+                    <span class="bell-emoji">🔔</span>
+                    <span class="bell-unread-badge" id="updatesBellBadge" dir="ltr">4</span>
+                </button>
+                <div class="bell-menu-popover" id="updatesBellPopover" onclick="event.stopPropagation()">
+                    <div class="bell-pop-header flex-between">
+                        <strong data-lang="notif_bell_title">🔔 إشعارات التحديثات العالمية الحية</strong>
+                        <button type="button" class="preset-chip" onclick="LiveUpdatesHub.checkNow()" title="Refresh">🔄</button>
+                    </div>
+                    <div class="bell-notif-list" id="updatesBellList"></div>
+                    <div class="bell-pop-footer">
+                        <button type="button" class="btn btn-primary btn-sm" style="width:100%;" onclick="LiveUpdatesHub.downloadAll()">
+                            <span data-lang="notif_download_all">⬇️ تحميل الكل وتحديث النظام</span>
+                        </button>
+                        <button type="button" class="btn btn-glass btn-xs" style="width:100%;" onclick="LiveUpdatesHub.openHubSection('all')">
+                            <span data-lang="notif_open_hub">فتح مركز التحديثات الحية ←</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 20-Language Searchable Global Dropdown -->
+            <div class="lang-dropdown-wrap" id="langDropdownWrap">
+                <button type="button" class="pro-top-btn lang-btn" id="quickLangToggleBtn" onclick="toggleLangMenu(event)" title="20 World Languages">
+                    <span id="currentLangFlag">🇸🇦</span>
+                    <span id="quickLangLabel">العربية</span>
+                    <span class="chevron-mini">▾</span>
+                </button>
+                <div class="lang-menu-popover" id="langMenuPopover">
+                    <div class="lang-search-box">
+                        <input type="text" id="langSearchInput" class="pro-input"
+                            placeholder="🔍 العربية, English, Français, 中文..."
+                            oninput="filterLangList(this.value)" onclick="event.stopPropagation()">
+                    </div>
+                    <div class="lang-options-list" id="langOptionsList"></div>
+                </div>
+            </div>
+
+            <button type="button" class="pro-top-btn icon-only" id="connSettingsBtn" onclick="openConnModal()" title="VCI Connection Settings">
+                ⚙️
+            </button>
+            <button type="button" class="btn btn-primary top-connect-btn" id="connectBtnHeader" onclick="connectToCar()">
+                <span>🔌</span> <span data-lang="connect_btn">اتصال</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Diagnostic Workspace -->
+    <main class="main-content" id="mainContent">
+        <!-- Optional file:/// Notice Banner (Auto-hidden on http://localhost:8080 & Railway HTTPS) -->
+        <div id="fileProtocolBanner" class="file-protocol-banner no-print" style="display:none;">
+            <div>
+                ⚠️ <strong id="fileProtoMsg">أنت تفتح التطبيق عبر مسار ملف محلي (file:///). للحصول على أقصى سرعة وجسر السحابة الكامل، افتحه عبر الخادم:</strong>
+                <a href="http://localhost:8080" dir="ltr" style="color:#38bdf8; font-weight:800; margin-inline:6px;">http://localhost:8080</a>
+            </div>
+            <button type="button" class="btn btn-xs btn-glass" onclick="this.parentElement.style.display='none'">✕</button>
+        </div>
+
+        <!-- 3-Stage Live Connection Pipeline + Workflow Bar -->
+        <div class="pipeline-wrapper no-print">
+            <div class="conn-pipeline-bar" id="connectionPipelineBar">
+                <div class="pipeline-stage" id="stageWifiBox" onclick="openConnModal()">
+                    <span class="stage-dot idle" id="stageWifiDot"></span>
+                    <div class="stage-info">
+                        <strong data-lang="stage1_title">1. الرابط / الشبكة</strong>
+                        <small id="stageWifiDetail" dir="ltr">Cloud Sim / WiFi / BLE / USB</small>
+                    </div>
+                </div>
+                <div class="pipeline-arrow">➔</div>
+                <div class="pipeline-stage" id="stageObdBox" onclick="openConnModal()">
+                    <span class="stage-dot idle" id="stageObdDot"></span>
+                    <div class="stage-info">
+                        <strong data-lang="stage2_title">2. جهاز الفحص OBD-II</strong>
+                        <small id="stageObdDetail" dir="ltr">ELM327 / STN1110 / VCI</small>
+                    </div>
+                </div>
+                <div class="pipeline-arrow">➔</div>
+                <div class="pipeline-stage" id="stageEcuBox" onclick="openConnModal()">
+                    <span class="stage-dot idle" id="stageEcuDot"></span>
+                    <div class="stage-info">
+                        <strong data-lang="stage3_title">3. كمبيوتر السيارة ECU</strong>
+                        <small id="stageEcuDetail" dir="ltr">CAN / ISO / KWP / UDS</small>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sequential Diagnostic Flow Tabs -->
+            <div class="workflow-ribbon">
+                <button type="button" class="wf-tab active" data-wf="dashboard" onclick="switchPage('dashboard')" data-lang="wf_1">1. السيارة والمحاكي</button>
+                <button type="button" class="wf-tab" data-wf="dtc" onclick="switchPage('dtc')" data-lang="wf_2">2. الفحص الشامل</button>
+                <button type="button" class="wf-tab" data-wf="live" onclick="switchPage('live')" data-lang="wf_3">3. البيانات الحية</button>
+                <button type="button" class="wf-tab" data-wf="prolab" onclick="switchPage('prolab')" data-lang="wf_4">4. الإطار المجمد والجاهزية</button>
+                <button type="button" class="wf-tab" data-wf="aiadvisor" onclick="switchPage('aiadvisor')" data-lang="wf_5">5. المساعد الذكي AI</button>
+                <button type="button" class="wf-tab" data-wf="reports" onclick="switchPage('reports')" data-lang="wf_6">6. تقرير PDF</button>
+            </div>
+        </div>
+
+        <div class="pages-container">
+
+            <!-- ==================== 1. DASHBOARD / VEHICLE & SMART SIMULATOR ==================== -->
+            <section id="dashboardPage" class="page page-content active">
+                <!-- Online Smart Simulator Control Strip (Works 100% in Browser on Railway & Locally) -->
+                <div class="sim-control-banner pro-panel">
+                    <div class="sim-banner-head">
+                        <div>
+                            <h3 data-lang="sim_panel_title">🎮 المحاكي السحابي الذكي بدون سيارة (يعمل أونلاين فوراً على جميع الأجهزة)</h3>
+                            <p data-lang="sim_panel_desc">اختر أي سيارة من أكثر من 110 ماركات عالمية واختبر الفحص الشامل، التكويد، الاختبارات النشطة، العدادات، الذكاء الاصطناعي وتقارير PDF فوراً.</p>
+                        </div>
+                        <div class="sim-banner-actions" style="display:flex; gap:8px; flex-wrap:wrap;">
+                            <button type="button" class="btn btn-primary btn-sm" onclick="openGlobalVehicleModal()">
+                                🌍 <span data-lang="select_car_top">اختر السيارة (110+ ماركة)</span>
+                            </button>
+                            <button type="button" class="btn btn-info btn-sm" onclick="connectLocalTcpSimulator()">
+                                🖥️ <span data-lang="sim_tcp_btn">محاكي TCP محلي (127.0.0.1)</span>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="sim-scenarios-grid">
+                        <button type="button" class="scenario-btn" data-scenario="healthy" onclick="activateVirtualScenario('healthy')">
+                            <span class="sc-dot ok"></span>
+                            <div>
+                                <strong data-lang="sc_healthy">سيارة سليمة تماماً (بدون أعطال)</strong>
+                                <small dir="ltr">0 DTCs • 14.3V • 90°C</small>
+                            </div>
+                        </button>
+                        <button type="button" class="scenario-btn" data-scenario="misfire_lean" onclick="activateVirtualScenario('misfire_lean')">
+                            <span class="sc-dot crit"></span>
+                            <div>
+                                <strong data-lang="sc_misfire">عطل إشعال وأكسجين (P0300 / P0171)</strong>
+                                <small dir="ltr">P0300 • P0171 • P0130</small>
+                            </div>
+                        </button>
+                        <button type="button" class="scenario-btn" data-scenario="turbo_boost" onclick="activateVirtualScenario('turbo_boost')">
+                            <span class="sc-dot warn"></span>
+                            <div>
+                                <strong data-lang="sc_turbo">عطل تيربو وفلتر DPF (P0234)</strong>
+                                <small dir="ltr">P0234 • P2002 • P0101</small>
+                            </div>
+                        </button>
+                        <button type="button" class="scenario-btn" data-scenario="battery_abs" onclick="activateVirtualScenario('battery_abs')">
+                            <span class="sc-dot crit"></span>
+                            <div>
+                                <strong data-lang="sc_bat_abs">ضعف بطارية وحساس ABS (C0035)</strong>
+                                <small dir="ltr">C0035 • P0562 • 11.4V</small>
+                            </div>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Quick Action Tiles (Autel MaxiSys Diagnostic Launcher Style) -->
+                <div class="quick-launcher-grid">
+                    <button type="button" class="launcher-tile tile-cyan" onclick="openConnModal()">
+                        <span class="tile-icon">📶</span>
+                        <strong data-lang="tile_vci">ربط قطعة OBD-II / VCI</strong>
+                        <small data-lang="tile_vci_sub">WiFi • Bluetooth • USB WebSerial</small>
+                    </button>
+                    <button type="button" class="launcher-tile tile-red" onclick="switchPage('dtc'); autoFullScan();">
+                        <span class="tile-icon">🔍</span>
+                        <strong data-lang="tile_autoscan">الفحص الشامل للأنظمة</strong>
+                        <small data-lang="tile_autoscan_sub">فحص 8 أنظمة • Mode 03 / 07 / 0A</small>
+                    </button>
+                    <button type="button" class="launcher-tile tile-emerald" onclick="switchPage('live'); startLiveData();">
+                        <span class="tile-icon">📊</span>
+                        <strong data-lang="tile_livedata">البيانات الحية</strong>
+                        <small data-lang="tile_livedata_sub">عدادات ورسوم بيانية لحظية</small>
+                    </button>
+                    <button type="button" class="launcher-tile tile-amber" onclick="switchPage('aiadvisor')">
+                        <span class="tile-icon">🤖</span>
+                        <strong data-lang="tile_ai">المساعد الذكي AI</strong>
+                        <small data-lang="tile_ai_sub">موقع القطعة والأسعار والفيديو</small>
+                    </button>
+                </div>
+
+                <div class="dashboard-grid">
+                    <!-- Vehicle Identity & VIN Decoder + 112-Brand Selector -->
+                    <div class="dash-card glass-card">
+                        <div class="card-header flex-between" style="flex-wrap:wrap;">
+                            <h3 data-lang="car_info">🚗 السيارة المختارة وفك رقم الهيكل (Auto VIN)</h3>
+                            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                                <button type="button" class="btn btn-info btn-xs" onclick="openGlobalVehicleModal()" data-lang="manual_car_btn">🌍 اختر أي سيارة (110+ ماركة)</button>
+                                <button type="button" class="btn btn-primary btn-xs" onclick="readVehicleIdentity()" dir="ltr">🔄 Mode 09 VIN</button>
+                            </div>
+                        </div>
+                        <div class="vehicle-details">
+                            <div class="detail"><span data-lang="brand">الشركة المصنعة:</span><strong id="dashBrand">DS Automobiles</strong></div>
+                            <div class="detail"><span data-lang="model">الموديل:</span><strong id="dashModel">DS 5</strong></div>
+                            <div class="detail"><span data-lang="engine">المحرك:</span><strong id="dashEngine">2.0L BlueHDi 180</strong></div>
+                            <div class="detail"><span data-lang="year">سنة الصنع:</span><strong id="dashYear" dir="ltr">2022</strong></div>
+                            <div class="detail"><span>VIN:</span><strong id="dashVin" class="mono-text" dir="ltr">VR1DS50A6NW528410</strong></div>
+                        </div>
+                    </div>
+
+                    <!-- Health & Quick Diagnostic Summary -->
+                    <div class="dash-card glass-card">
+                        <div class="card-header flex-between">
+                            <h3 data-lang="health_score">💚 مؤشر صحة السيارة</h3>
+                            <span class="dtc-counter-pill"><span data-lang="dtc_detected">الأعطال:</span> <strong id="dtcCountDisplay" dir="ltr">0</strong></span>
+                        </div>
+                        <div class="health-summary-row">
+                            <div class="score-circle">
+                                <svg viewBox="0 0 100 100">
+                                    <circle class="bg" cx="50" cy="50" r="45" />
+                                    <circle class="fill" cx="50" cy="50" r="45" id="healthFill" />
+                                    <text x="50" y="55" id="healthValue" dir="ltr">100%</text>
+                                </svg>
+                            </div>
+                            <div class="quick-stats-col">
+                                <div class="stat error"><span class="stat-value" id="errorCount" dir="ltr">0</span><span class="stat-label" data-lang="faults">حرج</span></div>
+                                <div class="stat warning"><span class="stat-value" id="warningCount" dir="ltr">0</span><span class="stat-label" data-lang="warnings">متوسط</span></div>
+                                <div class="stat success"><span class="stat-value" id="okCount" dir="ltr">10</span><span class="stat-label" data-lang="healthy">وحدات سليمة</span></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Main Digital Telemetry Gauges -->
+                    <div class="dash-card glass-card wide-span">
+                        <div class="card-header flex-between">
+                            <h3 data-lang="main_gauges">📟 المؤشرات الرقمية المباشرة</h3>
+                            <button type="button" class="btn btn-success btn-xs" onclick="startLiveData()" data-lang="stream_now_btn">▶️ بث مباشر</button>
+                        </div>
+                        <div class="main-gauges">
+                            <div class="mini-gauge">
+                                <div class="gauge-value" id="dashRpm" dir="ltr">0</div>
+                                <div class="gauge-label" dir="ltr">RPM</div>
+                            </div>
+                            <div class="mini-gauge">
+                                <div class="gauge-value" id="dashSpeed" dir="ltr">0</div>
+                                <div class="gauge-label" dir="ltr">km/h</div>
+                            </div>
+                            <div class="mini-gauge">
+                                <div class="gauge-value" id="dashTemp" dir="ltr">--</div>
+                                <div class="gauge-label" data-lang="coolant_lbl">حرارة °C</div>
+                            </div>
+                            <div class="mini-gauge">
+                                <div class="gauge-value" id="dashVolt" dir="ltr">--</div>
+                                <div class="gauge-label" data-lang="volt_lbl">البطارية V</div>
+                            </div>
+                            <div class="mini-gauge">
+                                <div class="gauge-value" id="dashLoad" dir="ltr">--</div>
+                                <div class="gauge-label" data-lang="load_lbl">الحمل %</div>
+                            </div>
+                            <div class="mini-gauge">
+                                <div class="gauge-value" id="dashFuel" dir="ltr">--</div>
+                                <div class="gauge-label" data-lang="fuel">الوقود %</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Live Charts -->
+                    <div class="dash-card glass-card chart-card">
+                        <div class="card-header"><h3 dir="ltr">🔄 Engine RPM</h3></div>
+                        <div class="chart-box"><canvas id="rpmChart"></canvas></div>
+                    </div>
+
+                    <div class="dash-card glass-card chart-card">
+                        <div class="card-header"><h3 data-lang="temp_chart_title">🌡️ حرارة سائل التبريد (°C)</h3></div>
+                        <div class="chart-box"><canvas id="tempChart"></canvas></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ==================== 2. FULL SYSTEM DTC SCAN & ENCYCLOPEDIA ==================== -->
+            <section class="page page-content" id="dtcPage">
+                <div class="auto-scan-banner glass-card">
+                    <div class="banner-icon">🔍</div>
+                    <div class="banner-text">
+                        <h4 data-lang="auto_scan_title">الفحص الشامل لجميع أنظمة السيارة (OBD-II / CAN / UDS)</h4>
+                        <p data-lang="auto_scan_desc">يفحص المحرك، ناقل الحركة، الفرامل ABS، الوسائد SRS، التكييف، التوجيه، البطارية والانبعاثات</p>
+                    </div>
+                    <div class="dtc-banner-btns">
+                        <button type="button" class="btn btn-primary" id="scanDtcBtn" onclick="autoFullScan()">
+                            🚀 <span data-lang="scan_dtc">بدء الفحص الشامل</span>
+                        </button>
+                        <button type="button" class="btn btn-warning" id="clearDtcBtn" onclick="clearDTC()">
+                            🧹 <span data-lang="clear_dtc">مسح كافة الأعطال (Mode 04)</span>
+                        </button>
+                        <button type="button" class="btn btn-danger" id="autoClearBtn" onclick="autoClearFix()">
+                            🔧 <span data-lang="auto_fix">مسح وإعادة فحص</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 8-System Live Diagnostic Progress Strip -->
+                <div class="system-scan-strip glass-card" id="multiSystemScanGrid"></div>
+
+                <div class="dtc-summary dtc-summary-4">
+                    <div class="summary-card glass-card confirmed"><span class="count" id="confirmedCount" dir="ltr">0</span><span data-lang="confirmed_faults">أعطال مؤكدة (03)</span></div>
+                    <div class="summary-card glass-card pending"><span class="count" id="pendingCount" dir="ltr">0</span><span data-lang="pending_faults">أعطال معلقة (07)</span></div>
+                    <div class="summary-card glass-card permanent"><span class="count" id="permanentCount" dir="ltr">0</span><span data-lang="permanent_faults">أعطال دائمة (0A)</span></div>
+                    <div class="summary-card glass-card info"><span class="count" id="ecuScanned" dir="ltr">8</span><span data-lang="scanned_ecus">أنظمة مفحوصة</span></div>
+                </div>
+
+                <div class="repair-suggestions glass-card" id="repairSuggestions" style="display:none;">
+                    <h4 data-lang="ai_quick_fixes">💡 ملخص الإصلاح الفوري من المساعد الذكي</h4>
+                    <div id="suggestionsList"></div>
+                </div>
+
+                <div class="dtc-list" id="dtcList">
+                    <div class="empty-state" data-lang="dtc_ready_prompt">اضغط "بدء الفحص الشامل" لفحص جميع أنظمة السيارة فوراً.</div>
+                </div>
+
+                <!-- Built-in 2,953+ Global DTC Encyclopedia Search -->
+                <div class="glass-card" style="margin-top:20px;">
+                    <div class="card-header flex-between" style="flex-wrap:wrap; gap:10px;">
+                        <h3 data-lang="dtc_db_title">📚 موسوعة أكواد الأعطال العالمية (2,953+ كود)</h3>
+                        <div style="display:flex; gap:8px; flex:1; min-width:240px; max-width:460px;">
+                            <input type="text" id="dtcEncyclopediaInput" class="pro-input" placeholder="P0300, P0234, C0035, U0100, MAF, Turbo..."
+                                   dir="ltr" oninput="searchDtcEncyclopedia(this.value)">
+                            <button type="button" class="btn btn-info btn-sm" onclick="searchDtcEncyclopedia(document.getElementById('dtcEncyclopediaInput').value)" data-lang="search_btn">بحث</button>
+                        </div>
+                    </div>
+                    <div id="dtcEncyclopediaResults" class="dtc-encyclopedia-grid" style="margin-top:14px;"></div>
+                </div>
+            </section>
+
+            <!-- ==================== 3. LIVE DATA & INTERACTIVE GAUGES ==================== -->
+            <section class="page page-content" id="livePage">
+                <div class="live-header pro-panel flex-between" style="flex-wrap:wrap;">
+                    <div>
+                        <h3 data-lang="live_stream_title">📊 البث الحي لحساسات المحرك والحقن والتيربو والبطارية</h3>
+                        <small class="text-muted" data-lang="live_stream_sub">قراءة لحظية عالية السرعة مع عدادات تفاعلية ورسوم بيانية</small>
+                    </div>
+                    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                        <button type="button" class="btn btn-success" id="startLiveBtn" onclick="startLiveData()" data-lang="start_live">▶️ بدء القراءة الحية</button>
+                        <button type="button" class="btn btn-danger" id="stopLiveBtn" onclick="stopLiveData()" disabled data-lang="stop_live">⏹️ إيقاف</button>
+                        <button type="button" class="btn btn-glass" onclick="switchPage('datalog'); startDataLog();" data-lang="record_csv_btn">⏺️ تسجيل CSV</button>
+                    </div>
+                </div>
+                <div class="gauges-grid" id="liveGauges"></div>
+                <div class="data-grid" id="liveData"></div>
+            </section>
+
+            <!-- ==================== 4. FREEZE FRAME, I/M READINESS & TERMINAL ==================== -->
+            <section class="page page-content" id="prolabPage">
+                <div class="prolab-grid">
+                    <!-- 1. Freeze Frame Data (Mode 02) -->
+                    <div class="dash-card glass-card">
+                        <div class="card-header flex-between">
+                            <h3 data-lang="ff_title">❄️ الإطار المجمد للحساسات لحظة العطل (Mode 02)</h3>
+                            <button type="button" class="btn btn-primary btn-sm" onclick="readFreezeFrame()" data-lang="read_btn">📥 قراءة اللقطة</button>
+                        </div>
+                        <p id="freezeFrameSummary" class="panel-helper-text" data-lang="ff_desc">
+                            يعرض قراءات المحرك الدقيقة المسجلة في الذاكرة لحظة حدوث العطل.
+                        </p>
+                        <div class="freezeframe-grid" id="freezeFrameGrid"></div>
+                    </div>
+
+                    <!-- 2. I/M Readiness (Mode 01 PID 01) -->
+                    <div class="dash-card glass-card">
+                        <div class="card-header flex-between">
+                            <h3 data-lang="im_title">✅ جاهزية الانبعاثات والفحص الدوري (I/M Readiness)</h3>
+                            <button type="button" class="btn btn-primary btn-sm" onclick="runReadinessScan()" data-lang="check_btn">🔍 فحص الجاهزية</button>
+                        </div>
+                        <p id="readinessSummary" class="panel-helper-text" data-lang="im_desc">
+                            فحص حالة مراقبات البيئة والاحتراق ولمبة MIL قبل الفحص التقني.
+                        </p>
+                        <div class="readiness-grid" id="readinessList"></div>
+                    </div>
+
+                    <!-- 3. 0-100 Performance -->
+                    <div class="dash-card glass-card">
+                        <div class="card-header flex-between">
+                            <h3 data-lang="perf_title">🏁 اختبار التسارع والأداء (0–100 km/h)</h3>
+                            <button type="button" class="btn btn-glass btn-xs" onclick="resetPerfTimer()" data-lang="reset_btn">🔄 تصفير</button>
+                        </div>
+                        <div class="perf-metrics">
+                            <div class="perf-card">
+                                <span dir="ltr">0–100 km/h</span>
+                                <strong id="perfTimerVal" dir="ltr">--.-s</strong>
+                            </div>
+                            <div class="perf-card">
+                                <span data-lang="peak_spd">أقصى سرعة</span>
+                                <strong id="perfPeakSpeed" dir="ltr">0</strong>
+                            </div>
+                            <div class="perf-card">
+                                <span data-lang="peak_rpm">أقصى RPM</span>
+                                <strong id="perfPeakRpm" dir="ltr">0</strong>
+                            </div>
+                        </div>
+                        <div id="perfStatusText" class="panel-helper-text" style="text-align:center;" data-lang="perf_hint">
+                            يبدأ القياس تلقائياً عند انطلاق السيارة من 0 كم/س.
+                        </div>
+                    </div>
+
+                    <!-- 4. Interactive OBD-II / UDS Terminal -->
+                    <div class="dash-card glass-card">
+                        <div class="card-header flex-between">
+                            <h3 data-lang="term_title">💻 طرفية أوامر OBD-II / AT / UDS المباشرة</h3>
+                            <button type="button" class="btn btn-glass btn-xs" onclick="clearTerminal()" data-lang="clear_btn">مسح</button>
+                        </div>
+                        <div class="terminal-box" style="margin-top:10px;">
+                            <div class="terminal-chips" dir="ltr">
+                                <button type="button" class="preset-chip" onclick="sendQuickTermCmd('ATI')">ATI</button>
+                                <button type="button" class="preset-chip" onclick="sendQuickTermCmd('AT RV')">AT RV</button>
+                                <button type="button" class="preset-chip" onclick="sendQuickTermCmd('ATDP')">ATDP</button>
+                                <button type="button" class="preset-chip" onclick="sendQuickTermCmd('0100')">0100</button>
+                                <button type="button" class="preset-chip" onclick="sendQuickTermCmd('010C')">010C</button>
+                                <button type="button" class="preset-chip" onclick="sendQuickTermCmd('03')">03 (DTC)</button>
+                                <button type="button" class="preset-chip" onclick="sendQuickTermCmd('020200')">020200 (FF)</button>
+                                <button type="button" class="preset-chip" onclick="sendQuickTermCmd('0902')">0902 (VIN)</button>
+                            </div>
+                            <div id="obdTermOutput" class="terminal-output" dir="ltr">&gt; WahidProDG VCI Terminal Ready.</div>
+                            <div class="terminal-input-row">
+                                <input type="text" id="obdTermInput" class="pro-input" placeholder="ATI / 010C / 03 / 0902 / 220101 / 3101FF00" dir="ltr"
+                                    onkeypress="if(event.key==='Enter') sendTerminalCommand()">
+                                <button type="button" class="btn btn-primary btn-sm" onclick="sendTerminalCommand()" data-lang="send_btn">إرسال</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ==================== 5. AI MECHANIC ADVISOR & SVG COMPONENT LOCATOR ==================== -->
+            <section class="page page-content" id="aiadvisorPage">
+                <div class="page-title-card pro-panel flex-between">
+                    <div>
+                        <h2 data-lang="advisor_page_title">🤖 المساعد الذكي التشخيصي ومحدد مواقع القطع (AI Mechanic Advisor)</h2>
+                        <p class="panel-helper-text" data-lang="advisor_page_sub">تشخيص ذكي بلغتك مع خطوات الإصلاح المرتبة، موقع الحساس على المخطط التفاعلي SVG، أسعار القطعة وفيديوهات الشرح.</p>
+                    </div>
+                    <button type="button" class="btn btn-primary btn-sm" onclick="openWahidAI()">
+                        💬 <span data-lang="open_ai_chat">فتح محادثة الخبير الذكي</span>
+                    </button>
+                </div>
+                <div id="aiAdvisorWorkspace"></div>
+            </section>
+
+            <!-- ==================== BATTERY & ALTERNATOR PAGE ==================== -->
+            <section class="page page-content" id="batteryPage">
+                <div class="page-title-card pro-panel flex-between">
+                    <div>
+                        <h2 data-lang="battery_check">🔋 مختبر فحص البطارية 12V والدينامو وأنظمة الهجين</h2>
+                        <p class="panel-helper-text" data-lang="battery_sub">قياس جهد كمبيوتر السيارة (0142) وجهد المدخل (AT RV) وكفاءة شحن المولد الكهربائي</p>
+                    </div>
+                    <button type="button" class="btn btn-success" onclick="checkBattery()">
+                        ⚡ <span data-lang="run_bat_test">بدء اختبار البطارية والشحن</span>
+                    </button>
+                </div>
+                <div id="batteryHealthContainer" class="battery-container">
+                    <div class="glass-card" style="padding: 24px;">
+                        <div class="battery-layout-grid">
+                            <div style="text-align: center;">
+                                <div style="position: relative; width: 155px; height: 155px; margin: 0 auto;">
+                                    <svg viewBox="0 0 100 100" style="transform: rotate(-90deg); width: 100%; height: 100%;">
+                                        <circle cx="50" cy="50" r="45" stroke="rgba(255,255,255,0.08)" stroke-width="10" fill="none" />
+                                        <circle id="batteryCircle" cx="50" cy="50" r="45" stroke="#10b981" stroke-width="10"
+                                            fill="none" stroke-dasharray="0, 283" style="transition: stroke-dasharray 0.8s ease;" />
+                                    </svg>
+                                    <div id="batteryPercent" dir="ltr"
+                                        style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 2rem; font-weight: 800;">--%</div>
+                                </div>
+                                <p style="margin-top: 12px; color: var(--text-gray);" data-lang="bat_soh_lbl">كفاءة البطارية والشحن (SOH)</p>
+                            </div>
+                            <div class="battery-metrics-grid">
+                                <div class="pro-stat-box">
+                                    <span data-lang="bat_volt_lbl">⚡ الجهد الفعلي</span>
+                                    <strong id="socVal" dir="ltr">--.- V</strong>
+                                </div>
+                                <div class="pro-stat-box">
+                                    <span data-lang="alt_state_lbl">🔄 حالة شحن الدينامو</span>
+                                    <strong id="alternatorStatusVal">--</strong>
+                                </div>
+                                <div class="pro-stat-box">
+                                    <span data-lang="bat_temp_lbl">🌡️ درجة الحرارة</span>
+                                    <strong id="tempVal" dir="ltr">--°C</strong>
+                                </div>
+                                <div class="pro-stat-box">
+                                    <span data-lang="bat_spec_lbl">📋 النطاق القياسي للشحن</span>
+                                    <strong dir="ltr">13.6V – 14.6V</strong>
+                                </div>
+                            </div>
+                        </div>
+                        <div id="batteryStatus" style="margin-top: 18px; padding: 14px; border-radius: 10px; text-align: center; display: none;"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ==================== 6. PRO PDF DIAGNOSTIC REPORT ==================== -->
+            <section class="page page-content" id="reportsPage">
+                <div class="reports-actions no-print">
+                    <button type="button" class="btn btn-primary" onclick="generateFullReport()">📄 <span data-lang="gen_report">إنشاء تقرير الفحص الشامل</span></button>
+                    <button type="button" class="btn btn-success" onclick="exportPDF()">🖨️ <span data-lang="export_pdf">تصدير / طباعة تقرير PDF احترافي</span></button>
+                    <button type="button" class="btn btn-glass" onclick="exportData()">📊 <span data-lang="export_data">تصدير JSON</span></button>
+                    <button type="button" class="btn btn-info" onclick="shareReport()">📤 <span data-lang="share">مشاركة التقرير</span></button>
+                </div>
+
+                <!-- Live Printable A4 Diagnostic Certificate Preview -->
+                <div id="printableReportSheet" class="pdf-report-sheet glass-card"></div>
+
+                <h4 style="margin: 22px 0 12px;" class="no-print" data-lang="saved_reports_title">🗂️ سجل التقارير المحفوظة</h4>
+                <div class="reports-list glass-card no-print" id="reportsList">
+                    <div class="empty-state" data-lang="no_reports">📄 لا توجد تقارير محفوظة بعد.</div>
+                </div>
+            </section>
+
+            <!-- ==================== 7. ECU CONTROL MODULES TOPOLOGY PAGE ==================== -->
+            <section class="page page-content" id="modulesPage">
+                <div class="page-title-card pro-panel flex-between">
+                    <div>
+                        <h2 data-lang="modules_page_title">🔌 خريطة وحدات التحكم الإلكترونية في السيارة (ECU Modules)</h2>
+                        <p class="panel-helper-text" data-lang="modules_page_sub">فحص جميع كمبيوترات السيارة المختارة مع عنوان الشبكة CAN ورقم إصدار السوفتوير وحالة كل وحدة منفردة.</p>
+                    </div>
+                    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                        <button type="button" class="btn btn-glass btn-sm" onclick="openGlobalVehicleModal()">🚗 <span id="modulesVehicleTag">DS Automobiles DS 5</span></button>
+                        <button type="button" class="btn btn-primary btn-sm" onclick="probeAllVehicleEcus()">
+                            <span data-lang="scan_all_ecus_btn">🔍 فحص كافة وحدات الكمبيوتر</span>
+                        </button>
+                    </div>
+                </div>
+                <div class="ecu-topology-grid" id="ecuModulesDynamicGrid"></div>
+            </section>
+
+            <!-- ==================== 8. CODING, ADAPTATION & SERVICE RESETS PAGE ==================== -->
+            <section class="page page-content" id="codingPage">
+                <div class="page-title-card pro-panel flex-between">
+                    <div>
+                        <h2 data-lang="coding_page_title">⚙️ التكويد والبرمجة وإعادة ضبط الصيانة (Coding &amp; Adaptation)</h2>
+                        <p class="panel-helper-text" data-lang="coding_page_sub">تنفيذ وظائف الورش المعتمدة، معايرة الحساسات، تصفير الصيانة، وتكويد وحدات الراحة BCM/BSI.</p>
+                    </div>
+                    <button type="button" class="btn btn-warning btn-sm" onclick="resetAdaptations()" data-lang="reset_adapt">🔄 إعادة ضبط جميع التكيفات</button>
+                </div>
+
+                <!-- 6 OEM Workshop Service & Calibration Procedures -->
+                <div class="service-reset-grid">
+                    <div class="service-proc-card glass-card">
+                        <div class="proc-head"><span class="proc-icon">🛢️</span><code dir="ltr">UDS 31 01 FF 00</code></div>
+                        <h4 data-lang="srv_oil">تصفير عداد الزيت والصيانة (Oil Reset)</h4>
+                        <p data-lang="srv_oil_desc">إعادة ضبط لمبة الصيانة الدورية وعمر الزيت إلى 100%</p>
+                        <button type="button" class="btn btn-primary btn-sm" onclick="executeServiceProcedure('oil_reset')" data-lang="execute_proc_btn">⚡ تنفيذ البرمجة الآن</button>
+                    </div>
+
+                    <div class="service-proc-card glass-card">
+                        <div class="proc-head"><span class="proc-icon">🎛️</span><code dir="ltr">UDS 31 01 02 10</code></div>
+                        <h4 data-lang="srv_throttle">معايرة بوابة الهواء (Throttle Adaptation)</h4>
+                        <p data-lang="srv_throttle_desc">إعادة تعريف نقاط الصفر والفتح الأقصى للخانق الإلكتروني</p>
+                        <button type="button" class="btn btn-primary btn-sm" onclick="executeServiceProcedure('throttle_adapt')" data-lang="execute_proc_btn">⚡ تنفيذ البرمجة الآن</button>
+                    </div>
+
+                    <div class="service-proc-card glass-card">
+                        <div class="proc-head"><span class="proc-icon">🔋</span><code dir="ltr">UDS 2E F1 A0</code></div>
+                        <h4 data-lang="srv_battery">تسجيل بطارية جديدة (BMS Registration)</h4>
+                        <p data-lang="srv_battery_desc">تعريف بطارية 12V AGM/EFB جديدة في وحدة تنظيم الشحن</p>
+                        <button type="button" class="btn btn-primary btn-sm" onclick="executeServiceProcedure('battery_reg')" data-lang="execute_proc_btn">⚡ تنفيذ البرمجة الآن</button>
+                    </div>
+
+                    <div class="service-proc-card glass-card">
+                        <div class="proc-head"><span class="proc-icon">🎯</span><code dir="ltr">UDS 31 01 04 01</code></div>
+                        <h4 data-lang="srv_sas">معايرة حساس زاوية المقود (SAS 0.0°)</h4>
+                        <p data-lang="srv_sas_desc">ضبط نقطة الصفر لمقود التوجيه الكهربائي ونظام الثبات ESP</p>
+                        <button type="button" class="btn btn-primary btn-sm" onclick="executeServiceProcedure('sas_reset')" data-lang="execute_proc_btn">⚡ تنفيذ البرمجة الآن</button>
+                    </div>
+
+                    <div class="service-proc-card glass-card">
+                        <div class="proc-head"><span class="proc-icon">🔥</span><code dir="ltr">UDS 31 01 0F 05</code></div>
+                        <h4 data-lang="srv_dpf">تجديد فلتر البيئة (DPF Regeneration)</h4>
+                        <p data-lang="srv_dpf_desc">بدء دورة تنظيف السخام وتصفير عداد الرماد في فلتر DPF</p>
+                        <button type="button" class="btn btn-primary btn-sm" onclick="executeServiceProcedure('dpf_regen')" data-lang="execute_proc_btn">⚡ تنفيذ البرمجة الآن</button>
+                    </div>
+
+                    <div class="service-proc-card glass-card">
+                        <div class="proc-head"><span class="proc-icon">💉</span><code dir="ltr">UDS 31 01 02 09</code></div>
+                        <h4 data-lang="srv_injector">تكويد البخاخات (Injector Coding)</h4>
+                        <p data-lang="srv_injector_desc">تصفير ومزامنة قيم تصحيح الحقن الدقيقة للبخاخات</p>
+                        <button type="button" class="btn btn-primary btn-sm" onclick="executeServiceProcedure('injector_coding')" data-lang="execute_proc_btn">⚡ تنفيذ البرمجة الآن</button>
+                    </div>
+                </div>
+
+                <!-- Live Procedure Execution Console -->
+                <div id="serviceResetOutput" class="procedure-console glass-card" style="display:none;"></div>
+
+                <div class="coding-warning glass-card" style="margin-top:18px;" data-lang="coding_warning">⚠️ تكويد خصائص المقصورة BCM/BSI — يمكنك أخذ نسخة احتياطية قبل التعديل.</div>
+                <div class="coding-grid">
+                    <div class="coding-card glass-card"><h4>🔐 Auto Lock</h4><p data-lang="coding_autolock">قفل الأبواب تلقائياً عند السير</p><label class="switch"><input type="checkbox" id="autoLock" onchange="setCoding('autoLock')" checked><span class="slider"></span></label></div>
+                    <div class="coding-card glass-card"><h4>💡 Welcome Light</h4><p data-lang="coding_welcomelight">إضاءة الترحيب عند الفتح</p><label class="switch"><input type="checkbox" id="welcomeLight" onchange="setCoding('welcomeLight')" checked><span class="slider"></span></label></div>
+                    <div class="coding-card glass-card"><h4>☀️ DRL</h4><p data-lang="coding_drl">أضواء النهار LED</p><label class="switch"><input type="checkbox" id="drl" onchange="setCoding('drl')" checked><span class="slider"></span></label></div>
+                    <div class="coding-card glass-card"><h4>🔔 Seatbelt Chime</h4><p data-lang="coding_seatbelt">تنبيه حزام الأمان</p><label class="switch"><input type="checkbox" id="seatbelt" onchange="setCoding('seatbelt')" checked><span class="slider"></span></label></div>
+                    <div class="coding-card glass-card"><h4>🪟 Auto Windows</h4><p data-lang="coding_autowindows">إغلاق النوافذ من الريموت</p><label class="switch"><input type="checkbox" id="autoWindows" onchange="setCoding('autoWindows')"><span class="slider"></span></label></div>
+                    <div class="coding-card glass-card"><h4>🔲 Auto Mirror Fold</h4><p data-lang="coding_automirror">طي المرايا تلقائياً</p><label class="switch"><input type="checkbox" id="autoMirror" onchange="setCoding('autoMirror')" checked><span class="slider"></span></label></div>
+                    <div class="coding-card glass-card"><h4>🛡️ Anti-Hijack</h4><p data-lang="coding_antihijack">قفل الأمان ضد السرقة</p><label class="switch"><input type="checkbox" id="antiHijack" onchange="setCoding('antiHijack')"><span class="slider"></span></label></div>
+                    <div class="coding-card glass-card"><h4>🔄 Auto Relock</h4><p data-lang="coding_autorelock">إعادة القفل التلقائي</p><label class="switch"><input type="checkbox" id="autoRelock" onchange="setCoding('autoRelock')"><span class="slider"></span></label></div>
+                </div>
+                <div class="coding-actions">
+                    <button type="button" class="btn btn-primary" onclick="backupCoding()" data-lang="backup">📥 نسخ احتياطي للتكويد</button>
+                    <button type="button" class="btn btn-glass" onclick="restoreCoding()" data-lang="restore">📤 استعادة</button>
+                    <button type="button" class="btn btn-warning" onclick="resetAdaptations()" data-lang="reset_adapt">🔄 إعادة ضبط التكيفات</button>
+                </div>
+
+                <div class="coding-section glass-card">
+                    <h3>🪟 UDS Body Actuation — Windows &amp; Central Locking</h3>
+                    <div class="feature-grid">
+                        <div class="feature-card">
+                            <div class="window-controls">
+                                <div class="window-status"><span dir="ltr">🪟 FL:</span><strong id="winFL" class="status-closed">Closed ✓</strong></div>
+                                <div class="window-status"><span dir="ltr">🪟 FR:</span><strong id="winFR" class="status-closed">Closed ✓</strong></div>
+                                <div class="window-status"><span dir="ltr">🪟 RL:</span><strong id="winRL" class="status-closed">Closed ✓</strong></div>
+                                <div class="window-status"><span dir="ltr">🪟 RR:</span><strong id="winRR" class="status-closed">Closed ✓</strong></div>
+                            </div>
+                            <div class="window-actions">
+                                <button type="button" class="btn btn-sm btn-success" onclick="controlWindows('closeAll')">⬆️ Close All</button>
+                                <button type="button" class="btn btn-sm btn-primary" onclick="controlWindows('openAll')">⬇️ Open All</button>
+                            </div>
+                        </div>
+                        <div class="feature-card">
+                            <div class="door-status-grid">
+                                <div class="door-item"><span dir="ltr">🚪 FL:</span><strong id="doorFL" class="locked">Locked 🔒</strong></div>
+                                <div class="door-item"><span dir="ltr">🚪 FR:</span><strong id="doorFR" class="locked">Locked 🔒</strong></div>
+                                <div class="door-item"><span dir="ltr">🚪 RL:</span><strong id="doorRL" class="locked">Locked 🔒</strong></div>
+                                <div class="door-item"><span dir="ltr">🚪 RR:</span><strong id="doorRR" class="locked">Locked 🔒</strong></div>
+                                <div class="door-item"><span dir="ltr">🚗 Trunk:</span><strong id="trunk" class="locked">Locked 🔒</strong></div>
+                            </div>
+                            <div class="door-actions">
+                                <button type="button" class="btn btn-sm btn-danger" onclick="controlDoors('lockAll')">🔒 Lock</button>
+                                <button type="button" class="btn btn-sm btn-success" onclick="controlDoors('unlockAll')">🔓 Unlock</button>
+                                <button type="button" class="btn btn-sm btn-info" onclick="controlDoors('trunk')">🚗 Trunk</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ==================== 9. BI-DIRECTIONAL ACTIVE TESTS PAGE ==================== -->
+            <section class="page page-content" id="testsPage">
+                <div class="page-title-card pro-panel">
+                    <h2 data-lang="tests_page_title">🧪 الاختبارات النشطة ثنائية الاتجاه (Active Bi-Directional Tests)</h2>
+                    <p class="panel-helper-text" data-lang="tests_page_sub">تشغيل واختبار المكونات والمراوح والطرمبات والبخاخات والعدادات مباشرة من التطبيق للتأكد من سلامتها.</p>
+                </div>
+                <div class="tests-warning glass-card" data-lang="tests_warning">⚠️ تأكد من فتح السويتش (ON) وتوقف السيارة بأمان أثناء تشغيل الاختبارات النشطة.</div>
+
+                <!-- Live Active Test Telemetry Monitor -->
+                <div id="activeTestMonitor" class="procedure-console glass-card" style="display:none; margin-bottom:16px;"></div>
+
+                <div class="active-tests-grid">
+                    <div class="active-test-card glass-card">
+                        <div class="test-icon">🌀</div>
+                        <h4 data-lang="test_fans">تشغيل مروحة التبريد</h4>
+                        <small class="mono-text" dir="ltr">UDS 31 01 0F 11 (PWM 100%)</small>
+                        <button type="button" class="btn btn-primary btn-sm" onclick="runActiveComponentTest('fans')" data-lang="actuate_btn">▶️ تشغيل الاختبار</button>
+                    </div>
+                    <div class="active-test-card glass-card">
+                        <div class="test-icon">⛽</div>
+                        <h4 data-lang="test_fuel">اختبار طرمبة وضغط الوقود</h4>
+                        <small class="mono-text" dir="ltr">UDS 31 01 01 0A (Relay ON)</small>
+                        <button type="button" class="btn btn-primary btn-sm" onclick="runActiveComponentTest('fuelPump')" data-lang="actuate_btn">▶️ تشغيل الاختبار</button>
+                    </div>
+                    <div class="active-test-card glass-card">
+                        <div class="test-icon">💉</div>
+                        <h4 data-lang="test_injectors">اختبار توازن البخاخات</h4>
+                        <small class="mono-text" dir="ltr">UDS 31 01 02 01 (Cyl 1–4)</small>
+                        <button type="button" class="btn btn-primary btn-sm" onclick="runActiveComponentTest('injectors')" data-lang="actuate_btn">▶️ تشغيل الاختبار</button>
+                    </div>
+                    <div class="active-test-card glass-card">
+                        <div class="test-icon">🌿</div>
+                        <h4 data-lang="test_egr">اختبار صمام EGR</h4>
+                        <small class="mono-text" dir="ltr">UDS 31 01 01 2C (0% → 85%)</small>
+                        <button type="button" class="btn btn-primary btn-sm" onclick="runActiveComponentTest('egr')" data-lang="actuate_btn">▶️ تشغيل الاختبار</button>
+                    </div>
+                    <div class="active-test-card glass-card">
+                        <div class="test-icon">📟</div>
+                        <h4 data-lang="test_cluster">فحص أمبيرات ولمبات العدادات</h4>
+                        <small class="mono-text" dir="ltr">UDS 31 01 F0 10 (Full Sweep)</small>
+                        <button type="button" class="btn btn-primary btn-sm" onclick="runActiveComponentTest('cluster')" data-lang="actuate_btn">▶️ تشغيل الاختبار</button>
+                    </div>
+                    <div class="active-test-card glass-card">
+                        <div class="test-icon">🛞</div>
+                        <h4 data-lang="test_abs">اختبار مضخة وصمامات ABS</h4>
+                        <small class="mono-text" dir="ltr">UDS 31 01 07 60 (Motor Pulse)</small>
+                        <button type="button" class="btn btn-primary btn-sm" onclick="runActiveComponentTest('abs')" data-lang="actuate_btn">▶️ تشغيل الاختبار</button>
+                    </div>
+                    <div class="active-test-card glass-card">
+                        <div class="test-icon">❄️</div>
+                        <h4 data-lang="test_ac">اختبار كلتش ضاغط المكيف</h4>
+                        <small class="mono-text" dir="ltr">UDS 31 01 03 01 (Clutch Engage)</small>
+                        <button type="button" class="btn btn-primary btn-sm" onclick="runActiveComponentTest('ac')" data-lang="actuate_btn">▶️ تشغيل الاختبار</button>
+                    </div>
+                    <div class="active-test-card glass-card">
+                        <div class="test-icon">🎛️</div>
+                        <h4 data-lang="test_throttle_act">اختبار بوابة الخانق الإلكتروني</h4>
+                        <small class="mono-text" dir="ltr">UDS 31 01 01 11 (5% → 95%)</small>
+                        <button type="button" class="btn btn-primary btn-sm" onclick="runActiveComponentTest('throttle')" data-lang="actuate_btn">▶️ تشغيل الاختبار</button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ==================== 10. DATA LOGGING PAGE ==================== -->
+            <section class="page page-content" id="datalogPage">
+                <div class="datalog-header">
+                    <div class="datalog-controls">
+                        <button type="button" class="btn btn-success" id="startRecBtn" onclick="startDataLog()" data-lang="start_rec">⏺️ بدء التسجيل</button>
+                        <button type="button" class="btn btn-danger" id="stopRecBtn" onclick="stopDataLog()" disabled data-lang="stop_rec">⏹️ إيقاف</button>
+                        <button type="button" class="btn btn-primary" onclick="exportDataLog()" data-lang="export_csv">📥 تصدير CSV</button>
+                    </div>
+                    <div class="datalog-status glass-card">
+                        <span class="rec-indicator" id="recIndicator"></span>
+                        <span id="recStatus">Ready</span>
+                        <span class="rec-time mono-text" id="recTime" dir="ltr">00:00</span>
+                    </div>
+                </div>
+                <div class="datalog-chart glass-card"><div class="chart-box"><canvas id="datalogChart"></canvas></div></div>
+                <div class="datalog-table glass-card">
+                    <table id="datalogTable">
+                        <thead>
+                            <tr><th>Time</th><th>RPM</th><th>Speed (km/h)</th><th>Coolant (°C)</th><th>Fuel (%)</th></tr>
+                        </thead>
+                        <tbody id="datalogBody"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- ==================== 11. 4-MODULE MILEAGE TAMPERING PAGE ==================== -->
+            <section class="page page-content" id="mileagePage">
+                <div class="page-title-card pro-panel flex-between">
+                    <div>
+                        <h2 data-lang="mileage_check">🛡️ كشف التلاعب بالعداد ومطابقة الكيلومترات الحقيقية</h2>
+                        <p class="panel-helper-text" data-lang="mileage_sub">مقارنة قراءة العداد في لوحة القيادة مع المسافة المخزنة في كمبيوتر المحرك ECM وناقل الحركة TCM ونظام ABS.</p>
+                    </div>
+                    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                        <button type="button" class="btn btn-warning btn-sm" onclick="simulateTamperedOdometer()">
+                            <span data-lang="sim_tamper_btn">🧪 محاكاة سيارة ملعوب بعدادها</span>
+                        </button>
+                        <button type="button" class="btn btn-primary btn-sm" onclick="startMileageCheck()">
+                            <span data-lang="start_mileage_btn">🔍 فحص ومطابقة الـ 4 وحدات الآن</span>
+                        </button>
+                    </div>
+                </div>
+                <div class="glass-card" style="padding: 24px;">
+                    <div class="four-module-odo-grid">
+                        <div class="pro-stat-box">
+                            <span data-lang="odo_cluster">📟 عداد لوحة القيادة (Cluster)</span>
+                            <strong id="dashVal" dir="ltr" style="font-size: 1.7rem; color: #38bdf8;">---</strong>
+                            <small dir="ltr">KM (PID 01A6)</small>
+                        </div>
+                        <div class="pro-stat-box">
+                            <span data-lang="odo_ecm">⚙️ كمبيوتر المحرك (ECM / PCM)</span>
+                            <strong id="ecuVal" dir="ltr" style="font-size: 1.7rem; color: #10b981;">---</strong>
+                            <small dir="ltr">KM (UDS 220101)</small>
+                        </div>
+                        <div class="pro-stat-box">
+                            <span data-lang="odo_tcm">⚡ كمبيوتر ناقل الحركة (TCM)</span>
+                            <strong id="tcmOdoVal" dir="ltr" style="font-size: 1.7rem; color: #a78bfa;">---</strong>
+                            <small dir="ltr">KM (UDS 220102)</small>
+                        </div>
+                        <div class="pro-stat-box">
+                            <span data-lang="odo_abs">🛞 كمبيوتر الفرامل (ABS / ESP)</span>
+                            <strong id="absOdoVal" dir="ltr" style="font-size: 1.7rem; color: #fbbf24;">---</strong>
+                            <small dir="ltr">KM (UDS 220103)</small>
+                        </div>
+                    </div>
+                    <button type="button" class="btn btn-primary" onclick="startMileageCheck()" style="width: 100%; margin-top: 16px;">
+                        <span data-lang="start_mileage_btn">🔍 فحص ومطابقة الـ 4 وحدات الآن</span>
+                    </button>
+                    <div id="mileageStatus" style="margin-top: 16px; padding: 14px; border-radius: 10px; text-align: center; display: none;"></div>
+                </div>
+            </section>
+
+            <!-- ==================== MAPS PAGE ==================== -->
+            <section class="page page-content" id="mapsPage">
+                <div class="maps-banner glass-card">
+                    <div class="banner-icon">🗺️</div>
+                    <div class="banner-text">
+                        <h4 data-lang="maps_title">تحديث خرائط أنظمة الملاحة الأصلية</h4>
+                        <p dir="ltr">RT6 / SMEG+ / NAC / MediaNav / iDrive / MBUX / MIB3 / Sync4</p>
+                    </div>
+                </div>
+                <div class="maps-grid">
+                    <div class="maps-card glass-card">
+                        <h4 data-lang="nav_system">🚗 نظام الشاشة والملاحة</h4>
+                        <select id="navSystem" class="pro-input">
+                            <option value="rt6" selected>Citroën / DS / Peugeot RT6 &amp; NAC</option>
+                            <option value="mib3">VW / Audi / Škoda / Porsche MIB3</option>
+                            <option value="idrive">BMW / MINI iDrive 7 &amp; 8</option>
+                            <option value="comand">Mercedes-Benz COMAND / MBUX</option>
+                            <option value="medianav">Renault / Dacia / Nissan MediaNav</option>
+                            <option value="toyota">Toyota / Lexus Touch 2 &amp; Smart Connect</option>
+                        </select>
+                    </div>
+                    <div class="maps-card glass-card">
+                        <h4>📍 Map Provider</h4>
+                        <div class="provider-grid">
+                            <label class="provider-option"><input type="radio" name="mapProvider" value="here" checked> HERE OEM Maps</label>
+                            <label class="provider-option"><input type="radio" name="mapProvider" value="tomtom"> TomTom Automotive</label>
+                            <label class="provider-option"><input type="radio" name="mapProvider" value="osm"> OpenStreetMap</label>
+                        </div>
+                    </div>
+                </div>
+                <div class="maps-actions">
+                    <button type="button" class="btn btn-primary" onclick="checkMapUpdates()">🔍 Check Latest Firmware &amp; Maps</button>
+                    <button type="button" class="btn btn-success" onclick="downloadMaps()">📥 USB FAT32 Guide</button>
+                </div>
+            </section>
+
+            <!-- ==================== THEMES PAGE ==================== -->
+            <section class="page page-content" id="themesPage">
+                <h3 style="margin-bottom: 16px;" data-lang="theme_title">🎨 تخصيص ألوان وثيم منصة الفحص</h3>
+                <div class="dashboard-grid">
+                    <div class="dash-card glass-card">
+                        <div class="card-header"><h3 data-lang="ready_themes">💾 أنماط أجهزة الفحص العالمية</h3></div>
+                        <div style="display:grid; grid-template-columns:repeat(2,1fr); gap:10px;">
+                            <button type="button" class="btn btn-glass" onclick="loadPreset('autel')">🔷 MaxiSys Slate</button>
+                            <button type="button" class="btn btn-glass" onclick="loadPreset('launch')">🔴 Launch Red</button>
+                            <button type="button" class="btn btn-glass" onclick="loadPreset('blue')">💙 Cyber Blue</button>
+                            <button type="button" class="btn btn-glass" onclick="loadPreset('green')">💚 Matrix Emerald</button>
+                            <button type="button" class="btn btn-glass" onclick="loadPreset('gold')">💛 Motorsport Gold</button>
+                            <button type="button" class="btn btn-glass" onclick="resetTheme()">🔄 Default</button>
+                        </div>
+                    </div>
+                    <div class="dash-card glass-card">
+                        <div class="card-header"><h3 data-lang="main_colors">🎨 لون التمييز الأساسي</h3></div>
+                        <div style="display:flex; flex-direction:column; gap:12px;">
+                            <div class="flex-between"><span>Primary Accent:</span><input type="color" id="primaryColor" value="#0ea5e9" onchange="applyTheme()"></div>
+                            <div class="flex-between"><span>Background 1:</span><input type="color" id="bgColor1" value="#070b14" onchange="applyTheme()"></div>
+                            <div class="flex-between"><span>Background 2:</span><input type="color" id="bgColor2" value="#0f172a" onchange="applyTheme()"></div>
+                            <button type="button" class="btn btn-success btn-sm" onclick="saveTheme()">💾 Save Theme</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ==================== SETTINGS PAGE ==================== -->
+            <section class="page page-content" id="settingsPage">
+                <div class="settings-section glass-card">
+                    <h3 data-lang="connection_title">🔗 إعدادات الاتصال والبروتوكول (VCI &amp; OBD-II)</h3>
+                    <div class="setting-row">
+                        <span data-lang="conn_type">وسيلة الاتصال</span>
+                        <select id="settingsConnType" class="pro-input" style="max-width:280px;" onchange="syncConnTypeFromSettings(this.value)">
+                            <option value="virtual">🎮 Cloud Smart Simulator (Online)</option>
+                            <option value="wifi">📶 WiFi / TCP Bridge (ELM327 / STN1110)</option>
+                            <option value="ble">📡 Bluetooth BLE 4.0+ (WebBluetooth)</option>
+                            <option value="webserial">🔌 USB Cable OBD-II (WebSerial)</option>
+                            <option value="bluetooth">🔵 Bluetooth Classic (Android SPP)</option>
+                        </select>
+                    </div>
+                    <div class="setting-row">
+                        <span data-lang="protocol">بروتوكول الفحص</span>
+                        <select id="settingsProtocolSelect" class="pro-input" style="max-width:280px;" onchange="syncProtocolFromSettings(this.value)">
+                            <option value="auto">Auto Detect (ATSP0)</option>
+                            <option value="can11_500">ISO 15765-4 CAN (11-bit 500k)</option>
+                            <option value="can29_500">ISO 15765-4 CAN (29-bit 500k)</option>
+                            <option value="can11_250">ISO 15765-4 CAN (11-bit 250k)</option>
+                            <option value="can29_250">ISO 15765-4 CAN (29-bit 250k)</option>
+                            <option value="iso">ISO 9141-2 (5-Baud - ATSP3)</option>
+                            <option value="kwp">ISO 14230-4 KWP2000 Fast (ATSP5)</option>
+                            <option value="kwp5">ISO 14230-4 KWP2000 5-Baud (ATSP4)</option>
+                            <option value="j1850_pwm">SAE J1850 PWM (Ford - ATSP1)</option>
+                            <option value="j1850_vpw">SAE J1850 VPW (GM - ATSP2)</option>
+                            <option value="j1939">SAE J1939 Heavy Duty CAN (ATSPA)</option>
+                            <option value="uds">UDS ISO 14229 (CAN 500k)</option>
+                        </select>
+                    </div>
+                    <div class="setting-row">
+                        <span data-lang="auto_reconnect_lbl">إعادة الاتصال التلقائي عند الانقطاع</span>
+                        <label class="switch"><input type="checkbox" id="autoReconnectToggle" checked onchange="OBDBridge.setAutoReconnectEnabled(this.checked)"><span class="slider"></span></label>
+                    </div>
+                    <div style="margin-top:14px; display:flex; gap:10px; flex-wrap:wrap;">
+                        <button type="button" class="btn btn-primary btn-sm" onclick="openConnModal()">⚙️ VCI Connection Manager</button>
+                        <button type="button" class="btn btn-glass btn-sm" onclick="OBDBridge.openWifiSettings()">📶 Device WiFi Settings</button>
+                    </div>
+                </div>
+
+                <div class="settings-section glass-card">
+                    <h3 data-lang="lang_appearance">🌐 اللغة وموسوعة السيارات العالمية (112+ ماركة)</h3>
+                    <div class="setting-row">
+                        <span data-lang="language">لغة الواجهة (20 لغة عالمية)</span>
+                        <select id="langSelect" class="pro-input" style="max-width:260px;" onchange="changeLanguage(this.value)"></select>
+                    </div>
+                    <div class="setting-row">
+                        <span data-lang="select_brand">المجموعة المصنعة (Mode 21/22 UDS)</span>
+                        <select id="brandSelect" class="pro-input" style="max-width:260px;" onchange="updateBrand()">
+                            <option value="PSA">Citroën / DS / Peugeot / Opel</option>
+                            <option value="VAG">VW / Audi / Škoda / SEAT / Porsche</option>
+                            <option value="Mercedes">Mercedes-Benz / Smart</option>
+                            <option value="BMW">BMW / MINI / Rolls-Royce</option>
+                            <option value="Toyota">Toyota / Lexus / Daihatsu</option>
+                            <option value="Hyundai">Hyundai / Kia / Genesis</option>
+                            <option value="Ford">Ford / Lincoln</option>
+                            <option value="GM">Chevrolet / GMC / Cadillac</option>
+                            <option value="Chrysler">Jeep / Dodge / Chrysler / Ram</option>
+                            <option value="Renault">Renault / Dacia / Nissan</option>
+                            <option value="Tesla">Tesla / Rivian / Lucid</option>
+                            <option value="BYD">BYD / Chery / Geely / MG / Haval</option>
+                        </select>
+                    </div>
+                    <div style="margin-top:12px; display:flex; gap:8px; flex-wrap:wrap;">
+                        <button type="button" class="btn btn-info btn-sm" onclick="openGlobalVehicleModal()" data-lang="show_brands">🌍 تصفح جميع شركات السيارات (110+ ماركة)</button>
+                    </div>
+                </div>
+
+                <div class="settings-section glass-card">
+                    <h3 data-lang="ai_settings">🤖 محركات الذكاء الاصطناعي السحابية (اختياري)</h3>
+                    <div class="setting-row">
+                        <span data-lang="ai_model">محرك الذكاء الاصطناعي</span>
+                        <select id="aiModelSelect" class="pro-input" style="max-width:260px;" onchange="setAIModel(this.value)">
+                            <option value="local">🔌 Built-in Wahid Automotive AI (Works Offline/Online)</option>
+                            <option value="gemini">🌟 Google Gemini 2.0 Flash</option>
+                            <option value="chatgpt">💬 OpenAI GPT-4o Mini</option>
+                            <option value="deepseek">🔍 DeepSeek V3</option>
+                        </select>
+                    </div>
+                    <div style="display:grid; gap:10px; margin-top:12px;">
+                        <input type="password" id="geminiKey" class="pro-input" placeholder="Google Gemini API Key (Optional)" dir="ltr">
+                        <input type="password" id="openaiKey" class="pro-input" placeholder="OpenAI API Key (Optional)" dir="ltr">
+                        <input type="password" id="deepseekKey" class="pro-input" placeholder="DeepSeek API Key (Optional)" dir="ltr">
+                    </div>
+                    <button type="button" class="btn btn-success btn-sm" onclick="saveAPIKeys()" style="margin-top:12px;" data-lang="save_keys">💾 حفظ مفاتيح API</button>
+                </div>
+
+                <div class="settings-section glass-card">
+                    <h3 data-lang="system">⚙️ النظام</h3>
+                    <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                        <button type="button" class="btn btn-glass btn-sm" onclick="clearAllData()" data-lang="clear_data">🗑️ مسح البيانات المحفوظة</button>
+                        <button type="button" class="btn btn-glass btn-sm" onclick="showAbout()" data-lang="about_app">ℹ️ حول WahidProDG 2026+</button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ==================== 12. LIVE GLOBAL UPDATES & AUTO-SYNC HUB ==================== -->
+            <section class="page page-content" id="updatesPage">
+                <div class="page-title-card pro-panel">
+                    <div class="flex-between" style="flex-wrap:wrap; gap:14px;">
+                        <div style="flex:1; min-width:260px;">
+                            <h2 data-lang="updates_page_title">🌐 مركز التحديثات الحية وأحدث إصدارات السيارات والأكواد</h2>
+                            <p class="panel-helper-text" data-lang="updates_page_sub">
+                                متصل بالإنترنت لجلب أحدث سيارات 2025–2027، أكواد السيارات الكهربائية والهجينة، تحديثات التكويد، ونشرات الاستدعاء العالمية ودمجها تلقائياً.
+                            </p>
+                        </div>
+                        <div class="updates-toolbar-controls">
+                            <label class="upd-switch-pill" title="Auto-Update">
+                                <span data-lang="upd_auto_toggle_lbl">التحديث التلقائي</span>
+                                <span class="switch">
+                                    <input type="checkbox" id="autoUpdateSwitch" onchange="LiveUpdatesHub.setAutoUpdateEnabled(this.checked)">
+                                    <span class="slider"></span>
+                                </span>
+                            </label>
+                            <label class="upd-switch-pill" title="Alert Chime">
+                                <span data-lang="upd_sound_toggle_lbl">صوت التنبيه</span>
+                                <span class="switch">
+                                    <input type="checkbox" id="updateChimeSwitch" checked onchange="LiveUpdatesHub.setChimeEnabled(this.checked)">
+                                    <span class="slider"></span>
+                                </span>
+                            </label>
+                            <button type="button" class="btn btn-glass btn-sm" onclick="LiveUpdatesHub.checkNow()">
+                                <span data-lang="upd_check_now_btn">🔄 فحص التحديثات</span>
+                            </button>
+                            <button type="button" class="btn btn-success btn-sm" id="downloadAllUpdatesBtn" onclick="LiveUpdatesHub.downloadAll()">
+                                <span data-lang="upd_download_all_btn">⬇️ تحديث وتحميل الكل الآن</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Animated Sync & Merge Progress Bar -->
+                    <div id="liveSyncProgressWrap" class="sync-progress-card" style="display:none;">
+                        <div class="flex-between" style="margin-bottom:6px; font-size:0.83rem;">
+                            <span id="liveSyncProgressText" style="color:#6ee7b7; font-weight:700;">⏳ Syncing...</span>
+                            <strong id="liveSyncProgressPct" class="mono-text" dir="ltr" style="color:#38bdf8;">0%</strong>
+                        </div>
+                        <div class="sync-progress-track">
+                            <div id="liveSyncProgressFill" class="sync-progress-fill" style="width:0%;"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 4-Section Live Updates Workspace (Vehicles, DTCs, Coding Patches, Live NHTSA Recalls & Changelog) -->
+                <div id="liveUpdatesWorkspace"></div>
+            </section>
+        </div>
+    </main>
+
+    <!-- Universal Module & 112-Brand Global Vehicle Encyclopedia Modal -->
+    <div class="modal no-print" id="moduleModal">
+        <div class="modal-content glass-card" id="moduleModalCard">
+            <div class="modal-header">
+                <h3 id="modalTitle">تفاصيل</h3>
+                <button type="button" class="modal-close" onclick="closeModal()">✕</button>
+            </div>
+            <div class="modal-body" id="modalBody"></div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div class="toast no-print" id="toast">
+        <div class="toast-content"><span class="toast-icon"></span><span class="toast-message"></span></div>
+    </div>
+
+    <!-- Loading Overlay -->
+    <div class="loading-overlay no-print" id="loadingOverlay">
+        <div class="loading-spinner"></div>
+        <span class="loading-text">جاري المعالجة...</span>
+    </div>
+
+    <!-- Bottom Mobile Quick Dock -->
+    <nav class="navbar no-print" id="bottomNavBar">
+        <div class="banner-content">
+            <button type="button" class="dock-btn" onclick="switchPage('dashboard')"><span>📡</span><small data-lang="dock_conn">السيارة</small></button>
+            <button type="button" class="dock-btn" onclick="switchPage('dtc')"><span>🔍</span><small data-lang="dock_scan">الفحص</small></button>
+            <button type="button" class="dock-btn" onclick="switchPage('live')"><span>📊</span><small data-lang="dock_live">البيانات</small></button>
+            <button type="button" class="dock-btn" onclick="switchPage('aiadvisor')"><span>🤖</span><small data-lang="dock_ai">المساعد AI</small></button>
+            <button type="button" class="dock-btn" onclick="switchPage('reports')"><span>📄</span><small data-lang="dock_pdf">PDF</small></button>
+        </div>
+    </nav>
+
+    <!-- Wahid AI Conversational Mechanic Modal -->
+    <div id="wahidAIModal" class="modal-overlay no-print">
+        <div class="ai-chat-modal">
+            <div class="ai-chat-header">
+                <div class="ai-title-section">
+                    <span class="ai-icon">🤖</span>
+                    <div>
+                        <h3 data-lang="ai_chat_title">خبير التشخيص الذكي Wahid AI</h3>
+                        <span class="ai-status" data-lang="ai_chat_status">متصل ببيانات السيارة • 2,953+ كود</span>
+                    </div>
+                </div>
+                <button type="button" class="ai-close-btn" onclick="closeWahidAI()">✕</button>
+            </div>
+
+            <div class="ai-messages" id="aiMessages">
+                <div class="ai-message bot">
+                    <div class="message-avatar">🤖</div>
+                    <div class="message-content">
+                        Welcome to <strong>WahidProDG AI Mechanic</strong>!<br>
+                        Enter any fault code (e.g. <code>P0300</code>, <code>P0234</code>, <code>C0035</code>) or describe a symptom for step-by-step diagnostics.
+                    </div>
+                </div>
+            </div>
+
+            <div class="ai-input-section">
+                <input type="text" id="aiUserInput" placeholder="P0300 / P0234 / C0035..."
+                    onkeypress="if(event.key==='Enter') sendAIMessage()">
+                <button type="button" class="ai-send-btn" onclick="sendAIMessage()">
+                    <span data-lang="send_btn">إرسال</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Collapsible VCI Communication Log -->
+    <div id="debug-panel" class="no-print">
+        <div class="debug-header" onclick="this.parentElement.classList.toggle('active')">
+            📟 VCI Log
+        </div>
+        <div id="status-log"></div>
+    </div>
+
+    <!-- Universal VCI Connection Modal (Cloud Smart Sim + WebBluetooth + WebSerial USB + WiFi TCP Bridge) -->
+    <div class="conn-modal no-print" id="connModal">
+        <div class="conn-card">
+            <div class="conn-header">
+                <div class="conn-title" data-lang="conn_modal_title">⚙️ مدير الاتصال الشامل (VCI / OBD-II)</div>
+                <button type="button" class="conn-close" onclick="closeConnModal()">✕</button>
+            </div>
+            <div class="conn-body">
+                <div class="conn-input-group">
+                    <label class="conn-label" data-lang="conn_type">وسيلة الاتصال</label>
+                    <select id="modalConnType" class="conn-input" onchange="onConnTypeChange()">
+                        <option value="virtual">🎮 Cloud Smart Simulator (أونلاين بدون سيارة)</option>
+                        <option value="ble">📡 Bluetooth BLE 4.0+ (WebBluetooth — Chrome / Android / Mac)</option>
+                        <option value="webserial">🔌 USB Cable OBD-II (WebSerial — Chrome / Edge Desktop)</option>
+                        <option value="wifi">📶 WiFi / TCP Bridge (ELM327 / STN1110 / 127.0.0.1)</option>
+                        <option value="bluetooth">🔵 Bluetooth Classic SPP (Android Native App)</option>
+                    </select>
+                </div>
+
+                <!-- WiFi / TCP Section -->
+                <div id="wifiSettings">
+                    <div class="wifi-diag-card" id="wifiDiagnosticsBox">
+                        <div class="flex-between">
+                            <strong data-lang="wifi_diag_title">📡 حالة الشبكة وجسر الاتصال</strong>
+                            <button type="button" class="preset-chip" onclick="diagnoseWifiNow()">🔄 Check</button>
+                        </div>
+                        <div class="wifi-diag-grid">
+                            <div class="wifi-diag-item"><span data-lang="wifi_state_lbl">حالة الرابط</span><strong id="diagWifiState">--</strong></div>
+                            <div class="wifi-diag-item"><span data-lang="phone_ip_lbl">IP المحلي</span><strong id="diagPhoneIp" class="mono-text" dir="ltr">--</strong></div>
+                            <div class="wifi-diag-item"><span data-lang="gw_lbl">عنوان القطعة</span><strong id="diagGateway" class="mono-text" dir="ltr">--</strong></div>
+                            <div class="wifi-diag-item"><span>Bridge</span><strong id="diagVpnState">--</strong></div>
+                        </div>
+                        <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:6px;">
+                            <button type="button" class="preset-chip" onclick="applyIpPreset('192.168.0.10', 35000)" dir="ltr">📶 192.168.0.10:35000</button>
+                            <button type="button" class="preset-chip" onclick="applyIpPreset('127.0.0.1', 35000)" dir="ltr">🖥️ 127.0.0.1:35000</button>
+                        </div>
+                    </div>
+
+                    <div class="conn-input-group" style="margin-top:10px;">
+                        <label class="conn-label" data-lang="saved_ips_lbl">العناوين المحفوظة</label>
+                        <div class="preset-chips" id="savedEndpointsChips" dir="ltr"></div>
+                    </div>
+
+                    <div style="display:grid; grid-template-columns: 2fr 1fr auto; gap:8px; margin-top:10px; align-items:end;">
+                        <div class="conn-input-group">
+                            <label class="conn-label">IP Address</label>
+                            <input type="text" id="manualIp" class="conn-input mono-text" placeholder="192.168.0.10" value="192.168.0.10" dir="ltr">
+                        </div>
+                        <div class="conn-input-group">
+                            <label class="conn-label">Port</label>
+                            <input type="number" id="manualPort" class="conn-input mono-text" placeholder="35000" value="35000" dir="ltr">
+                        </div>
+                        <button type="button" class="btn btn-glass btn-sm" style="height:42px;" onclick="saveCustomIpFromModal()" title="Save IP:Port">💾</button>
+                    </div>
+
+                    <details style="margin-top:10px; font-size:0.82rem; color:#cbd5e1;">
+                        <summary style="cursor:pointer; color:#38bdf8;">📲 Android Direct WiFi Socket Binding (SSID)</summary>
+                        <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-top:8px;">
+                            <input type="text" id="directWifiSsid" class="conn-input" placeholder="WiFi_OBDII" dir="ltr" style="padding:8px;">
+                            <input type="password" id="directWifiPass" class="conn-input" placeholder="Password (Optional)" dir="ltr" style="padding:8px;">
+                        </div>
+                        <button type="button" class="btn btn-glass btn-sm" style="width:100%; margin-top:6px;" onclick="connectDirectWifiNow()">📡 Bind Socket to OBD WiFi</button>
+                    </details>
+                </div>
+
+                <!-- Bluetooth / WebBluetooth Section -->
+                <div id="btSettings" style="display:none;">
+                    <div class="conn-input-group">
+                        <label class="conn-label">Bluetooth / BLE OBD-II Adapter (ELM327 / Vgate / OBDLink)</label>
+                        <select id="btDeviceList" class="conn-input">
+                            <option value="">🔍 Auto-Discover BLE / ELM327 Adapter</option>
+                        </select>
+                    </div>
+                    <button type="button" class="btn btn-glass btn-sm" style="width:100%; margin-top:8px;" onclick="refreshBtDevices()">🔄 Scan Bluetooth Adapters</button>
+                </div>
+
+                <!-- USB WebSerial Section -->
+                <div id="serialSettings" style="display:none;">
+                    <div class="conn-input-group">
+                        <label class="conn-label">USB Serial Baud Rate (ELM327 / STN1110 / FTDI / CH340)</label>
+                        <select id="serialBaudSelect" class="conn-input" dir="ltr">
+                            <option value="38400" selected>38400 bps (Standard ELM327 USB)</option>
+                            <option value="115200">115200 bps (High-Speed STN1110 / OBDLink SX)</option>
+                            <option value="9600">9600 bps (Legacy USB KKL / ELM)</option>
+                            <option value="500000">500000 bps (Pro VCI High-Speed)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Virtual Car Section -->
+                <div id="virtualSettings" style="display:none;">
+                    <div class="conn-input-group">
+                        <label class="conn-label">Cloud Smart Simulator Scenario</label>
+                        <select id="modalVirtualScenario" class="conn-input">
+                            <option value="misfire_lean">🔥 Ignition Misfire &amp; Lean O2 (P0300 / P0171)</option>
+                            <option value="healthy">🟢 Healthy Vehicle (0 Faults — 100% Clean)</option>
+                            <option value="turbo_boost">🚀 Turbo Overboost &amp; DPF Soot (P0234 / P2002)</option>
+                            <option value="battery_abs">🔋 Weak Battery &amp; ABS Sensor (C0035 / P0562)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Protocol Selector -->
+                <div class="conn-input-group">
+                    <label class="conn-label" data-lang="protocol">بروتوكول الفحص</label>
+                    <select class="conn-input" id="modalProtocolSelect" onchange="syncProtocolFromModal(this.value)">
+                        <option value="auto">Auto Detect (ATSP0)</option>
+                        <option value="can11_500">ISO 15765-4 CAN (11-bit 500k - ATSP6)</option>
+                        <option value="can29_500">ISO 15765-4 CAN (29-bit 500k - ATSP7)</option>
+                        <option value="can11_250">ISO 15765-4 CAN (11-bit 250k - ATSP8)</option>
+                        <option value="can29_250">ISO 15765-4 CAN (29-bit 250k - ATSP9)</option>
+                        <option value="iso">ISO 9141-2 (ATSP3)</option>
+                        <option value="kwp">ISO 14230-4 KWP2000 Fast (ATSP5)</option>
+                        <option value="kwp5">ISO 14230-4 KWP2000 5-Baud (ATSP4)</option>
+                        <option value="j1850_pwm">SAE J1850 PWM (ATSP1)</option>
+                        <option value="j1850_vpw">SAE J1850 VPW (ATSP2)</option>
+                        <option value="j1939">SAE J1939 Heavy-Duty CAN (ATSPA)</option>
+                        <option value="uds">UDS ISO 14229 (CAN)</option>
+                    </select>
+                </div>
+            </div>
+            <div class="conn-footer">
+                <button type="button" class="btn btn-glass btn-sm" onclick="closeConnModal()" data-lang="cancel_btn">إلغاء</button>
+                <button type="button" class="btn btn-info btn-sm" onclick="autoScanAndConnect()" data-lang="autoscan_conn_btn">🔍 اكتشاف تلقائي</button>
+                <button type="button" class="btn btn-primary btn-sm" onclick="saveAndConnect()" data-lang="connect_now_btn">⚡ اتصال الآن</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Global 20-Language i18n & 112-Brand Vehicle Encyclopedia -->
+    <script src="js/i18n_world.js"></script>
+    <script src="js/global_vehicles_db.js"></script>
+
+    <!-- Core Diagnostic Engine Modules -->
+    <script src="js/virtual_car.js"></script>
+    <script src="js/pid_parser.js"></script>
+    <script src="js/obd_bridge.js"></script>
+    <script src="js/pid_scheduler.js"></script>
+    <script src="js/safety_checker.js"></script>
+    <script src="js/cloud_sync.js"></script>
+    <script src="js/voice_assistant.js"></script>
+    <script src="js/black_box.js"></script>
+    <script src="js/im_readiness.js"></script>
+
+    <!-- Multi-Brand Workshop & AI Advisor Modules -->
+    <script src="js/coding_commands.js"></script>
+    <script src="js/chassis_pro.js"></script>
+    <script src="js/maintenance_pro.js"></script>
+    <script src="js/app_logic.js"></script>
+    <script src="js/mileage_checker.js"></script>
+    <script src="js/battery_pro.js"></script>
+    <script src="js/hybrid_pro.js"></script>
+    <script src="js/cloud_dtc_engine.js"></script>
+    <script src="js/wahid_ai.js"></script>
+    <script src="js/ai_assistant.js"></script>
+    <script src="js/ai_mechanic_advisor.js"></script>
+    <script src="js/live_updates_hub.js"></script>
+
+    <!-- Main Controller -->
+    <script src="app.js"></script>
+</body>
+
+</html>

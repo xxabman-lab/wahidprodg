@@ -1,0 +1,25 @@
+{
+    "name": "wahidprodg-cloud-platform",
+    "version": "2026.5.0",
+    "description": "WahidProDG 2026+ - Full-Stack Cloud & Local OBD-II / UDS Automotive Diagnostic Platform",
+    "main": "server.js",
+    "engines": {
+        "node": ">=18.0.0"
+    },
+    "scripts": {
+        "start": "node server.js",
+        "dev": "node server.js",
+        "simulator": "node obd_simulator.js",
+        "sync": "npx cap copy android && npx cap copy ios",
+        "build": "echo Web assets ready in www/"
+    },
+    "dependencies": {
+        "@capacitor/android": "^6.0.0",
+        "@capacitor/cli": "^6.0.0",
+        "@capacitor/core": "^6.0.0",
+        "@capacitor/ios": "^6.2.1",
+        "compression": "^1.7.5",
+        "cors": "^2.8.5",
+        "express": "^4.21.2"
+    }
+}

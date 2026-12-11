@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">WahidProDG</string>
+    <string name="title_activity_main">WahidProDG</string>
+    <string name="package_name">com.wahid.prodg</string>
+    <string name="custom_url_scheme">com.wahid.prodg</string>
+</resources>

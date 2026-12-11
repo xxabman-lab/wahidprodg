@@ -1,0 +1,210 @@
+{
+    "meta": {
+        "version": "1.0",
+        "description": "PID definitions with formulas per manufacturer"
+    },
+    "standard": {
+        "0100": {
+            "name": "PIDs Supported [01-20]",
+            "bytes": 4,
+            "formula": "bit_encoded"
+        },
+        "0104": {
+            "name": "Engine Load",
+            "bytes": 1,
+            "formula": "(A * 100) / 255",
+            "unit": "%",
+            "min": 0,
+            "max": 100
+        },
+        "0105": {
+            "name": "Coolant Temperature",
+            "bytes": 1,
+            "formula": "A - 40",
+            "unit": "°C",
+            "min": -40,
+            "max": 215
+        },
+        "010A": {
+            "name": "Fuel Pressure",
+            "bytes": 1,
+            "formula": "A * 3",
+            "unit": "kPa",
+            "min": 0,
+            "max": 765
+        },
+        "010B": {
+            "name": "Intake Manifold Pressure",
+            "bytes": 1,
+            "formula": "A",
+            "unit": "kPa",
+            "min": 0,
+            "max": 255
+        },
+        "010C": {
+            "name": "Engine RPM",
+            "bytes": 2,
+            "formula": "((A * 256) + B) / 4",
+            "unit": "RPM",
+            "min": 0,
+            "max": 16383
+        },
+        "010D": {
+            "name": "Vehicle Speed",
+            "bytes": 1,
+            "formula": "A",
+            "unit": "km/h",
+            "min": 0,
+            "max": 255
+        },
+        "010E": {
+            "name": "Timing Advance",
+            "bytes": 1,
+            "formula": "(A / 2) - 64",
+            "unit": "°",
+            "min": -64,
+            "max": 63.5
+        },
+        "010F": {
+            "name": "Intake Air Temperature",
+            "bytes": 1,
+            "formula": "A - 40",
+            "unit": "°C",
+            "min": -40,
+            "max": 215
+        },
+        "0110": {
+            "name": "MAF Air Flow Rate",
+            "bytes": 2,
+            "formula": "((A * 256) + B) / 100",
+            "unit": "g/s",
+            "min": 0,
+            "max": 655.35
+        },
+        "0111": {
+            "name": "Throttle Position",
+            "bytes": 1,
+            "formula": "(A * 100) / 255",
+            "unit": "%",
+            "min": 0,
+            "max": 100
+        },
+        "011F": {
+            "name": "Run Time Since Engine Start",
+            "bytes": 2,
+            "formula": "(A * 256) + B",
+            "unit": "s",
+            "min": 0,
+            "max": 65535
+        },
+        "0121": {
+            "name": "Distance With MIL On",
+            "bytes": 2,
+            "formula": "(A * 256) + B",
+            "unit": "km",
+            "min": 0,
+            "max": 65535
+        },
+        "012F": {
+            "name": "Fuel Tank Level",
+            "bytes": 1,
+            "formula": "(A * 100) / 255",
+            "unit": "%",
+            "min": 0,
+            "max": 100
+        },
+        "0133": {
+            "name": "Barometric Pressure",
+            "bytes": 1,
+            "formula": "A",
+            "unit": "kPa",
+            "min": 0,
+            "max": 255
+        },
+        "0142": {
+            "name": "Control Module Voltage",
+            "bytes": 2,
+            "formula": "((A * 256) + B) / 1000",
+            "unit": "V",
+            "min": 0,
+            "max": 65.535
+        },
+        "0146": {
+            "name": "Ambient Air Temperature",
+            "bytes": 1,
+            "formula": "A - 40",
+            "unit": "°C",
+            "min": -40,
+            "max": 215
+        }
+    },
+    "psa": {
+        "22F130": {
+            "name": "DPF Soot Level",
+            "bytes": 1,
+            "formula": "(A * 100) / 255",
+            "unit": "%",
+            "brand": "Citroën/Peugeot/DS"
+        },
+        "22F131": {
+            "name": "DPF Regeneration Status",
+            "bytes": 1,
+            "formula": "A > 0 ? 'Active' : 'Inactive'",
+            "unit": "",
+            "brand": "Citroën/Peugeot/DS"
+        },
+        "22F140": {
+            "name": "AdBlue Level",
+            "bytes": 1,
+            "formula": "(A * 100) / 255",
+            "unit": "%",
+            "brand": "Citroën/Peugeot/DS"
+        },
+        "22F150": {
+            "name": "Turbo Boost Pressure",
+            "bytes": 1,
+            "formula": "(A * 0.04) - 1",
+            "unit": "bar",
+            "brand": "Citroën/Peugeot/DS"
+        },
+        "22F160": {
+            "name": "Oil Temperature",
+            "bytes": 1,
+            "formula": "A - 40",
+            "unit": "°C",
+            "brand": "Citroën/Peugeot/DS"
+        },
+        "22F170": {
+            "name": "Diesel Pre-Heater Status",
+            "bytes": 1,
+            "formula": "A > 0 ? 'ON' : 'OFF'",
+            "unit": "",
+            "brand": "Citroën/Peugeot/DS"
+        }
+    },
+    "bmw": {
+        "22D000": {
+            "name": "Oil Level",
+            "bytes": 1,
+            "formula": "A",
+            "unit": "mm",
+            "brand": "BMW"
+        },
+        "22D010": {
+            "name": "Oil Service Remaining",
+            "bytes": 2,
+            "formula": "(A * 256) + B",
+            "unit": "km",
+            "brand": "BMW"
+        }
+    },
+    "renault": {
+        "2180": {
+            "name": "MediaNav Status",
+            "bytes": 1,
+            "formula": "A",
+            "unit": "",
+            "brand": "Renault"
+        }
+    }
+}

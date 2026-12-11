@@ -1,0 +1,53 @@
+{
+    "name": "WahidProDG 2026",
+    "short_name": "WahidProDG",
+    "description": "نظام تشخيص وتكويد السيارات الاحترافي",
+    "start_url": "/",
+    "display": "standalone",
+    "orientation": "portrait",
+    "background_color": "#0a0a0a",
+    "theme_color": "#1a0a2e",
+    "lang": "ar",
+    "dir": "rtl",
+    "icons": [
+        {
+            "src": "logo.png",
+            "sizes": "192x192",
+            "type": "image/png",
+            "purpose": "any maskable"
+        },
+        {
+            "src": "logo.png",
+            "sizes": "512x512",
+            "type": "image/png",
+            "purpose": "any maskable"
+        }
+    ],
+    "categories": [
+        "auto",
+        "utilities"
+    ],
+    "screenshots": [],
+    "shortcuts": [
+        {
+            "name": "فحص الأعطال",
+            "url": "/?page=dtc",
+            "icons": [
+                {
+                    "src": "logo.png",
+                    "sizes": "96x96"
+                }
+            ]
+        },
+        {
+            "name": "التكويد",
+            "url": "/?page=coding",
+            "icons": [
+                {
+                    "src": "logo.png",
+                    "sizes": "96x96"
+                }
+            ]
+        }
+    ]
+}

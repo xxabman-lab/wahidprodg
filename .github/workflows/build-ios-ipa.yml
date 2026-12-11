@@ -1,0 +1,71 @@
+name: Build iOS IPA (Unsigned for Sideloadly / AltStore)
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - '**'
+
+env:
+  LANG: en_US.UTF-8
+  LC_ALL: en_US.UTF-8
+
+jobs:
+  build-ios:
+    runs-on: macos-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install Dependencies & Copy Web Assets to Capacitor iOS
+        run: |
+          npm install --no-audit --no-fund
+          npx cap copy ios
+          test -f ios/App/App/public/index.html
+          test -f ios/App/App/public/js/virtual_car.js
+          test -f ios/App/App/public/js/ai_mechanic_advisor.js
+          test -f ios/App/App/public/data/dtc_database.json
+
+      - name: Install CocoaPods Dependencies
+        working-directory: ios/App
+        run: |
+          pod install --repo-update || pod install
+
+      - name: Compile Release iOS App Bundle (Unsigned)
+        working-directory: ios/App
+        run: |
+          xcodebuild -workspace App.xcworkspace \
+            -scheme App \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            DEVELOPMENT_TEAM="" \
+            AD_HOC_CODE_SIGNING_ALLOWED=YES \
+            ENABLE_USER_SCRIPT_SANDBOXING=NO \
+            clean build
+
+      - name: Package Unsigned WahidProDG IPA
+        working-directory: ios/App
+        run: |
+          rm -rf Payload WahidProDG_iOS_Unsigned.ipa
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/App.app Payload/App.app
+          codesign --force --deep --sign - Payload/App.app || true
+          ditto -c -k --sequesterRsrc --keepParent Payload WahidProDG_iOS_Unsigned.ipa
+          ls -lh WahidProDG_iOS_Unsigned.ipa
+
+      - name: Upload WahidProDG_iOS_Unsigned.ipa Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: WahidProDG_iOS_IPA
+          path: ios/App/WahidProDG_iOS_Unsigned.ipa
+          retention-days: 30
