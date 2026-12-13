@@ -173,33 +173,44 @@
             </div>
         </div>
     </aside>
+    <div class="sidebar-backdrop no-print" id="sidebarBackdrop" onclick="closeSidebar()"></div>
 
-    <!-- Top Diagnostic Command Bar (Bulletproof Touch-Scrollable Across 320px–4K) -->
-    <header class="top-bar scroll-fade-shell no-print" id="topHeaderShell">
-        <div class="top-bar-scroll" id="topBarScrollTrack">
-            <div class="topbar-start">
-                <button type="button" class="menu-toggle" id="menu-toggle" onclick="toggleSidebar()" aria-label="Menu">
-                    ☰
-                </button>
-                <div class="topbar-title">
-                    <img src="logo.png" alt="Logo" class="topbar-logo">
-                    <h2 id="topbarTitleText" dir="ltr">WAHID PRO DG</h2>
-                    <span class="vci-badge" id="topbarProtocolBadge" dir="ltr">OBD-II / CAN / UDS</span>
-                </div>
-                <button type="button" class="pro-top-btn vehicle-top-pill" id="topVehicleBtn" onclick="openGlobalVehicleModal()" title="112+ Global Car Brands">
-                    <span>🚗</span>
-                    <span id="topVehicleLabel">DS Automobiles • DS 5</span>
-                    <span class="chevron-mini">▾</span>
-                </button>
+    <!-- Top Diagnostic Command Bar (Desktop Single-Row / Mobile Compact Brand Row + Full Swipeable Controls Strip) -->
+    <header class="top-bar no-print" id="topHeaderShell">
+        <!-- Mobile Row 1 / Desktop Brand Group -->
+        <div class="topbar-brand-row">
+            <button type="button" class="menu-toggle" id="menu-toggle" aria-label="Menu">
+                ☰
+            </button>
+            <div class="topbar-title">
+                <img src="logo.png" alt="Logo" class="topbar-logo">
+                <h2 id="topbarTitleText" dir="ltr">WAHID PRO DG</h2>
+                <span class="vci-badge" id="topbarProtocolBadge" dir="ltr">OBD-II / CAN / UDS</span>
             </div>
+            <button type="button" class="topbar-conn-status-pill" id="topbarConnStatusPill" onclick="openConnModal()" title="VCI Connection Status">
+                <span class="status-dot-mini disconnected" id="topbarStatusDot"></span>
+                <span id="topbarStatusText" data-lang="disconnected_lbl">جاهز (محاكي ذكي)</span>
+            </button>
+        </div>
 
-            <div class="topbar-actions">
-                <button type="button" class="pro-top-btn sim-btn" id="quickSimBtn" onclick="toggleQuickSimulator()" title="Online Smart Vehicle Simulator">
-                    <span>🎮</span> <span data-lang="sim_quick_btn">المحاكي الذكي</span>
+        <!-- Mobile Row 2 / Desktop Horizontal Swipe Strip with ALL Desktop Header Controls -->
+        <div class="topbar-controls-shell scroll-fade-shell" id="topControlsShell">
+            <div class="top-bar-scroll" id="topBarScrollTrack">
+                <button type="button" class="btn btn-primary top-connect-btn" id="connectBtnHeader" onclick="connectToCar()">
+                    <span>🔌</span> <span data-lang="connect_btn">اتصال</span>
                 </button>
 
-                <div id="headerVoltagePill" class="voltage-pill" dir="ltr" title="Battery Voltage">
-                    <span>🔋</span><strong id="headerVoltage">--.-V</strong>
+                <button type="button" class="pro-top-btn icon-only" id="connSettingsBtn" onclick="openConnModal()" title="VCI & App Background Settings">
+                    ⚙️
+                </button>
+
+                <!-- 20-Language Searchable Global Dropdown Trigger -->
+                <div class="lang-dropdown-wrap" id="langDropdownWrap">
+                    <button type="button" class="pro-top-btn lang-btn" id="quickLangToggleBtn" onclick="toggleLangMenu(event)" title="20 World Languages">
+                        <span id="currentLangFlag">🇸🇦</span>
+                        <span id="quickLangLabel">العربية</span>
+                        <span class="chevron-mini">▾</span>
+                    </button>
                 </div>
 
                 <!-- Live Global Updates Notification Bell Trigger -->
@@ -211,20 +222,18 @@
                     </button>
                 </div>
 
-                <!-- 20-Language Searchable Global Dropdown Trigger -->
-                <div class="lang-dropdown-wrap" id="langDropdownWrap">
-                    <button type="button" class="pro-top-btn lang-btn" id="quickLangToggleBtn" onclick="toggleLangMenu(event)" title="20 World Languages">
-                        <span id="currentLangFlag">🇸🇦</span>
-                        <span id="quickLangLabel">العربية</span>
-                        <span class="chevron-mini">▾</span>
-                    </button>
+                <div id="headerVoltagePill" class="voltage-pill" dir="ltr" title="Battery Voltage">
+                    <span>🔋</span><strong id="headerVoltage">--.-V</strong>
                 </div>
 
-                <button type="button" class="pro-top-btn icon-only" id="connSettingsBtn" onclick="openConnModal()" title="VCI & App Background Settings">
-                    ⚙️
+                <button type="button" class="pro-top-btn sim-btn" id="quickSimBtn" onclick="toggleQuickSimulator()" title="Online Smart Vehicle Simulator">
+                    <span>🎮</span> <span data-lang="sim_quick_btn">محاكي بدون سيارة</span>
                 </button>
-                <button type="button" class="btn btn-primary top-connect-btn" id="connectBtnHeader" onclick="connectToCar()">
-                    <span>🔌</span> <span data-lang="connect_btn">اتصال</span>
+
+                <button type="button" class="pro-top-btn vehicle-top-pill" id="topVehicleBtn" onclick="openGlobalVehicleModal()" title="112+ Global Car Brands">
+                    <span>🚗</span>
+                    <span id="topVehicleLabel">DS Automobiles • DS 5</span>
+                    <span class="chevron-mini">▾</span>
                 </button>
             </div>
         </div>
@@ -1211,14 +1220,30 @@
         <span class="loading-text">جاري المعالجة...</span>
     </div>
 
-    <!-- Bottom Mobile Quick Dock -->
-    <nav class="navbar no-print" id="bottomNavBar">
-        <div class="banner-content">
-            <button type="button" class="dock-btn" onclick="switchPage('dashboard')"><span>📡</span><small data-lang="dock_conn">السيارة</small></button>
-            <button type="button" class="dock-btn" onclick="switchPage('dtc')"><span>🔍</span><small data-lang="dock_scan">الفحص</small></button>
-            <button type="button" class="dock-btn" onclick="switchPage('live')"><span>📊</span><small data-lang="dock_live">البيانات</small></button>
-            <button type="button" class="dock-btn" onclick="switchPage('aiadvisor')"><span>🤖</span><small data-lang="dock_ai">المساعد AI</small></button>
-            <button type="button" class="dock-btn" onclick="switchPage('reports')"><span>📄</span><small data-lang="dock_pdf">PDF</small></button>
+    <!-- Unified 17-Icon Touch-Swipeable Mobile Bottom Dock (100% Desktop Parity) -->
+    <nav class="navbar scroll-fade-shell no-print" id="bottomNavBar" aria-label="All Diagnostic Modules">
+        <div class="banner-content mobile-dock-track" id="mobileDockTrack">
+            <button type="button" class="dock-btn active" data-dock="dashboard" onclick="switchPage('dashboard')"><span>📡</span><small data-lang="dock_dashboard">السيارة والمحاكي</small></button>
+            <button type="button" class="dock-btn" data-dock="dtc" onclick="switchPage('dtc')"><span>🔍</span><small data-lang="dock_dtc">الفحص الشامل</small></button>
+            <button type="button" class="dock-btn" data-dock="live" onclick="switchPage('live')"><span>📊</span><small data-lang="dock_live">البيانات الحية</small></button>
+            <button type="button" class="dock-btn" data-dock="prolab" onclick="switchPage('prolab')"><span>❄️</span><small data-lang="dock_prolab">الإطار المجمد</small></button>
+            <button type="button" class="dock-btn" data-dock="battery" onclick="switchPage('battery')"><span>🔋</span><small data-lang="dock_battery">البطارية</small></button>
+            <button type="button" class="dock-btn" data-dock="aiadvisor" onclick="switchPage('aiadvisor')"><span>🤖</span><small data-lang="dock_aiadvisor">المساعد AI</small></button>
+            <button type="button" class="dock-btn" data-dock="reports" onclick="switchPage('reports')"><span>📄</span><small data-lang="dock_reports">تقرير PDF</small></button>
+            <button type="button" class="dock-btn" data-dock="modules" onclick="switchPage('modules')"><span>🔌</span><small data-lang="dock_modules">وحدات ECU</small></button>
+            <button type="button" class="dock-btn" data-dock="coding" onclick="switchPage('coding')"><span>⚙️</span><small data-lang="dock_coding">التكويد والضبط</small></button>
+            <button type="button" class="dock-btn" data-dock="tests" onclick="switchPage('tests')"><span>🧪</span><small data-lang="dock_tests">الاختبارات</small></button>
+            <button type="button" class="dock-btn" data-dock="mileage" onclick="switchPage('mileage')"><span>🛡️</span><small data-lang="dock_mileage">فحص العداد</small></button>
+            <button type="button" class="dock-btn" data-dock="datalog" onclick="switchPage('datalog')"><span>📈</span><small data-lang="dock_datalog">سجل CSV</small></button>
+            <button type="button" class="dock-btn" data-dock="maps" onclick="switchPage('maps')"><span>🗺️</span><small data-lang="dock_maps">الخرائط</small></button>
+            <button type="button" class="dock-btn" data-dock="themes" onclick="switchPage('themes')"><span>🎨</span><small data-lang="dock_themes">المظهر</small></button>
+            <button type="button" class="dock-btn" data-dock="background" onclick="switchPage('background')"><span>🖼️</span><small data-lang="dock_background">الخلفية</small></button>
+            <button type="button" class="dock-btn" data-dock="settings" onclick="switchPage('settings')"><span>⚡</span><small data-lang="dock_settings">الإعدادات</small></button>
+            <button type="button" class="dock-btn dock-btn-updates" data-dock="updates" onclick="switchPage('updates')">
+                <span>🌐</span>
+                <small data-lang="dock_updates">التحديثات</small>
+                <i class="dock-live-dot" id="dockUpdatesDot"></i>
+            </button>
         </div>
     </nav>
 

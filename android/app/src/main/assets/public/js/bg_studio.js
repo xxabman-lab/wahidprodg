@@ -581,8 +581,9 @@
     }
 
     function refreshAllScrollEdgeFades() {
-        updateEdgeFadeShell('topBarScrollTrack', 'topHeaderShell');
+        updateEdgeFadeShell('topBarScrollTrack', 'topControlsShell');
         updateEdgeFadeShell('workflowRibbonTrack', 'workflowRibbonShell');
+        updateEdgeFadeShell('mobileDockTrack', 'bottomNavBar');
     }
 
     function positionFloatingPopover(triggerBtn, popoverEl) {
@@ -618,16 +619,22 @@
     function initScrollAndPopoverObservers() {
         const topTrack = document.getElementById('topBarScrollTrack');
         const wfTrack = document.getElementById('workflowRibbonTrack');
+        const dockTrack = document.getElementById('mobileDockTrack');
 
         if (topTrack) {
             topTrack.addEventListener('scroll', () => {
-                updateEdgeFadeShell('topBarScrollTrack', 'topHeaderShell');
+                updateEdgeFadeShell('topBarScrollTrack', 'topControlsShell');
                 realignOpenPopovers();
             }, { passive: true });
         }
         if (wfTrack) {
             wfTrack.addEventListener('scroll', () => {
                 updateEdgeFadeShell('workflowRibbonTrack', 'workflowRibbonShell');
+            }, { passive: true });
+        }
+        if (dockTrack) {
+            dockTrack.addEventListener('scroll', () => {
+                updateEdgeFadeShell('mobileDockTrack', 'bottomNavBar');
             }, { passive: true });
         }
 
@@ -640,6 +647,7 @@
             const ro = new ResizeObserver(() => refreshAllScrollEdgeFades());
             if (topTrack) ro.observe(topTrack);
             if (wfTrack) ro.observe(wfTrack);
+            if (dockTrack) ro.observe(dockTrack);
         }
 
         setTimeout(refreshAllScrollEdgeFades, 120);

@@ -293,7 +293,24 @@ const BASE_EN = {
     bg_preset_cockpit: '⚡ Cyber Cockpit',
     bg_reset_btn: '🔄 Reset Default',
     bg_saved_toast: '🖼️ Custom App Background Saved & Applied!',
-    bg_reset_toast: '🔄 Restored Default Dark Automotive Background'
+    bg_reset_toast: '🔄 Restored Default Dark Automotive Background',
+    dock_dashboard: 'Car & Sim',
+    dock_dtc: 'Full Scan',
+    dock_live: 'Live Data',
+    dock_prolab: 'Freeze Frame',
+    dock_battery: 'Battery',
+    dock_aiadvisor: 'AI Assist',
+    dock_reports: 'PDF Report',
+    dock_modules: 'ECUs',
+    dock_coding: 'Coding',
+    dock_tests: 'Active Tests',
+    dock_mileage: 'Odometer',
+    dock_datalog: 'CSV Log',
+    dock_maps: 'Maps',
+    dock_themes: 'Themes',
+    dock_background: 'Background',
+    dock_settings: 'Settings',
+    dock_updates: 'Updates'
 };
 
 // Compact per-language overrides for all 20 world languages
@@ -567,7 +584,24 @@ const LANG_PACKS = {
         bg_preset_cockpit: '⚡ مقصورة نيون',
         bg_reset_btn: '🔄 استعادة الخلفية الافتراضية',
         bg_saved_toast: '🖼️ تم حفظ وتطبيق خلفية التطبيق بنجاح!',
-        bg_reset_toast: '🔄 تمت استعادة الخلفية الداكنة الافتراضية'
+        bg_reset_toast: '🔄 تمت استعادة الخلفية الداكنة الافتراضية',
+        dock_dashboard: 'السيارة والمحاكي',
+        dock_dtc: 'الفحص الشامل',
+        dock_live: 'البيانات الحية',
+        dock_prolab: 'الإطار المجمد',
+        dock_battery: 'البطارية',
+        dock_aiadvisor: 'المساعد AI',
+        dock_reports: 'تقرير PDF',
+        dock_modules: 'وحدات ECU',
+        dock_coding: 'التكويد والضبط',
+        dock_tests: 'الاختبارات',
+        dock_mileage: 'فحص العداد',
+        dock_datalog: 'سجل CSV',
+        dock_maps: 'الخرائط',
+        dock_themes: 'المظهر',
+        dock_background: 'الخلفية',
+        dock_settings: 'الإعدادات',
+        dock_updates: 'التحديثات'
     }
 };
 
@@ -900,8 +934,21 @@ const BG_STUDIO_I18N_18 = {
     id: { bg_studio_nav: 'Latar Aplikasi', bg_choose_img: '📷 Pilih Gambar', bg_reset_btn: '🔄 Reset Bawaan' }
 };
 
+const DOCK_I18N_18 = {
+    fr: { dock_dashboard: 'Auto & Sim', dock_dtc: 'Scan Total', dock_live: 'Live', dock_prolab: 'Trame Figée', dock_battery: 'Batterie', dock_aiadvisor: 'IA', dock_reports: 'PDF', dock_modules: 'ECU', dock_coding: 'Codage', dock_tests: 'Tests', dock_mileage: 'Compteur', dock_datalog: 'CSV', dock_maps: 'Cartes', dock_themes: 'Thèmes', dock_background: 'Fond', dock_settings: 'Réglages', dock_updates: 'Mises à jour' },
+    es: { dock_dashboard: 'Auto y Sim', dock_dtc: 'Escaneo', dock_live: 'En Vivo', dock_prolab: 'Congelado', dock_battery: 'Batería', dock_aiadvisor: 'IA', dock_reports: 'PDF', dock_modules: 'ECU', dock_coding: 'Codificar', dock_tests: 'Pruebas', dock_mileage: 'Odómetro', dock_datalog: 'CSV', dock_maps: 'Mapas', dock_themes: 'Temas', dock_background: 'Fondo', dock_settings: 'Ajustes', dock_updates: 'Updates' },
+    de: { dock_dashboard: 'Auto & Sim', dock_dtc: 'Vollscan', dock_live: 'Live', dock_prolab: 'Freeze', dock_battery: 'Batterie', dock_aiadvisor: 'KI', dock_reports: 'PDF', dock_modules: 'ECU', dock_coding: 'Codieren', dock_tests: 'Tests', dock_mileage: 'Tacho', dock_datalog: 'CSV', dock_maps: 'Karten', dock_themes: 'Designs', dock_background: 'Hintergrund', dock_settings: 'Optionen', dock_updates: 'Updates' },
+    it: { dock_dashboard: 'Auto & Sim', dock_dtc: 'Scansione', dock_live: 'Live', dock_prolab: 'Freeze', dock_battery: 'Batteria', dock_aiadvisor: 'IA', dock_reports: 'PDF', dock_modules: 'ECU', dock_coding: 'Codifica', dock_tests: 'Test', dock_mileage: 'Km', dock_datalog: 'CSV', dock_maps: 'Mappe', dock_themes: 'Temi', dock_background: 'Sfondo', dock_settings: 'Impostaz.', dock_updates: 'Aggiorna' },
+    pt: { dock_dashboard: 'Carro & Sim', dock_dtc: 'Scanner', dock_live: 'Ao Vivo', dock_prolab: 'Freeze', dock_battery: 'Bateria', dock_aiadvisor: 'IA', dock_reports: 'PDF', dock_modules: 'ECU', dock_coding: 'Codificar', dock_tests: 'Testes', dock_mileage: 'Odômetro', dock_datalog: 'CSV', dock_maps: 'Mapas', dock_themes: 'Temas', dock_background: 'Fundo', dock_settings: 'Ajustes', dock_updates: 'Updates' },
+    ru: { dock_dashboard: 'Авто', dock_dtc: 'Скан', dock_live: 'Данные', dock_prolab: 'Стоп-кадр', dock_battery: 'АКБ', dock_aiadvisor: 'ИИ', dock_reports: 'PDF', dock_modules: 'ЭБУ', dock_coding: 'Кодир.', dock_tests: 'Тесты', dock_mileage: 'Пробег', dock_datalog: 'CSV', dock_maps: 'Карты', dock_themes: 'Темы', dock_background: 'Фон', dock_settings: 'Настр.', dock_updates: 'Обновл.' },
+    tr: { dock_dashboard: 'Araç & Sim', dock_dtc: 'Tarama', dock_live: 'Canlı', dock_prolab: 'Donmuş', dock_battery: 'Akü', dock_aiadvisor: 'YZ', dock_reports: 'PDF', dock_modules: 'ECU', dock_coding: 'Kodlama', dock_tests: 'Testler', dock_mileage: 'KM Test', dock_datalog: 'CSV', dock_maps: 'Harita', dock_themes: 'Tema', dock_background: 'Arka Plan', dock_settings: 'Ayarlar', dock_updates: 'Güncel' },
+    zh: { dock_dashboard: '车辆模拟', dock_dtc: '全车扫描', dock_live: '实时数据', dock_prolab: '冻结帧', dock_battery: '蓄电池', dock_aiadvisor: 'AI技师', dock_reports: 'PDF报告', dock_modules: 'ECU单元', dock_coding: '设码重置', dock_tests: '动作测试', dock_mileage: '里程核查', dock_datalog: 'CSV记录', dock_maps: '地图', dock_themes: '主题', dock_background: '背景', dock_settings: '设置', dock_updates: '更新中心' },
+    ja: { dock_dashboard: '車両', dock_dtc: '全診断', dock_live: 'ライブ', dock_prolab: 'フリーズ', dock_battery: 'バッテリー', dock_aiadvisor: 'AI整備', dock_reports: 'PDF', dock_modules: 'ECU', dock_coding: 'コーディング', dock_tests: 'テスト', dock_mileage: '走行距離', dock_datalog: 'CSV', dock_maps: '地図', dock_themes: 'テーマ', dock_background: '背景', dock_settings: '設定', dock_updates: '更新' },
+    ko: { dock_dashboard: '차량/심', dock_dtc: '전체스캔', dock_live: '실시간', dock_prolab: '프리즈', dock_battery: '배터리', dock_aiadvisor: 'AI정비', dock_reports: 'PDF', dock_modules: 'ECU', dock_coding: '코딩', dock_tests: '테스트', dock_mileage: '주행거리', dock_datalog: 'CSV', dock_maps: '지도', dock_themes: '테마', dock_background: '배경', dock_settings: '설정', dock_updates: '업데이트' }
+};
+
 for (const [code, overrides] of Object.entries(COMPACT_WORLD)) {
-    LANG_PACKS[code] = { ...BASE_EN, ...overrides, ...(LIVE_UPDATES_I18N_18[code] || {}), ...(BG_STUDIO_I18N_18[code] || {}) };
+    LANG_PACKS[code] = { ...BASE_EN, ...overrides, ...(LIVE_UPDATES_I18N_18[code] || {}), ...(BG_STUDIO_I18N_18[code] || {}), ...(DOCK_I18N_18[code] || {}) };
 }
 
 const WorldI18n = {

@@ -1,5 +1,5 @@
 /**
- * 🛠️ WahidProDG 2026+ - Clean Navigation, Workflow Ribbon, Popover & Sidebar Controller
+ * 🛠️ WahidProDG 2026+ - Clean Navigation, 17-Icon Mobile Dock Sync, Drawer & Popover Controller
  */
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -9,15 +9,17 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (menuToggle) {
         menuToggle.addEventListener('click', (e) => {
+            e.preventDefault();
             e.stopPropagation();
-            if (sidebar) sidebar.classList.toggle('active');
+            toggleSidebar();
         });
     }
 
     closeBtns.forEach(btn => {
         btn.addEventListener('click', (e) => {
+            e.preventDefault();
             e.stopPropagation();
-            if (sidebar) sidebar.classList.remove('active');
+            closeSidebar();
         });
     });
 
@@ -25,7 +27,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (sidebar && sidebar.classList.contains('active') &&
             !sidebar.contains(e.target) &&
             (!menuToggle || !menuToggle.contains(e.target))) {
-            sidebar.classList.remove('active');
+            closeSidebar();
         }
 
         const langWrap = document.getElementById('langDropdownWrap');
@@ -38,19 +40,28 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 });
 
+function syncSidebarBackdrop(isOpen) {
+    const backdrop = document.getElementById('sidebarBackdrop');
+    if (backdrop) backdrop.classList.toggle('active', !!isOpen);
+}
+
 function toggleSidebar() {
     const sidebar = document.getElementById('sidebar');
-    if (sidebar) sidebar.classList.toggle('active');
+    if (!sidebar) return;
+    const isNowOpen = sidebar.classList.toggle('active');
+    syncSidebarBackdrop(isNowOpen);
 }
 
 function closeSidebar() {
     const sidebar = document.getElementById('sidebar');
     if (sidebar) sidebar.classList.remove('active');
+    syncSidebarBackdrop(false);
 }
 
 function openSidebar() {
     const sidebar = document.getElementById('sidebar');
     if (sidebar) sidebar.classList.add('active');
+    syncSidebarBackdrop(true);
 }
 
 function switchPage(pageName) {
@@ -65,14 +76,27 @@ function switchPage(pageName) {
     });
 
     const navId = pageId.replace('Page', '');
+
+    // 1. Desktop / Drawer Sidebar active state
     document.querySelectorAll('.nav-item').forEach(btn => {
         btn.classList.toggle('active', btn.dataset.page === navId);
     });
+
+    // 2. 6-Tab Sequential Workflow Ribbon active state + smooth scroll
     document.querySelectorAll('.wf-tab').forEach(tab => {
         const isAct = tab.dataset.wf === navId;
         tab.classList.toggle('active', isAct);
         if (isAct && typeof tab.scrollIntoView === 'function') {
-            try { tab.scrollIntoView({ behavior: 'smooth', inline: 'nearest', block: 'nearest' }); } catch (_) {}
+            try { tab.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' }); } catch (_) {}
+        }
+    });
+
+    // 3. Unified 17-Icon Mobile Bottom Dock active highlight + auto-center scroll
+    document.querySelectorAll('#mobileDockTrack .dock-btn').forEach(btn => {
+        const isAct = btn.dataset.dock === navId;
+        btn.classList.toggle('active', isAct);
+        if (isAct && typeof btn.scrollIntoView === 'function') {
+            try { btn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' }); } catch (_) {}
         }
     });
 
@@ -96,6 +120,10 @@ function switchPage(pageName) {
         window.LiveUpdatesHub.renderHubPage();
     } else if ((navId === 'background' || navId === 'themes') && window.BgStudio) {
         window.BgStudio.renderAllMounts();
+    }
+
+    if (typeof window.refreshAllScrollEdgeFades === 'function') {
+        setTimeout(() => window.refreshAllScrollEdgeFades(), 80);
     }
 
     if (window.innerWidth <= 1080) {

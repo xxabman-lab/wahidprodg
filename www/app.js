@@ -891,22 +891,29 @@ function updateConnectionStatus(connected) {
     isConnected = !!connected;
     const indicator = document.getElementById('statusIndicator');
     const text = document.getElementById('connectionText');
+    const topDot = document.getElementById('topbarStatusDot');
+    const topText = document.getElementById('topbarStatusText');
     const btn = document.getElementById('connectBtnHeader');
 
     if (indicator) {
         indicator.classList.toggle('connected', isConnected);
         indicator.classList.toggle('disconnected', !isConnected);
     }
-    if (text) {
-        const trMode = window.getOBDTransport ? window.getOBDTransport() : '';
-        if (!isConnected) {
-            text.textContent = tr('disconnected_lbl');
-        } else if (trMode === 'virtual') {
-            text.textContent = `🎮 ${tr('sim_quick_btn')}`;
-        } else {
-            text.textContent = `${tr('connected_lbl')} (${String(trMode || 'VCI').toUpperCase()})`;
-        }
+    if (topDot) {
+        topDot.classList.toggle('connected', isConnected);
+        topDot.classList.toggle('disconnected', !isConnected);
     }
+
+    const trMode = window.getOBDTransport ? window.getOBDTransport() : '';
+    const statusLabel = !isConnected
+        ? tr('disconnected_lbl')
+        : (trMode === 'virtual'
+            ? `🎮 ${tr('sim_quick_btn')}`
+            : `${tr('connected_lbl')} (${String(trMode || 'VCI').toUpperCase()})`);
+
+    if (text) text.textContent = statusLabel;
+    if (topText) topText.textContent = statusLabel;
+
     if (btn) {
         btn.innerHTML = isConnected
             ? `<span>🔌</span> <span>${tr('disconnect_btn')}</span>`
@@ -2237,17 +2244,29 @@ function renderPrintableReportSheet() {
         `;
     }).join('');
 
+    const colDtc = ar ? 'كود العطل (DTC)' : 'DTC';
+    const colDesc = tr('pdf_col_desc');
+    const colPart = tr('pdf_col_part');
+    const colSev = tr('pdf_col_sev');
+    const colFix = tr('pdf_col_fix');
+
     const dtcRows = d.dtcs.length === 0
-        ? `<tr><td colspan="5" style="text-align:center; color:#10b981; font-weight:700;">✅ ${ar ? 'لا توجد أعطال مسجلة — جميع الأنظمة الثمانية اجتازت الفحص بنجاح' : '0 Diagnostic Trouble Codes Found — All 8 Vehicle Systems Passed Inspection'}</td></tr>`
-        : d.dtcs.map(item => `
+        ? `<tr><td colspan="5" style="text-align:center; color:#10b981; font-weight:700;">✅ ${escapeHtmlSimple(tr('pdf_no_dtcs'))}</td></tr>`
+        : d.dtcs.map(item => {
+            const sevNorm = String(item.severity || 'medium').toLowerCase();
+            const sevLabel = sevNorm === 'critical'
+                ? tr('sev_critical_lbl')
+                : (sevNorm === 'low' ? tr('sev_low_lbl') : tr('sev_medium_lbl'));
+            const sevCls = sevNorm === 'critical' ? 'sev-critical' : (sevNorm === 'low' ? 'sev-low' : 'sev-medium');
+            return `
             <tr>
-                <td class="mono-text" dir="ltr"><strong>${escapeHtmlSimple(item.code)}</strong></td>
-                <td>${escapeHtmlSimple(ar ? item.titleAr : item.titleEn)}</td>
-                <td>${escapeHtmlSimple(ar ? item.partAr : item.partEn)}<br><small dir="ltr">${escapeHtmlSimple(item.price)}</small></td>
-                <td dir="ltr">${escapeHtmlSimple(String(item.severity || 'MEDIUM').toUpperCase())}</td>
-                <td>${escapeHtmlSimple(ar ? item.fixAr : item.fixEn)}</td>
-            </tr>
-        `).join('');
+                <td class="mono-text" data-label="${escapeHtmlSimple(colDtc)}"><strong dir="ltr">${escapeHtmlSimple(item.code)}</strong></td>
+                <td data-label="${escapeHtmlSimple(colDesc)}">${escapeHtmlSimple(ar ? item.titleAr : item.titleEn)}</td>
+                <td data-label="${escapeHtmlSimple(colPart)}"><span>${escapeHtmlSimple(ar ? item.partAr : item.partEn)}<br><small dir="ltr">${escapeHtmlSimple(item.price)}</small></span></td>
+                <td data-label="${escapeHtmlSimple(colSev)}"><span class="sev-badge ${sevCls}">${escapeHtmlSimple(sevLabel)}</span></td>
+                <td data-label="${escapeHtmlSimple(colFix)}">${escapeHtmlSimple(ar ? item.fixAr : item.fixEn)}</td>
+            </tr>`;
+        }).join('');
 
     const ffHtml = d.freezeFrame.length > 0
         ? `<div style="margin-top:16px;">
@@ -2261,7 +2280,7 @@ function renderPrintableReportSheet() {
             <div style="display:flex; align-items:center; gap:12px;">
                 <img src="logo.png" alt="WahidProDG" style="width:50px; height:50px; border-radius:10px;">
                 <div>
-                    <h3 style="font-size:1.14rem;">WAHID PRO DG — ${escapeHtmlSimple(tr('reports').toUpperCase())}</h3>
+                    <h3 style="font-size:1.14rem;">WAHID PRO DG — ${escapeHtmlSimple(tr('pdf_report_title'))}</h3>
                     <small style="color:var(--text-gray);" dir="ltr">ID: ${d.reportNo} • ${escapeHtmlSimple(d.date)}</small>
                 </div>
             </div>
@@ -2272,25 +2291,25 @@ function renderPrintableReportSheet() {
         </div>
 
         <div class="pdf-grid">
-            <div class="pdf-cell"><small>${escapeHtmlSimple(tr('brand'))} &amp; ${escapeHtmlSimple(tr('model'))}</small><strong>${escapeHtmlSimple(d.vehicle.brand)} ${escapeHtmlSimple(d.vehicle.model)}</strong></div>
-            <div class="pdf-cell"><small>${escapeHtmlSimple(tr('engine'))} (${escapeHtmlSimple(tr('year'))})</small><strong>${escapeHtmlSimple(d.vehicle.engine)} (${escapeHtmlSimple(d.vehicle.year)})</strong></div>
+            <div class="pdf-cell"><small>${escapeHtmlSimple(tr('pdf_vehicle_lbl'))}</small><strong>${escapeHtmlSimple(d.vehicle.brand)} ${escapeHtmlSimple(d.vehicle.model)}</strong></div>
+            <div class="pdf-cell"><small>${escapeHtmlSimple(tr('pdf_engine_lbl'))}</small><strong>${escapeHtmlSimple(d.vehicle.engine)} (${escapeHtmlSimple(d.vehicle.year)})</strong></div>
             <div class="pdf-cell"><small>VIN (ISO 3779)</small><strong class="mono-text" dir="ltr">${escapeHtmlSimple(d.vehicle.vin)}</strong></div>
-            <div class="pdf-cell"><small>${escapeHtmlSimple(tr('volt_lbl'))}</small><strong class="mono-text" dir="ltr">${d.voltage ? Number(d.voltage).toFixed(2) + ' V' : '14.20 V'}</strong></div>
+            <div class="pdf-cell"><small>${escapeHtmlSimple(tr('pdf_battery_lbl'))}</small><strong class="mono-text" dir="ltr">${d.voltage ? Number(d.voltage).toFixed(2) + ' V' : '14.20 V'}</strong></div>
         </div>
 
-        <h4 style="margin:12px 0 6px;">🛡️ 8-System ECU Inspection Summary</h4>
+        <h4 style="margin:12px 0 6px;">🛡️ ${escapeHtmlSimple(tr('pdf_dtc_results'))}</h4>
         <div class="pdf-grid">${sysCells}</div>
 
         <h4 style="margin:14px 0 6px;">🔍 ${escapeHtmlSimple(tr('dtc'))} (<span dir="ltr">${d.dtcs.length}</span>)</h4>
-        <div style="overflow-x:auto;">
+        <div class="pdf-table-wrap" style="overflow-x:auto;">
             <table class="pdf-table">
                 <thead>
                     <tr>
-                        <th>DTC</th>
-                        <th>Description</th>
-                        <th>Component &amp; Est. Price</th>
-                        <th>Severity</th>
-                        <th>Primary Repair Step</th>
+                        <th>${escapeHtmlSimple(colDtc)}</th>
+                        <th>${escapeHtmlSimple(colDesc)}</th>
+                        <th>${escapeHtmlSimple(colPart)}</th>
+                        <th>${escapeHtmlSimple(colSev)}</th>
+                        <th>${escapeHtmlSimple(colFix)}</th>
                     </tr>
                 </thead>
                 <tbody>${dtcRows}</tbody>

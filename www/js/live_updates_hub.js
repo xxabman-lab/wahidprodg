@@ -383,6 +383,10 @@
             sideBadge.textContent = unreadCount > 0 ? 'NEW' : '✓';
             sideBadge.className = `nav-live-pill ${unreadCount > 0 ? 'has-new' : 'synced'}`;
         }
+        const dockDot = document.getElementById('dockUpdatesDot');
+        if (dockDot) {
+            dockDot.classList.toggle('synced', unreadCount === 0);
+        }
         if (bellBtn) {
             bellBtn.classList.toggle('has-unread', unreadCount > 0);
         }
