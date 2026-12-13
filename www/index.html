@@ -45,6 +45,10 @@
 </head>
 
 <body>
+    <!-- Persistent Custom Application Background & Protective Darkness/Blur Layers -->
+    <div id="appCustomBgLayer" class="app-custom-bg-layer no-print" style="display:none;"></div>
+    <div id="appCustomBgOverlay" class="app-custom-bg-overlay no-print" style="display:none;"></div>
+
     <!-- Splash Screen -->
     <div id="splash-screen" class="pro-splash">
         <div class="splash-box">
@@ -149,6 +153,10 @@
                 <span class="nav-icon">🎨</span>
                 <span class="nav-text" data-text="themes">تخصيص المظهر</span>
             </button>
+            <button type="button" class="nav-item" data-page="background" onclick="switchPage('background')">
+                <span class="nav-icon">🖼️</span>
+                <span class="nav-text" data-text="bg_studio_nav">خلفية التطبيق</span>
+            </button>
             <button type="button" class="nav-item" data-page="settings" onclick="switchPage('settings')">
                 <span class="nav-icon">⚡</span>
                 <span class="nav-text" data-text="settings">الإعدادات العامة</span>
@@ -166,81 +174,87 @@
         </div>
     </aside>
 
-    <!-- Top Diagnostic Command Bar -->
-    <header class="top-bar no-print">
-        <div class="topbar-start">
-            <button type="button" class="menu-toggle" id="menu-toggle" onclick="toggleSidebar()" aria-label="Menu">
-                ☰
-            </button>
-            <div class="topbar-title">
-                <h2 id="topbarTitleText" dir="ltr">WAHID PRO DG</h2>
-                <span class="vci-badge" id="topbarProtocolBadge" dir="ltr">OBD-II / CAN / UDS</span>
-            </div>
-            <button type="button" class="pro-top-btn vehicle-top-pill" id="topVehicleBtn" onclick="openGlobalVehicleModal()" title="112+ Global Car Brands">
-                <span>🚗</span>
-                <span id="topVehicleLabel">DS Automobiles • DS 5</span>
-                <span class="chevron-mini">▾</span>
-            </button>
-        </div>
-
-        <div class="topbar-actions">
-            <button type="button" class="pro-top-btn sim-btn" id="quickSimBtn" onclick="toggleQuickSimulator()" title="Online Smart Vehicle Simulator">
-                <span>🎮</span> <span data-lang="sim_quick_btn">المحاكي الذكي</span>
-            </button>
-
-            <div id="headerVoltagePill" class="voltage-pill" dir="ltr" title="Battery Voltage">
-                <span>🔋</span><strong id="headerVoltage">--.-V</strong>
-            </div>
-
-            <!-- Live Global Updates Notification Bell & Popover -->
-            <div class="updates-bell-wrap" id="updatesBellWrap">
-                <button type="button" class="pro-top-btn bell-top-btn has-unread" id="topUpdatesBellBtn"
-                    onclick="LiveUpdatesHub.toggleBellMenu(event)" title="Live Global Updates & Alerts">
-                    <span class="bell-emoji">🔔</span>
-                    <span class="bell-unread-badge" id="updatesBellBadge" dir="ltr">4</span>
+    <!-- Top Diagnostic Command Bar (Bulletproof Touch-Scrollable Across 320px–4K) -->
+    <header class="top-bar scroll-fade-shell no-print" id="topHeaderShell">
+        <div class="top-bar-scroll" id="topBarScrollTrack">
+            <div class="topbar-start">
+                <button type="button" class="menu-toggle" id="menu-toggle" onclick="toggleSidebar()" aria-label="Menu">
+                    ☰
                 </button>
-                <div class="bell-menu-popover" id="updatesBellPopover" onclick="event.stopPropagation()">
-                    <div class="bell-pop-header flex-between">
-                        <strong data-lang="notif_bell_title">🔔 إشعارات التحديثات العالمية الحية</strong>
-                        <button type="button" class="preset-chip" onclick="LiveUpdatesHub.checkNow()" title="Refresh">🔄</button>
-                    </div>
-                    <div class="bell-notif-list" id="updatesBellList"></div>
-                    <div class="bell-pop-footer">
-                        <button type="button" class="btn btn-primary btn-sm" style="width:100%;" onclick="LiveUpdatesHub.downloadAll()">
-                            <span data-lang="notif_download_all">⬇️ تحميل الكل وتحديث النظام</span>
-                        </button>
-                        <button type="button" class="btn btn-glass btn-xs" style="width:100%;" onclick="LiveUpdatesHub.openHubSection('all')">
-                            <span data-lang="notif_open_hub">فتح مركز التحديثات الحية ←</span>
-                        </button>
-                    </div>
+                <div class="topbar-title">
+                    <img src="logo.png" alt="Logo" class="topbar-logo">
+                    <h2 id="topbarTitleText" dir="ltr">WAHID PRO DG</h2>
+                    <span class="vci-badge" id="topbarProtocolBadge" dir="ltr">OBD-II / CAN / UDS</span>
                 </div>
-            </div>
-
-            <!-- 20-Language Searchable Global Dropdown -->
-            <div class="lang-dropdown-wrap" id="langDropdownWrap">
-                <button type="button" class="pro-top-btn lang-btn" id="quickLangToggleBtn" onclick="toggleLangMenu(event)" title="20 World Languages">
-                    <span id="currentLangFlag">🇸🇦</span>
-                    <span id="quickLangLabel">العربية</span>
+                <button type="button" class="pro-top-btn vehicle-top-pill" id="topVehicleBtn" onclick="openGlobalVehicleModal()" title="112+ Global Car Brands">
+                    <span>🚗</span>
+                    <span id="topVehicleLabel">DS Automobiles • DS 5</span>
                     <span class="chevron-mini">▾</span>
                 </button>
-                <div class="lang-menu-popover" id="langMenuPopover">
-                    <div class="lang-search-box">
-                        <input type="text" id="langSearchInput" class="pro-input"
-                            placeholder="🔍 العربية, English, Français, 中文..."
-                            oninput="filterLangList(this.value)" onclick="event.stopPropagation()">
-                    </div>
-                    <div class="lang-options-list" id="langOptionsList"></div>
-                </div>
             </div>
 
-            <button type="button" class="pro-top-btn icon-only" id="connSettingsBtn" onclick="openConnModal()" title="VCI Connection Settings">
-                ⚙️
-            </button>
-            <button type="button" class="btn btn-primary top-connect-btn" id="connectBtnHeader" onclick="connectToCar()">
-                <span>🔌</span> <span data-lang="connect_btn">اتصال</span>
-            </button>
+            <div class="topbar-actions">
+                <button type="button" class="pro-top-btn sim-btn" id="quickSimBtn" onclick="toggleQuickSimulator()" title="Online Smart Vehicle Simulator">
+                    <span>🎮</span> <span data-lang="sim_quick_btn">المحاكي الذكي</span>
+                </button>
+
+                <div id="headerVoltagePill" class="voltage-pill" dir="ltr" title="Battery Voltage">
+                    <span>🔋</span><strong id="headerVoltage">--.-V</strong>
+                </div>
+
+                <!-- Live Global Updates Notification Bell Trigger -->
+                <div class="updates-bell-wrap" id="updatesBellWrap">
+                    <button type="button" class="pro-top-btn bell-top-btn has-unread" id="topUpdatesBellBtn"
+                        onclick="LiveUpdatesHub.toggleBellMenu(event)" title="Live Global Updates & Alerts">
+                        <span class="bell-emoji">🔔</span>
+                        <span class="bell-unread-badge" id="updatesBellBadge" dir="ltr">4</span>
+                    </button>
+                </div>
+
+                <!-- 20-Language Searchable Global Dropdown Trigger -->
+                <div class="lang-dropdown-wrap" id="langDropdownWrap">
+                    <button type="button" class="pro-top-btn lang-btn" id="quickLangToggleBtn" onclick="toggleLangMenu(event)" title="20 World Languages">
+                        <span id="currentLangFlag">🇸🇦</span>
+                        <span id="quickLangLabel">العربية</span>
+                        <span class="chevron-mini">▾</span>
+                    </button>
+                </div>
+
+                <button type="button" class="pro-top-btn icon-only" id="connSettingsBtn" onclick="openConnModal()" title="VCI & App Background Settings">
+                    ⚙️
+                </button>
+                <button type="button" class="btn btn-primary top-connect-btn" id="connectBtnHeader" onclick="connectToCar()">
+                    <span>🔌</span> <span data-lang="connect_btn">اتصال</span>
+                </button>
+            </div>
         </div>
     </header>
+
+    <!-- Portaled Floating Header Popovers (Never Clipped by Horizontal Touch-Scroll) -->
+    <div class="bell-menu-popover no-print" id="updatesBellPopover" onclick="event.stopPropagation()">
+        <div class="bell-pop-header flex-between">
+            <strong data-lang="notif_bell_title">🔔 إشعارات التحديثات العالمية الحية</strong>
+            <button type="button" class="preset-chip" onclick="LiveUpdatesHub.checkNow()" title="Refresh">🔄</button>
+        </div>
+        <div class="bell-notif-list" id="updatesBellList"></div>
+        <div class="bell-pop-footer">
+            <button type="button" class="btn btn-primary btn-sm" style="width:100%;" onclick="LiveUpdatesHub.downloadAll()">
+                <span data-lang="notif_download_all">⬇️ تحميل الكل وتحديث النظام</span>
+            </button>
+            <button type="button" class="btn btn-glass btn-xs" style="width:100%;" onclick="LiveUpdatesHub.openHubSection('all')">
+                <span data-lang="notif_open_hub">فتح مركز التحديثات الحية ←</span>
+            </button>
+        </div>
+    </div>
+
+    <div class="lang-menu-popover no-print" id="langMenuPopover" onclick="event.stopPropagation()">
+        <div class="lang-search-box">
+            <input type="text" id="langSearchInput" class="pro-input"
+                placeholder="🔍 العربية, English, Français, 中文..."
+                oninput="filterLangList(this.value)" onclick="event.stopPropagation()">
+        </div>
+        <div class="lang-options-list" id="langOptionsList"></div>
+    </div>
 
     <!-- Main Diagnostic Workspace -->
     <main class="main-content" id="mainContent">
@@ -253,7 +267,7 @@
             <button type="button" class="btn btn-xs btn-glass" onclick="this.parentElement.style.display='none'">✕</button>
         </div>
 
-        <!-- 3-Stage Live Connection Pipeline + Workflow Bar -->
+        <!-- 3-Stage Live Connection Pipeline + 6-Tab Workflow Bar -->
         <div class="pipeline-wrapper no-print">
             <div class="conn-pipeline-bar" id="connectionPipelineBar">
                 <div class="pipeline-stage" id="stageWifiBox" onclick="openConnModal()">
@@ -281,14 +295,16 @@
                 </div>
             </div>
 
-            <!-- Sequential Diagnostic Flow Tabs -->
-            <div class="workflow-ribbon">
-                <button type="button" class="wf-tab active" data-wf="dashboard" onclick="switchPage('dashboard')" data-lang="wf_1">1. السيارة والمحاكي</button>
-                <button type="button" class="wf-tab" data-wf="dtc" onclick="switchPage('dtc')" data-lang="wf_2">2. الفحص الشامل</button>
-                <button type="button" class="wf-tab" data-wf="live" onclick="switchPage('live')" data-lang="wf_3">3. البيانات الحية</button>
-                <button type="button" class="wf-tab" data-wf="prolab" onclick="switchPage('prolab')" data-lang="wf_4">4. الإطار المجمد والجاهزية</button>
-                <button type="button" class="wf-tab" data-wf="aiadvisor" onclick="switchPage('aiadvisor')" data-lang="wf_5">5. المساعد الذكي AI</button>
-                <button type="button" class="wf-tab" data-wf="reports" onclick="switchPage('reports')" data-lang="wf_6">6. تقرير PDF</button>
+            <!-- Sequential 6-Tab Diagnostic Flow Ribbon (Smooth Touch Swipe + Edge Fade Hints) -->
+            <div class="workflow-ribbon-shell scroll-fade-shell" id="workflowRibbonShell">
+                <div class="workflow-ribbon" id="workflowRibbonTrack">
+                    <button type="button" class="wf-tab active" data-wf="dashboard" onclick="switchPage('dashboard')" data-lang="wf_1">1. السيارة والمحاكي</button>
+                    <button type="button" class="wf-tab" data-wf="dtc" onclick="switchPage('dtc')" data-lang="wf_2">2. الفحص الشامل</button>
+                    <button type="button" class="wf-tab" data-wf="live" onclick="switchPage('live')" data-lang="wf_3">3. البيانات الحية</button>
+                    <button type="button" class="wf-tab" data-wf="prolab" onclick="switchPage('prolab')" data-lang="wf_4">4. الإطار المجمد والجاهزية</button>
+                    <button type="button" class="wf-tab" data-wf="aiadvisor" onclick="switchPage('aiadvisor')" data-lang="wf_5">5. المساعد الذكي AI</button>
+                    <button type="button" class="wf-tab" data-wf="reports" onclick="switchPage('reports')" data-lang="wf_6">6. تقرير PDF</button>
+                </div>
             </div>
         </div>
 
@@ -1157,6 +1173,19 @@
                 <!-- 4-Section Live Updates Workspace (Vehicles, DTCs, Coding Patches, Live NHTSA Recalls & Changelog) -->
                 <div id="liveUpdatesWorkspace"></div>
             </section>
+
+            <!-- ==================== 13. CUSTOM APPLICATION BACKGROUND IMAGE STUDIO PAGE ==================== -->
+            <section class="page page-content" id="backgroundPage">
+                <div class="page-title-card pro-panel">
+                    <h2 data-lang="bg_studio_title">🖼️ استوديو خلفية التطبيق (تخصيص بأي صورة)</h2>
+                    <p class="panel-helper-text" data-lang="bg_studio_sub">
+                        اختر أي صورة من هاتفك أو جهازك مع ضغط ذكي تلقائي وحفظ دائم وطبقة تعتيم وضبابية للحفاظ على وضوح العدادات والأكواد 100%.
+                    </p>
+                </div>
+                <div class="glass-card">
+                    <div id="pageBgStudioMount"></div>
+                </div>
+            </section>
         </div>
     </main>
 
@@ -1355,6 +1384,15 @@
                         <option value="uds">UDS ISO 14229 (CAN)</option>
                     </select>
                 </div>
+
+                <!-- Custom Application Background Image Studio inside Settings Modal (Gear Icon) -->
+                <div class="modal-bg-studio-section">
+                    <div class="modal-bg-studio-head flex-between">
+                        <strong data-lang="bg_studio_title">🖼️ استوديو خلفية التطبيق (App Background)</strong>
+                        <button type="button" class="preset-chip" onclick="closeConnModal(); switchPage('background');">↗</button>
+                    </div>
+                    <div id="modalBgStudioMount"></div>
+                </div>
             </div>
             <div class="conn-footer">
                 <button type="button" class="btn btn-glass btn-sm" onclick="closeConnModal()" data-lang="cancel_btn">إلغاء</button>
@@ -1392,6 +1430,7 @@
     <script src="js/ai_assistant.js"></script>
     <script src="js/ai_mechanic_advisor.js"></script>
     <script src="js/live_updates_hub.js"></script>
+    <script src="js/bg_studio.js"></script>
 
     <!-- Main Controller -->
     <script src="app.js"></script>

@@ -375,6 +375,7 @@ function toggleLangMenu(event) {
     const bellPop = document.getElementById('updatesBellPopover');
     if (bellPop) bellPop.classList.remove('open');
     const pop = document.getElementById('langMenuPopover');
+    const btn = document.getElementById('quickLangToggleBtn');
     if (!pop) return;
     const willOpen = !pop.classList.contains('open');
     pop.classList.toggle('open', willOpen);
@@ -383,8 +384,11 @@ function toggleLangMenu(event) {
         if (inp) {
             inp.value = '';
             renderLangDropdownOptions('');
-            setTimeout(() => inp.focus(), 40);
         }
+        if (typeof window.positionFloatingPopover === 'function' && btn) {
+            window.positionFloatingPopover(btn, pop);
+        }
+        if (inp) setTimeout(() => inp.focus(), 40);
     }
 }
 window.toggleLangMenu = toggleLangMenu;
@@ -447,6 +451,10 @@ function setLanguage(lang, silent = false) {
     if (window.LiveUpdatesHub) {
         LiveUpdatesHub.updateBellUI();
         LiveUpdatesHub.renderHubPage();
+    }
+    if (window.BgStudio) {
+        BgStudio.renderAllMounts();
+        setTimeout(() => BgStudio.refreshAllScrollEdgeFades(), 60);
     }
 
     if (window.WahidVoice) WahidVoice.setLanguage(meta.code);
@@ -620,6 +628,7 @@ function openConnModal() {
     onConnTypeChange();
     diagnoseWifiNow();
     refreshBtDevices();
+    if (window.BgStudio) BgStudio.renderAllMounts();
 }
 window.openConnModal = openConnModal;
 

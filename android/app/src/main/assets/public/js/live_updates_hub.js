@@ -351,10 +351,16 @@
         if (langPop) langPop.classList.remove('open');
 
         const pop = document.getElementById('updatesBellPopover');
+        const btn = document.getElementById('topUpdatesBellBtn');
         if (!pop) return;
         const willOpen = !pop.classList.contains('open');
         pop.classList.toggle('open', willOpen);
-        if (willOpen) updateBellUI();
+        if (willOpen) {
+            updateBellUI();
+            if (typeof window.positionFloatingPopover === 'function' && btn) {
+                window.positionFloatingPopover(btn, pop);
+            }
+        }
     }
 
     function updateBellUI() {
@@ -753,7 +759,9 @@
         document.addEventListener('click', (e) => {
             const wrap = document.getElementById('updatesBellWrap');
             const pop = document.getElementById('updatesBellPopover');
-            if (pop && pop.classList.contains('open') && wrap && !wrap.contains(e.target)) {
+            if (pop && pop.classList.contains('open') &&
+                (!wrap || !wrap.contains(e.target)) &&
+                !pop.contains(e.target)) {
                 pop.classList.remove('open');
             }
         });

@@ -30,7 +30,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const langWrap = document.getElementById('langDropdownWrap');
         const langPop = document.getElementById('langMenuPopover');
-        if (langPop && langPop.classList.contains('open') && langWrap && !langWrap.contains(e.target)) {
+        if (langPop && langPop.classList.contains('open') &&
+            (!langWrap || !langWrap.contains(e.target)) &&
+            !langPop.contains(e.target)) {
             langPop.classList.remove('open');
         }
     });
@@ -67,7 +69,11 @@ function switchPage(pageName) {
         btn.classList.toggle('active', btn.dataset.page === navId);
     });
     document.querySelectorAll('.wf-tab').forEach(tab => {
-        tab.classList.toggle('active', tab.dataset.wf === navId);
+        const isAct = tab.dataset.wf === navId;
+        tab.classList.toggle('active', isAct);
+        if (isAct && typeof tab.scrollIntoView === 'function') {
+            try { tab.scrollIntoView({ behavior: 'smooth', inline: 'nearest', block: 'nearest' }); } catch (_) {}
+        }
     });
 
     const targetPage = document.getElementById(pageId);
@@ -88,6 +94,8 @@ function switchPage(pageName) {
         window.renderEcuModulesPage();
     } else if (navId === 'updates' && window.LiveUpdatesHub) {
         window.LiveUpdatesHub.renderHubPage();
+    } else if ((navId === 'background' || navId === 'themes') && window.BgStudio) {
+        window.BgStudio.renderAllMounts();
     }
 
     if (window.innerWidth <= 1080) {

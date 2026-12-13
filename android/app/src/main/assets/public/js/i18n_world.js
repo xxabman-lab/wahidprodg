@@ -276,7 +276,24 @@ const BASE_EN = {
     upd_select_car_btn: '🚗 Select & Diagnose',
     upd_apply_patch_btn: '⚡ Install & Run Patch',
     upd_toast_available: '🔔 New Update Available: +{dtcs} new DTCs & +{cars} modern 2025–2027 vehicles detected!',
-    upd_toast_installed: '✅ System Updated ({ver}): +{dtcs} DTCs & +{cars} vehicles merged!'
+    upd_toast_installed: '✅ System Updated ({ver}): +{dtcs} DTCs & +{cars} vehicles merged!',
+    bg_studio_nav: 'App Background',
+    bg_studio_title: '🖼️ App Background Studio',
+    bg_studio_sub: 'Upload any custom photo from your phone or PC with automatic HD compression, protective dark overlay, backdrop blur & automotive presets.',
+    bg_choose_img: '📷 Choose Image from Device',
+    bg_darkness_lbl: 'Overlay Darkness',
+    bg_blur_lbl: 'Background Blur',
+    bg_fit_lbl: 'Image Fit Mode',
+    bg_fit_cover: 'Cover (Full Screen)',
+    bg_fit_contain: 'Contain (Fit Entire Image)',
+    bg_fit_center: 'Center (Original Aspect)',
+    bg_presets_lbl: '🏎️ Dark Automotive Presets',
+    bg_preset_carbon: '🏎️ Carbon Weave',
+    bg_preset_garage: '🏁 Pro Garage',
+    bg_preset_cockpit: '⚡ Cyber Cockpit',
+    bg_reset_btn: '🔄 Reset Default',
+    bg_saved_toast: '🖼️ Custom App Background Saved & Applied!',
+    bg_reset_toast: '🔄 Restored Default Dark Automotive Background'
 };
 
 // Compact per-language overrides for all 20 world languages
@@ -533,7 +550,24 @@ const LANG_PACKS = {
         upd_select_car_btn: '🚗 اختيار وفحص السيارة',
         upd_apply_patch_btn: '⚡ تثبيت وتشغيل التكويد',
         upd_toast_available: '🔔 تحديث جديد متاح: تم رصد +{dtcs} كود عطل جديد و {cars} سيارة حديثة (2025–2027)!',
-        upd_toast_installed: '✅ تم تحديث النظام للإصدار {ver}: دمج +{dtcs} كود عطل و {cars} سيارة حديثة بنجاح!'
+        upd_toast_installed: '✅ تم تحديث النظام للإصدار {ver}: دمج +{dtcs} كود عطل و {cars} سيارة حديثة بنجاح!',
+        bg_studio_nav: 'خلفية التطبيق',
+        bg_studio_title: '🖼️ استوديو خلفية التطبيق (تخصيص بأي صورة)',
+        bg_studio_sub: 'اختر أي صورة من هاتفك أو جهازك مع ضغط ذكي تلقائي وحفظ دائم وطبقة تعتيم وضبابية للحفاظ على وضوح العدادات والأكواد 100%.',
+        bg_choose_img: '📷 اختر صورة من الهاتف / الجهاز',
+        bg_darkness_lbl: 'درجة تعتيم الخلفية (وضوح النصوص)',
+        bg_blur_lbl: 'ضبابية الخلفية (Blur)',
+        bg_fit_lbl: 'طريقة عرض الصورة',
+        bg_fit_cover: 'ملء الشاشة (Cover)',
+        bg_fit_contain: 'احتواء كامل (Contain)',
+        bg_fit_center: 'توسيط (Center)',
+        bg_presets_lbl: '🏎️ خلفيات سيارات داكنة جاهزة',
+        bg_preset_carbon: '🏎️ ألياف الكربون',
+        bg_preset_garage: '🏁 كراج الفحص',
+        bg_preset_cockpit: '⚡ مقصورة نيون',
+        bg_reset_btn: '🔄 استعادة الخلفية الافتراضية',
+        bg_saved_toast: '🖼️ تم حفظ وتطبيق خلفية التطبيق بنجاح!',
+        bg_reset_toast: '🔄 تمت استعادة الخلفية الداكنة الافتراضية'
     }
 };
 
@@ -845,8 +879,29 @@ const LIVE_UPDATES_I18N_18 = {
     }
 };
 
+const BG_STUDIO_I18N_18 = {
+    fr: { bg_studio_nav: 'Fond d’Écran', bg_studio_title: '🖼️ Studio Fond d’Écran', bg_choose_img: '📷 Choisir une Image', bg_darkness_lbl: 'Opacité du Voile Sombre', bg_blur_lbl: 'Flou d’Arrière-plan', bg_fit_lbl: 'Ajustement', bg_fit_cover: 'Couvrir (Plein écran)', bg_fit_contain: 'Contenir (Image entière)', bg_fit_center: 'Centrer', bg_reset_btn: '🔄 Rétablir par Défaut' },
+    es: { bg_studio_nav: 'Fondo de App', bg_studio_title: '🖼️ Estudio de Fondo de Pantalla', bg_choose_img: '📷 Elegir Imagen', bg_darkness_lbl: 'Oscuridad del Filtro', bg_blur_lbl: 'Desenfoque (Blur)', bg_fit_lbl: 'Ajuste de Imagen', bg_fit_cover: 'Cubrir (Pantalla completa)', bg_fit_contain: 'Contener (Completa)', bg_fit_center: 'Centrar', bg_reset_btn: '🔄 Restaurar Fondo' },
+    de: { bg_studio_nav: 'App-Hintergrund', bg_studio_title: '🖼️ App-Hintergrund Studio', bg_choose_img: '📷 Bild auswählen', bg_darkness_lbl: 'Abdunkelung', bg_blur_lbl: 'Unschärfe (Blur)', bg_fit_lbl: 'Bildanpassung', bg_fit_cover: 'Ausfüllen (Cover)', bg_fit_contain: 'Einpassen (Contain)', bg_fit_center: 'Zentriert', bg_reset_btn: '🔄 Standard wiederherstellen' },
+    it: { bg_studio_nav: 'Sfondo App', bg_studio_title: '🖼️ Studio Sfondo App', bg_choose_img: '📷 Scegli Immagine', bg_darkness_lbl: 'Oscurità Filtro', bg_blur_lbl: 'Sfocatura (Blur)', bg_fit_lbl: 'Adattamento', bg_reset_btn: '🔄 Ripristina Sfondo' },
+    pt: { bg_studio_nav: 'Plano de Fundo', bg_studio_title: '🖼️ Estúdio de Plano de Fundo', bg_choose_img: '📷 Escolher Imagem', bg_darkness_lbl: 'Escurecimento', bg_blur_lbl: 'Desfoque (Blur)', bg_fit_lbl: 'Ajuste da Imagem', bg_reset_btn: '🔄 Restaurar Padrão' },
+    ru: { bg_studio_nav: 'Фон Приложения', bg_studio_title: '🖼️ Студия Фона Приложения', bg_choose_img: '📷 Выбрать Фото', bg_darkness_lbl: 'Затемнение Фона', bg_blur_lbl: 'Размытие (Blur)', bg_fit_lbl: 'Масштаб Фото', bg_reset_btn: '🔄 Сбросить Фон' },
+    tr: { bg_studio_nav: 'Uygulama Arka Planı', bg_studio_title: '🖼️ Arka Plan Stüdyosu', bg_choose_img: '📷 Telefondan Resim Seç', bg_darkness_lbl: 'Karartma Katmanı', bg_blur_lbl: 'Bulanıklık (Blur)', bg_fit_lbl: 'Görsel Sığdırma', bg_reset_btn: '🔄 Varsayılanı Yükle' },
+    zh: { bg_studio_nav: '自定义背景', bg_studio_title: '🖼️ 应用背景图片工作室', bg_choose_img: '📷 从手机/设备选择图片', bg_darkness_lbl: '暗色遮罩浓度', bg_blur_lbl: '背景模糊度', bg_fit_lbl: '显示模式', bg_reset_btn: '🔄 恢复默认背景' },
+    ja: { bg_studio_nav: '背景カスタマイズ', bg_studio_title: '🖼️ アプリ背景イメージスタジオ', bg_choose_img: '📷 画像を選択', bg_darkness_lbl: '暗さオーバーレイ', bg_blur_lbl: '背景ぼかし', bg_fit_lbl: '表示サイズ', bg_reset_btn: '🔄 デフォルトに戻す' },
+    ko: { bg_studio_nav: '앱 배경화면', bg_studio_title: '🖼️ 앱 배경 이미지 스튜디오', bg_choose_img: '📷 기기에서 이미지 선택', bg_darkness_lbl: '어두운 오버레이', bg_blur_lbl: '배경 블러', bg_fit_lbl: '이미지 맞춤', bg_reset_btn: '🔄 기본 배경 복원' },
+    nl: { bg_studio_nav: 'App-Achtergrond', bg_choose_img: '📷 Kies Afbeelding', bg_reset_btn: '🔄 Standaard Herstellen' },
+    pl: { bg_studio_nav: 'Tło Aplikacji', bg_choose_img: '📷 Wybierz Obraz', bg_reset_btn: '🔄 Przywróć Domyślne' },
+    hi: { bg_studio_nav: 'ऐप बैकग्राउंड', bg_choose_img: '📷 फ़ोन से फोटो चुनें', bg_reset_btn: '🔄 डिफ़ॉल्ट रीसेट करें' },
+    uk: { bg_studio_nav: 'Фон Додатку', bg_choose_img: '📷 Обрати Зображення', bg_reset_btn: '🔄 Відновити Типовий' },
+    sv: { bg_studio_nav: 'App-Bakgrund', bg_choose_img: '📷 Välj Bild', bg_reset_btn: '🔄 Återställ Standard' },
+    ro: { bg_studio_nav: 'Fundal Aplicație', bg_choose_img: '📷 Alege Imagine', bg_reset_btn: '🔄 Resetează Fundalul' },
+    el: { bg_studio_nav: 'Φόντο Εφαρμογής', bg_choose_img: '📷 Επιλογή Εικόνας', bg_reset_btn: '🔄 Επαναφορά Προεπιλογής' },
+    id: { bg_studio_nav: 'Latar Aplikasi', bg_choose_img: '📷 Pilih Gambar', bg_reset_btn: '🔄 Reset Bawaan' }
+};
+
 for (const [code, overrides] of Object.entries(COMPACT_WORLD)) {
-    LANG_PACKS[code] = { ...BASE_EN, ...overrides, ...(LIVE_UPDATES_I18N_18[code] || {}) };
+    LANG_PACKS[code] = { ...BASE_EN, ...overrides, ...(LIVE_UPDATES_I18N_18[code] || {}), ...(BG_STUDIO_I18N_18[code] || {}) };
 }
 
 const WorldI18n = {

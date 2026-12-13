@@ -1,4 +1,4 @@
-const CACHE_NAME = 'wahidprodg-v5.1.0';
+const CACHE_NAME = 'wahidprodg-v5.2.0';
 const urlsToCache = [
     './',
     './index.html',
@@ -30,7 +30,8 @@ const urlsToCache = [
     './js/wahid_ai.js',
     './js/ai_assistant.js',
     './js/ai_mechanic_advisor.js',
-    './js/live_updates_hub.js'
+    './js/live_updates_hub.js',
+    './js/bg_studio.js'
 ];
 
 self.addEventListener('install', event => {
