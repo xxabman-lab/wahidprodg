@@ -247,7 +247,7 @@ const AIMechanicAdvisor = (function () {
         `).join('');
 
         const titleMain = isAr ? dtcInfo.ar : dtcInfo.en;
-        const titleSub = isAr ? dtcInfo.en : dtcInfo.ar;
+        const titleSub = isAr ? dtcInfo.en : `${dtcInfo.code} • ${dtcInfo.part_en || 'OBD-II / UDS'}`;
         const partName = isAr ? `${dtcInfo.part_ar} (${dtcInfo.part_en})` : dtcInfo.part_en;
         const locDesc = isAr ? dtcInfo.location_ar : dtcInfo.location_en;
         const symptoms = isAr ? dtcInfo.symptoms_ar : dtcInfo.symptoms_en;
@@ -322,7 +322,7 @@ const AIMechanicAdvisor = (function () {
                     <div class="flex-between" style="flex-wrap:wrap; gap:8px; margin-bottom:8px;">
                         <h4 class="panel-section-title" style="margin:0;">📍 ${escapeHtml(tr('adv_sec2'))}</h4>
                         <button type="button" class="btn btn-info btn-xs" onclick="if(window.AIInnovationsV6) AIInnovationsV6.startArScanner('arScannerContainer')">
-                            📷 ${isAr ? 'كاميرا الواقع المعزز AR' : 'AR Camera Scanner'}
+                            📷 ${window.WorldI18n ? WorldI18n.pick('كاميرا الواقع المعزز AR', 'AR Camera Scanner', 'Scanner Caméra AR') : (isAr ? 'كاميرا الواقع المعزز AR' : 'AR Camera Scanner')}
                         </button>
                     </div>
                     <div class="locator-address-bar">

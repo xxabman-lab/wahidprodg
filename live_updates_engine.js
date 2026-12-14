@@ -15,11 +15,58 @@
 const https = require('https');
 
 const LATEST_RELEASE = {
-    version: '2026.12.4',
-    build: '20261211-R4',
+    version: '2026.12.6',
+    build: '20261214-V6.1',
     releasedAt: new Date().toISOString(),
-    channel: 'Global OEM & EV Cloud Stream'
+    channel: 'Global OEM, Gearbox, Maps & EV Auto-Sync Stream'
 };
+
+const NEW_WORLD_MAP_UPDATES = [
+    {
+        id: 'map-2026q2-africa',
+        region: 'africa',
+        edition: '2026/2027 Q2',
+        sizeGb: 4.8,
+        badge: 'new',
+        titleAr: 'خرائط أفريقيا والمغرب العربي 2026/2027 Q2 (المغرب، الجزائر، تونس، مصر)',
+        titleEn: 'Africa & Maghreb 2026/2027 Q2 OEM Maps (Morocco, Algeria, Tunisia, Egypt)',
+        titleFr: 'Cartes Afrique & Maghreb 2026/2027 Q2 (Maroc, Algérie, Tunisie, Égypte)',
+        units: 'NAC / RT6 / MediaNav / MIB2-3 / iDrive / MBUX / SYNC / iGO'
+    },
+    {
+        id: 'map-2026q2-europe',
+        region: 'europe',
+        edition: '2026/2027 Q2',
+        sizeGb: 16.4,
+        badge: 'new',
+        titleAr: 'خرائط أوروبا الكاملة 2026/2027 Q2 + رادارات السرعة',
+        titleEn: 'Full Europe 2026/2027 Q2 OEM Maps + SpeedCams',
+        titleFr: 'Cartes Europe Complète 2026/2027 Q2 + Radars',
+        units: 'All 9 OEM Car Infotainment Families'
+    },
+    {
+        id: 'map-2026q2-gcc',
+        region: 'middle_east',
+        edition: '2026/2027 Q2',
+        sizeGb: 5.2,
+        badge: 'new',
+        titleAr: 'خرائط الشرق الأوسط والخليج 2026/2027 Q2 (السعودية، الإمارات، قطر، الكويت)',
+        titleEn: 'Middle East & GCC 2026/2027 Q2 Maps (KSA, UAE, Qatar, Kuwait)',
+        titleFr: 'Cartes Moyen-Orient & Golfe 2026/2027 Q2',
+        units: 'Toyota Touch2 / MBUX / iDrive / MIB3 / SYNC4 / Gen5W'
+    },
+    {
+        id: 'map-2026q2-global',
+        region: 'americas',
+        edition: '2026/2027 Q2',
+        sizeGb: 14.9,
+        badge: 'new',
+        titleAr: 'خرائط أمريكا الشمالية والجنوبية وآسيا 2026/2027 Q2 + حزم Android الأوفلاين',
+        titleEn: 'Americas & Asia-Pacific 2026/2027 Q2 + Android Offline Packs',
+        titleFr: 'Cartes Amériques & Asie 2026/2027 Q2 + Packs Android Hors-Ligne',
+        units: 'SYNC / Gen5W / iGO / Navitel / OsmAnd'
+    }
+];
 
 // ============================================================
 // 1. New 2025–2027 Global Vehicles & ECUs (16 Flagship Models)
@@ -713,6 +760,7 @@ function registerLiveUpdatesRoutes(app, dtcDatabaseRef) {
                 newVehicles: NEW_2025_2027_VEHICLES.length,
                 newDtcs: NEW_125_DTCS.length,
                 codingPatches: CODING_PATCHES.length,
+                mapPacks: NEW_WORLD_MAP_UPDATES.length,
                 tsbAlerts: (feedCache.liveRecalls || CURATED_FALLBACK_RECALLS).length
             },
             notifications: [
@@ -721,8 +769,18 @@ function registerLiveUpdatesRoutes(app, dtcDatabaseRef) {
                     type: 'dtc',
                     badge: 'new',
                     icon: '⚡',
-                    titleAr: `+${NEW_125_DTCS.length} كود عطل جديد للسيارات الحديثة والكهربائية والهجينة`,
-                    titleEn: `+${NEW_125_DTCS.length} New EV, Hybrid, Euro-7 & CAN-FD UDS Fault Codes`
+                    titleAr: `+${NEW_125_DTCS.length} كود عطل جديد لكل السيارات (EV / هجين / قير DSG / Euro-7)`,
+                    titleEn: `+${NEW_125_DTCS.length} New Global DTCs (EV, Hybrid, Gearbox DSG & Euro-7 UDS)`,
+                    titleFr: `+${NEW_125_DTCS.length} Nouveaux Codes Défauts (EV, Hybride, Boîte DSG, Euro-7)`
+                },
+                {
+                    id: 'notif-maps-2026q2',
+                    type: 'maps',
+                    badge: 'new',
+                    icon: '🗺️',
+                    titleAr: `تحديث خرائط العالم الجديدة 2026/2027 Q2 (${NEW_WORLD_MAP_UPDATES.length} قارات • 9 عائلات شاشات)`,
+                    titleEn: `New 2026/2027 Q2 World Car Maps (${NEW_WORLD_MAP_UPDATES.length} Regions • 9 OEM Head-Units)`,
+                    titleFr: `Nouvelles Cartes GPS 2026/2027 Q2 (${NEW_WORLD_MAP_UPDATES.length} Régions • 9 Systèmes OEM)`
                 },
                 {
                     id: 'notif-cars-16',
@@ -730,15 +788,17 @@ function registerLiveUpdatesRoutes(app, dtcDatabaseRef) {
                     badge: 'new',
                     icon: '🚗',
                     titleAr: `+${NEW_2025_2027_VEHICLES.length} سيارة وموديل حديث (2025–2027) مع خرائط UDS/DoIP`,
-                    titleEn: `+${NEW_2025_2027_VEHICLES.length} New 2025–2027 Vehicle Models & DoIP/CAN-FD ECUs`
+                    titleEn: `+${NEW_2025_2027_VEHICLES.length} New 2025–2027 Vehicle Models & DoIP/CAN-FD ECUs`,
+                    titleFr: `+${NEW_2025_2027_VEHICLES.length} Nouveaux Modèles 2025–2027 & Calculateurs DoIP/CAN-FD`
                 },
                 {
                     id: 'notif-patches-8',
                     type: 'coding',
                     badge: 'critical',
                     icon: '⚙️',
-                    titleAr: `${CODING_PATCHES.length} تحديثات معايرة وتكويد (AdBlue, DPF, DSG/DCT, 800V BMS)`,
-                    titleEn: `${CODING_PATCHES.length} ECU Calibration & Reset Patches (AdBlue, DPF, DCT, 800V BMS)`
+                    titleAr: `${CODING_PATCHES.length} تحديثات معايرة وتكويد (القير DSG/EAT8، AdBlue، DPF، BMS)`,
+                    titleEn: `${CODING_PATCHES.length} ECU & Gearbox Calibration Patches (DSG/EAT8, AdBlue, DPF, BMS)`,
+                    titleFr: `${CODING_PATCHES.length} Patchs Codage & Boîte (DSG/EAT8, AdBlue, DPF, 800V BMS)`
                 },
                 {
                     id: 'notif-nhtsa-live',
@@ -746,13 +806,14 @@ function registerLiveUpdatesRoutes(app, dtcDatabaseRef) {
                     badge: 'critical',
                     icon: '🌍',
                     titleAr: 'نشرات استدعاء وتحذيرات مصنعية حية (NHTSA & Global OEM TSBs)',
-                    titleEn: 'Live Factory Recalls & Technical Service Bulletins (NHTSA Live)'
+                    titleEn: 'Live Factory Recalls & Technical Service Bulletins (NHTSA Live)',
+                    titleFr: 'Rappels Constructeurs & Bulletins Techniques en Direct (NHTSA)'
                 }
             ]
         });
     });
 
-    // 2. GET /api/updates/feed — Full 4-section Live Updates Hub feed + live NHTSA fetch
+    // 2. GET /api/updates/feed — Full 5-section Live Updates Hub feed + live NHTSA fetch
     app.get('/api/updates/feed', async (req, res) => {
         const recallFeed = await fetchLiveNhtsaRecalls();
         res.json({
@@ -766,12 +827,14 @@ function registerLiveUpdatesRoutes(app, dtcDatabaseRef) {
                 newVehicles: NEW_2025_2027_VEHICLES.length,
                 newDtcs: NEW_125_DTCS.length,
                 codingPatches: CODING_PATCHES.length,
+                mapPacks: NEW_WORLD_MAP_UPDATES.length,
                 tsbRecalls: recallFeed.recalls.length
             },
             vehicles: NEW_2025_2027_VEHICLES,
             dtcsPreview: NEW_125_DTCS.slice(0, 36),
             totalNewDtcs: NEW_125_DTCS.length,
             codingPatches: CODING_PATCHES,
+            mapUpdates: NEW_WORLD_MAP_UPDATES,
             tsbRecalls: recallFeed.recalls,
             changelog: CHANGELOG_HISTORY
         });

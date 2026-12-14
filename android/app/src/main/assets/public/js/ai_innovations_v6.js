@@ -26,6 +26,7 @@
     let lastPassport = null;
 
     function isAr() { return (window.currentLang || document.documentElement.lang || 'ar') === 'ar'; }
+    function pick(ar, en, fr) { return window.WorldI18n && WorldI18n.pick ? WorldI18n.pick(ar, en, fr) : (isAr() ? ar : en); }
     function esc(s) { return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
     function getApiBase() { return (window.location && window.location.protocol.startsWith('http')) ? '' : (localStorage.getItem('wahid_cloud_origin') || 'https://wahidprodg-production.up.railway.app'); }
     function getOriginUrl() { return (window.location && window.location.protocol.startsWith('http')) ? window.location.origin : 'https://wahidprodg-production.up.railway.app'; }
@@ -158,12 +159,12 @@
         score = Math.max(8, Math.min(100, score));
 
         const checks = [
-            { label: isAr() ? '1. مطابقة العداد عبر 4 وحدات (Cluster/ECM/TCM/ABS)' : '1. 4-ECU Odometer Consistency', ok: odoOk, value: odoOk ? `✅ الأصلي (فارق ${odoVariance} km)` : `🚨 ملعوب به (-${odoVariance.toLocaleString()} km!)` },
-            { label: isAr() ? '2. المسافة منذ آخر مسح للأعطال (PID 0131)' : '2. Distance Since DTCs Cleared (PID 0131)', ok: !eraseSuspicious, value: eraseSuspicious ? `🚨 ${Math.round(pid0131)} km فقط — البائع مسح اللمبة حديثاً!` : `✅ ${Math.round(pid0131).toLocaleString()} km (آمن)` },
-            { label: isAr() ? '3. جاهزية الانبعاثات والأكواد (I/M & DTCs)' : '3. I/M Readiness & Stored Faults', ok: readyOk, value: readyOk ? '✅ READY (0 DTC)' : `⚠️ ${dtcs.length} DTC(s)` },
-            { label: isAr() ? '4. صحة فلتر البيئة DPF و AdBlue' : '4. DPF Soot & AdBlue System', ok: dpfOk, value: `${Number(soot ?? 22).toFixed(0)}% Soot ${dpfOk ? '✅' : '⚠️ High'}` },
-            { label: isAr() ? '5. توازن الحقن والتيربو (LTFT)' : '5. Fuel Trim (LTFT) & Boost Balance', ok: fuelOk, value: `LTFT ${Number(ltft).toFixed(1)}% ${fuelOk ? '✅' : '⚠️ Lean/Rich'}` },
-            { label: isAr() ? '6. كفاءة البطارية والدينامو' : '6. Battery & Alternator Health', ok: batOk, value: `${Number(volt).toFixed(2)}V ${batOk ? '✅' : '⚠️ Weak'}` }
+            { label: pick('1. مطابقة العداد عبر 4 وحدات (Cluster/ECM/TCM/ABS)', '1. 4-ECU Odometer Consistency', '1. Cohérence Kilométrage (4 ECU)'), ok: odoOk, value: odoOk ? pick(`✅ الأصلي (فارق ${odoVariance} km)`, `✅ Authentic (Δ ${odoVariance} km)`, `✅ Authentique (Δ ${odoVariance} km)`) : pick(`🚨 ملعوب به (-${odoVariance.toLocaleString()} km!)`, `🚨 Rolled Back (-${odoVariance.toLocaleString()} km!)`, `🚨 Trafiqué (-${odoVariance.toLocaleString()} km!)`) },
+            { label: pick('2. المسافة منذ آخر مسح للأعطال (PID 0131)', '2. Distance Since DTCs Cleared (PID 0131)', '2. Distance Depuis Effacement Défauts (PID 0131)'), ok: !eraseSuspicious, value: eraseSuspicious ? pick(`🚨 ${Math.round(pid0131)} km فقط — البائع مسح اللمبة حديثاً!`, `🚨 Only ${Math.round(pid0131)} km — Seller cleared codes recently!`, `🚨 ${Math.round(pid0131)} km seulement — Défauts effacés récemment !`) : pick(`✅ ${Math.round(pid0131).toLocaleString()} km (آمن)`, `✅ ${Math.round(pid0131).toLocaleString()} km (Safe)`, `✅ ${Math.round(pid0131).toLocaleString()} km (Sûr)`) },
+            { label: pick('3. جاهزية الانبعاثات والأكواد (I/M & DTCs)', '3. I/M Readiness & Stored Faults', '3. Moniteurs Antipollution & Défauts'), ok: readyOk, value: readyOk ? '✅ READY (0 DTC)' : `⚠️ ${dtcs.length} DTC(s)` },
+            { label: pick('4. صحة فلتر البيئة DPF و AdBlue', '4. DPF Soot & AdBlue System', '4. État FAP / DPF & AdBlue'), ok: dpfOk, value: `${Number(soot ?? 22).toFixed(0)}% Soot ${dpfOk ? '✅' : '⚠️ High'}` },
+            { label: pick('5. توازن الحقن والتيربو (LTFT)', '5. Fuel Trim (LTFT) & Boost Balance', '5. Équilibre Injection (LTFT) & Turbo'), ok: fuelOk, value: `LTFT ${Number(ltft).toFixed(1)}% ${fuelOk ? '✅' : '⚠️ Lean/Rich'}` },
+            { label: pick('6. كفاءة البطارية والدينامو', '6. Battery & Alternator Health', '6. Santé Batterie & Alternateur'), ok: batOk, value: `${Number(volt).toFixed(2)}V ${batOk ? '✅' : '⚠️ Weak'}` }
         ];
 
         let reportId = 'WHD-PASS-' + Date.now().toString(36).toUpperCase();
@@ -604,13 +605,13 @@
         root.innerHTML = `
             <div class="pro-panel" style="margin-bottom:14px;">
                 <div style="display:flex; gap:8px; flex-wrap:wrap;">
-                    <button type="button" class="btn btn-sm ${activeInnovTab === 'passport' ? 'btn-primary' : 'btn-glass'}" onclick="AIInnovationsV6.setTab('passport')">🛡️ ${ar ? 'جواز السيارة المستعملة QR' : 'Used Car Passport QR'}</button>
-                    <button type="button" class="btn btn-sm ${activeInnovTab === 'acoustic' ? 'btn-primary' : 'btn-glass'}" onclick="AIInnovationsV6.setTab('acoustic')">🎙️ ${ar ? 'التشخيص الصوتي + OBD' : 'Acoustic + OBD AI'}</button>
-                    <button type="button" class="btn btn-sm ${activeInnovTab === 'remote' ? 'btn-primary' : 'btn-glass'}" onclick="AIInnovationsV6.setTab('remote')">🌍 ${ar ? 'الخبير عن بُعد (PIN)' : 'Remote Master Mechanic'}</button>
-                    <button type="button" class="btn btn-sm ${activeInnovTab === 'predictive' ? 'btn-primary' : 'btn-glass'}" onclick="AIInnovationsV6.setTab('predictive')">📡 ${ar ? 'رادار التنبؤ والأمراض الشهيرة' : 'Predictive & Weaknesses'}</button>
-                    <button type="button" class="btn btn-sm ${activeInnovTab === 'fuel' ? 'btn-primary' : 'btn-glass'}" onclick="AIInnovationsV6.setTab('fuel')">⛽ ${ar ? 'جودة الوقود والطرق' : 'Fuel Quality & Knock'}</button>
-                    <button type="button" class="btn btn-sm ${activeInnovTab === 'ar' ? 'btn-primary' : 'btn-glass'}" onclick="AIInnovationsV6.setTab('ar')">📷 ${ar ? 'كاميرا الواقع المعزز AR' : 'AR Camera Scanner'}</button>
-                    <button type="button" class="btn btn-sm btn-warning" onclick="switchPage('gearbox'); GearboxProSuite.setTab('manual');">🕹️ ${ar ? 'كاشف انزلاق الكلتش AI' : 'AI Clutch Slip'}</button>
+                    <button type="button" class="btn btn-sm ${activeInnovTab === 'passport' ? 'btn-primary' : 'btn-glass'}" onclick="AIInnovationsV6.setTab('passport')">🛡️ ${pick('جواز السيارة المستعملة QR', 'Used Car Passport QR', 'Passeport Occasion QR')}</button>
+                    <button type="button" class="btn btn-sm ${activeInnovTab === 'acoustic' ? 'btn-primary' : 'btn-glass'}" onclick="AIInnovationsV6.setTab('acoustic')">🎙️ ${pick('التشخيص الصوتي + OBD', 'Acoustic + OBD AI', 'Diagnostic Acoustique + OBD')}</button>
+                    <button type="button" class="btn btn-sm ${activeInnovTab === 'remote' ? 'btn-primary' : 'btn-glass'}" onclick="AIInnovationsV6.setTab('remote')">🌍 ${pick('الخبير عن بُعد (PIN)', 'Remote Master Mechanic', 'Expert à Distance (PIN)')}</button>
+                    <button type="button" class="btn btn-sm ${activeInnovTab === 'predictive' ? 'btn-primary' : 'btn-glass'}" onclick="AIInnovationsV6.setTab('predictive')">📡 ${pick('رادار التنبؤ والأمراض الشهيرة', 'Predictive & Weaknesses', 'Radar Prédictif & Fiabilité')}</button>
+                    <button type="button" class="btn btn-sm ${activeInnovTab === 'fuel' ? 'btn-primary' : 'btn-glass'}" onclick="AIInnovationsV6.setTab('fuel')">⛽ ${pick('جودة الوقود والطرق', 'Fuel Quality & Knock', 'Qualité Carburant & Cliquetis')}</button>
+                    <button type="button" class="btn btn-sm ${activeInnovTab === 'ar' ? 'btn-primary' : 'btn-glass'}" onclick="AIInnovationsV6.setTab('ar')">📷 ${pick('كاميرا الواقع المعزز AR', 'AR Camera Scanner', 'Scanner Caméra AR')}</button>
+                    <button type="button" class="btn btn-sm btn-warning" onclick="switchPage('gearbox'); GearboxProSuite.setTab('manual');">🕹️ ${pick('كاشف انزلاق الكلتش AI', 'AI Clutch Slip', 'Patinage Embrayage IA')}</button>
                 </div>
             </div>
 

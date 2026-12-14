@@ -31,6 +31,9 @@ let store = {
     devicePolicies: {},
     recentClients: {},
     passports: {},
+    masterDeviceIds: [],
+    licenses: {},
+    requireLicenseForClients: false,
     ownerEmail: process.env.OWNER_EMAIL || '',
     ownerPinHash: ''
 };
@@ -50,6 +53,9 @@ function loadStore() {
                 devicePolicies: parsed.devicePolicies || {},
                 recentClients: parsed.recentClients || {},
                 passports: parsed.passports || {},
+                masterDeviceIds: Array.isArray(parsed.masterDeviceIds) ? parsed.masterDeviceIds : [],
+                licenses: parsed.licenses || {},
+                requireLicenseForClients: !!parsed.requireLicenseForClients,
                 ownerEmail: parsed.ownerEmail || process.env.OWNER_EMAIL || '',
                 ownerPinHash: parsed.ownerPinHash || ''
             };
@@ -57,6 +63,42 @@ function loadStore() {
     } catch (err) {
         console.warn('[v6_cloud] Failed to load state:', err.message);
     }
+}
+
+function isMasterDevice(deviceId) {
+    return !!(deviceId && Array.isArray(store.masterDeviceIds) && store.masterDeviceIds.includes(deviceId));
+}
+
+function findLicenseForDevice(deviceId) {
+    if (!deviceId) return null;
+    for (const lic of Object.values(store.licenses || {})) {
+        if (lic.boundDeviceId === deviceId) return lic;
+    }
+    return null;
+}
+
+function evaluateClientAccess(deviceId, ip) {
+    if (isMasterDevice(deviceId)) {
+        return { isMaster: true, blocked: false, reason: '', mode: 'full', licenseRequired: false, license: null };
+    }
+    const blockRec = isDeviceBlocked(deviceId, ip);
+    if (blockRec) {
+        return { isMaster: false, blocked: true, reason: blockRec.reason, mode: 'blocked', licenseRequired: false, license: findLicenseForDevice(deviceId) };
+    }
+    const lic = findLicenseForDevice(deviceId);
+    if (lic) {
+        if (lic.status === 'revoked') {
+            return { isMaster: false, blocked: true, reason: `تم إلغاء صلاحية النسخة (${lic.holderName || lic.key}) من طرف المالك — WAHID PRO DG`, mode: 'blocked', licenseRequired: false, license: lic };
+        }
+        if (lic.expiresAt && Date.now() > new Date(lic.expiresAt).getTime()) {
+            return { isMaster: false, blocked: true, reason: `انتهت مدة صلاحية هذه النسخة (${lic.key}) — تواصل مع المالك للتجديد`, mode: 'blocked', licenseRequired: false, license: lic };
+        }
+        return { isMaster: false, blocked: false, reason: '', mode: lic.mode || getDeviceMode(deviceId), licenseRequired: false, license: lic };
+    }
+    if (store.requireLicenseForClients) {
+        return { isMaster: false, blocked: false, reason: '', mode: 'unlicensed', licenseRequired: true, license: null };
+    }
+    return { isMaster: false, blocked: false, reason: '', mode: getDeviceMode(deviceId), licenseRequired: false, license: null };
 }
 
 let saveTimer = null;
@@ -535,17 +577,26 @@ function generateMapPackageFiles(regionId, country, unitId, yearStr, lang) {
 function getClientsSnapshot(encodeWsFrame) {
     const onlineIds = new Set();
     for (const [, info] of controlSockets.entries()) {
-        if (info.deviceId && !info.isOwner) onlineIds.add(info.deviceId);
+        if (info.deviceId) onlineIds.add(info.deviceId);
     }
-    const list = Object.values(store.recentClients).map(c => ({
-        ...c,
-        online: onlineIds.has(c.deviceId),
-        blocked: !!isDeviceBlocked(c.deviceId, c.ip),
-        mode: getDeviceMode(c.deviceId)
-    }));
-    list.sort((a, b) => (b.online ? 1 : 0) - (a.online ? 1 : 0) || (b.lastSeen || 0) - (a.lastSeen || 0));
+    const list = Object.values(store.recentClients).map(c => {
+        const access = evaluateClientAccess(c.deviceId, c.ip);
+        return {
+            ...c,
+            online: onlineIds.has(c.deviceId),
+            isMaster: access.isMaster,
+            blocked: access.blocked,
+            mode: access.mode,
+            licenseKey: access.license?.key || '',
+            holderName: access.license?.holderName || ''
+        };
+    });
+    list.sort((a, b) => (b.isMaster ? 1 : 0) - (a.isMaster ? 1 : 0) || (b.online ? 1 : 0) - (a.online ? 1 : 0) || (b.lastSeen || 0) - (a.lastSeen || 0));
     return {
         clients: list,
+        licenses: Object.values(store.licenses || {}).sort((a, b) => (b.createdTs || 0) - (a.createdTs || 0)),
+        requireLicenseForClients: !!store.requireLicenseForClients,
+        masterCount: (store.masterDeviceIds || []).length,
         onlineCount: list.filter(x => x.online).length,
         blockedCount: list.filter(x => x.blocked).length,
         totalCount: list.length,
@@ -679,6 +730,7 @@ function registerV6CloudServices(app, wsHelpers) {
     app.post('/api/control/owner-auth', (req, res) => {
         const email = String(req.body?.email || '').trim().toLowerCase();
         const pinOrMaster = String(req.body?.pin || '').trim();
+        const deviceId = String(req.body?.deviceId || '').trim().slice(0, 64);
         if (!pinOrMaster) {
             return res.status(400).json({ ok: false, error: 'Master PIN or Recovery Code required' });
         }
@@ -690,6 +742,11 @@ function registerV6CloudServices(app, wsHelpers) {
             return res.status(401).json({ ok: false, error: 'Invalid Owner Master PIN / Code' });
         }
 
+        if (deviceId && !store.masterDeviceIds.includes(deviceId)) {
+            store.masterDeviceIds.push(deviceId);
+            delete store.blockedDevices[deviceId];
+            persistStoreSoon();
+        }
         if (email && !store.ownerEmail) {
             store.ownerEmail = email;
             persistStoreSoon();
@@ -699,8 +756,10 @@ function registerV6CloudServices(app, wsHelpers) {
             if (email) store.ownerEmail = email;
             persistStoreSoon();
         }
+        broadcastSnapshotToOwners(encodeWsFrame);
         return res.json({
             ok: true,
+            isMaster: true,
             token: signOwnerToken(email || store.ownerEmail || 'owner'),
             ownerEmail: store.ownerEmail || email || ''
         });
@@ -721,14 +780,121 @@ function registerV6CloudServices(app, wsHelpers) {
     app.get('/api/control/status', (req, res) => {
         const deviceId = String(req.query.deviceId || '').trim();
         const ip = extractClientIp(req);
-        const blockRec = isDeviceBlocked(deviceId, ip);
+        const access = evaluateClientAccess(deviceId, ip);
         res.json({
             ok: true,
-            blocked: !!blockRec,
-            blockReason: blockRec?.reason || '',
-            mode: getDeviceMode(deviceId),
+            isMaster: access.isMaster,
+            blocked: access.blocked,
+            blockReason: access.reason || '',
+            mode: access.mode,
+            licenseRequired: access.licenseRequired,
+            licenseKey: access.license?.key || '',
+            holderName: access.license?.holderName || '',
+            expiresAt: access.license?.expiresAt || null,
             ip
         });
+    });
+
+    // Master Client-Copy Licensing Endpoints (Issue, Monitor, Revoke, Extend, Enforce)
+    app.post('/api/control/licenses/issue', requireOwner, (req, res) => {
+        const holderName = String(req.body?.holderName || 'Client Copy').trim().slice(0, 60);
+        const mode = req.body?.mode === 'demo_only' ? 'demo_only' : 'full';
+        const days = parseInt(req.body?.days || '0', 10) || 0;
+        const p1 = crypto.randomBytes(2).toString('hex').toUpperCase();
+        const p2 = crypto.randomBytes(2).toString('hex').toUpperCase();
+        const key = `WHD-LIC-${p1}-${p2}`;
+        const expiresAt = days > 0 ? new Date(Date.now() + days * 24 * 3600 * 1000).toISOString() : null;
+        store.licenses[key] = {
+            key,
+            holderName,
+            mode,
+            status: 'active',
+            boundDeviceId: '',
+            expiresAt,
+            createdTs: Date.now(),
+            createdAt: new Date().toISOString()
+        };
+        persistStoreSoon();
+        broadcastSnapshotToOwners(encodeWsFrame);
+        res.json({ ok: true, license: store.licenses[key] });
+    });
+
+    app.post('/api/control/licenses/update', requireOwner, (req, res) => {
+        const { key, action, mode, extraDays } = req.body || {};
+        const lic = store.licenses[String(key || '').trim()];
+        if (!lic) return res.status(404).json({ ok: false, error: 'License not found' });
+
+        if (action === 'revoke') {
+            lic.status = 'revoked';
+            if (lic.boundDeviceId) {
+                const reason = `تم إيقاف وإلغاء نسخة (${lic.holderName}) من طرف المالك الأصلي — WAHID PRO DG`;
+                pushToDevice(lic.boundDeviceId, { type: 'FORCE_TERMINATE', reason, deviceId: lic.boundDeviceId }, encodeWsFrame);
+            }
+        } else if (action === 'restore') {
+            lic.status = 'active';
+            if (lic.boundDeviceId) {
+                delete store.blockedDevices[lic.boundDeviceId];
+                pushToDevice(lic.boundDeviceId, { type: 'RESTORE_ACCESS', deviceId: lic.boundDeviceId }, encodeWsFrame);
+            }
+        } else if (action === 'set_mode') {
+            lic.mode = mode === 'demo_only' ? 'demo_only' : 'full';
+            if (lic.boundDeviceId) {
+                store.devicePolicies[lic.boundDeviceId] = lic.mode;
+                pushToDevice(lic.boundDeviceId, { type: 'POLICY_UPDATE', mode: lic.mode, deviceId: lic.boundDeviceId }, encodeWsFrame);
+            }
+        } else if (action === 'extend') {
+            const addMs = Math.max(1, parseInt(extraDays || '30', 10)) * 24 * 3600 * 1000;
+            const base = lic.expiresAt ? Math.max(Date.now(), new Date(lic.expiresAt).getTime()) : Date.now();
+            lic.expiresAt = new Date(base + addMs).toISOString();
+            lic.status = 'active';
+            if (lic.boundDeviceId) pushToDevice(lic.boundDeviceId, { type: 'RESTORE_ACCESS', deviceId: lic.boundDeviceId }, encodeWsFrame);
+        }
+        persistStoreSoon();
+        broadcastSnapshotToOwners(encodeWsFrame);
+        res.json({ ok: true, license: lic });
+    });
+
+    app.post('/api/control/settings', requireOwner, (req, res) => {
+        if (typeof req.body?.requireLicenseForClients === 'boolean') {
+            store.requireLicenseForClients = req.body.requireLicenseForClients;
+            persistStoreSoon();
+            broadcastSnapshotToOwners(encodeWsFrame);
+        }
+        res.json({ ok: true, requireLicenseForClients: !!store.requireLicenseForClients });
+    });
+
+    app.post('/api/control/license/activate', (req, res) => {
+        const key = String(req.body?.key || '').trim().toUpperCase();
+        const deviceId = String(req.body?.deviceId || '').trim().slice(0, 64);
+        const lic = store.licenses[key];
+        if (!lic) return res.status(404).json({ ok: false, error: 'Invalid License Key' });
+        if (lic.status === 'revoked') return res.status(403).json({ ok: false, error: 'License revoked by Owner' });
+        if (lic.expiresAt && Date.now() > new Date(lic.expiresAt).getTime()) {
+            return res.status(403).json({ ok: false, error: 'License expired — contact Owner' });
+        }
+        if (lic.boundDeviceId && deviceId && lic.boundDeviceId !== deviceId) {
+            return res.status(409).json({ ok: false, error: 'License already bound to another device' });
+        }
+        if (deviceId) {
+            lic.boundDeviceId = deviceId;
+            store.devicePolicies[deviceId] = lic.mode || 'full';
+            persistStoreSoon();
+            broadcastSnapshotToOwners(encodeWsFrame);
+        }
+        res.json({ ok: true, license: lic });
+    });
+
+    app.post('/api/control/push-update', requireOwner, (req, res) => {
+        const title = String(req.body?.title || '🔔 تحديث جديد متاح (أكواد سيارات وخرائط 2026/2027)').trim();
+        const summary = String(req.body?.summary || 'تم نشر حزمة تحديثات جديدة من النسخة الأصلية — اضغط للتحديث الفوري').trim();
+        const frame = encodeWsFrame({ type: 'NEW_UPDATE_AVAILABLE', title, summary, timestamp: new Date().toISOString() });
+        let delivered = 0;
+        for (const [sock] of controlSockets.entries()) {
+            if (!sock.destroyed) {
+                try { sock.write(frame); delivered++; } catch (_) {}
+            }
+        }
+        res.json({ ok: true, delivered, title });
     });
 
     app.post('/api/control/action', requireOwner, (req, res) => {
@@ -739,6 +905,9 @@ function registerV6CloudServices(app, wsHelpers) {
         const rec = store.recentClients[deviceId] || { deviceId, ip: '' };
 
         if (action === 'kill_block') {
+            if (isMasterDevice(deviceId)) {
+                return res.status(403).json({ ok: false, error: 'Cannot block the Original Master Device!' });
+            }
             const reason = message || 'تم إيقاف صلاحية استخدام التطبيق من طرف المالك — WAHID PRO DG';
             store.blockedDevices[deviceId] = { blockedAt: new Date().toISOString(), reason, ip: rec.ip || '' };
             if (blockIp && rec.ip && rec.ip !== '127.0.0.1' && rec.ip !== '::1') {
@@ -849,7 +1018,7 @@ function registerV6CloudServices(app, wsHelpers) {
         }
         const scoreColor = rec.trustScore >= 80 ? '#10b981' : (rec.trustScore >= 55 ? '#f59e0b' : '#ef4444');
         const checksHtml = (rec.checks || []).map(c => `<div style="display:flex;justify-content:space-between;padding:10px 12px;background:#0b1324;border:1px solid #1e293b;border-radius:8px;margin-bottom:8px;"><span>${esc(c.label)}</span><strong style="color:${c.ok ? '#34d399' : '#f87171'};">${esc(c.value)}</strong></div>`).join('');
-        res.send(`<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>WAHID PRO DG — Verified Used Car Passport (${esc(id)})</title></head><body style="background:#050914;color:#f8fafc;font-family:Segoe UI,Tahoma,sans-serif;margin:0;padding:24px 14px;"><div style="max-width:680px;margin:0 auto;background:#0f172a;border:1.5px solid #0284c7;border-radius:16px;padding:24px;box-shadow:0 20px 50px rgba(0,0,0,0.5);"><div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;border-bottom:1px solid #1e293b;padding-bottom:16px;"><div style="display:flex;align-items:center;gap:12px;"><img src="/logo.png" alt="WahidProDG" style="width:54px;height:54px;border-radius:12px;border:1px solid #38bdf8;"><div><h2 style="margin:0;color:#38bdf8;">WAHID PRO DG — جواز فحص موثّق</h2><small style="color:#94a3b8;" dir="ltr">ID: ${esc(rec.reportId)} • ${esc(rec.createdAt)}</small></div></div><div style="text-align:center;background:#070d19;border:2px solid ${scoreColor};border-radius:12px;padding:8px 16px;"><div style="font-size:26px;font-weight:800;color:${scoreColor};" dir="ltr">${esc(rec.trustScore)}/100</div><small style="color:#cbd5e1;">درجة الثقة / Trust Score</small></div></div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin:16px 0;"><div style="background:#0b1324;padding:10px 12px;border-radius:8px;border:1px solid #1e293b;"><small style="color:#94a3b8;display:block;">السيارة / Vehicle</small><strong>${esc(rec.vehicle.brand || '--')} ${esc(rec.vehicle.model || '')} (${esc(rec.vehicle.year || '--')})</strong></div><div style="background:#0b1324;padding:10px 12px;border-radius:8px;border:1px solid #1e293b;"><small style="color:#94a3b8;display:block;">رقم الهيكل VIN</small><strong dir="ltr">${esc(rec.vehicle.vin || '--')}</strong></div><div style="background:#0b1324;padding:10px 12px;border-radius:8px;border:1px solid #1e293b;"><small style="color:#94a3b8;display:block;">المسافة منذ مسح الأعطال (PID 0131)</small><strong dir="ltr">${rec.pid0131Km !== null ? esc(rec.pid0131Km) + ' km' : 'N/A'}</strong></div><div style="background:#0b1324;padding:10px 12px;border-radius:8px;border:1px solid #1e293b;"><small style="color:#94a3b8;display:block;">خصم التفاوض المقترح</small><strong style="color:#fbbf24;" dir="ltr">$${esc(rec.repairDeductionUsd)}</strong></div></div><h3 style="color:#38bdf8;margin:14px 0 8px;">نتائج الفحص الأمني (6 نقاط)</h3>${checksHtml}<div style="margin-top:18px;text-align:center;"><a href="/" style="display:inline-block;padding:10px 22px;background:#0ea5e9;color:#fff;border-radius:10px;text-decoration:none;font-weight:700;">فتح منصة WahidProDG v6.0</a></div></div></body></html>`);
+        res.send(`<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>WAHID PRO DG — Verified Used Car Passport (${esc(id)})</title></head><body style="background:#050914;color:#f8fafc;font-family:Segoe UI,Tahoma,sans-serif;margin:0;padding:24px 14px;"><div style="max-width:680px;margin:0 auto;background:#0f172a;border:1.5px solid #0284c7;border-radius:16px;padding:24px;box-shadow:0 20px 50px rgba(0,0,0,0.5);"><div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;border-bottom:1px solid #1e293b;padding-bottom:16px;"><div style="display:flex;align-items:center;gap:12px;"><img src="/logo.png?v=6.1" alt="WahidProDG" style="width:58px;height:58px;object-fit:cover;border-radius:12px;border:2px solid #ef4444;box-shadow:0 0 12px rgba(239,68,68,0.45);"><div><h2 style="margin:0;color:#38bdf8;">WAHID PRO DG v6.1 — جواز فحص موثّق</h2><small style="color:#94a3b8;" dir="ltr">ID: ${esc(rec.reportId)} • ${esc(rec.createdAt)}</small></div></div><div style="text-align:center;background:#070d19;border:2px solid ${scoreColor};border-radius:12px;padding:8px 16px;"><div style="font-size:26px;font-weight:800;color:${scoreColor};" dir="ltr">${esc(rec.trustScore)}/100</div><small style="color:#cbd5e1;">درجة الثقة / Trust Score</small></div></div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin:16px 0;"><div style="background:#0b1324;padding:10px 12px;border-radius:8px;border:1px solid #1e293b;"><small style="color:#94a3b8;display:block;">السيارة / Vehicle</small><strong>${esc(rec.vehicle.brand || '--')} ${esc(rec.vehicle.model || '')} (${esc(rec.vehicle.year || '--')})</strong></div><div style="background:#0b1324;padding:10px 12px;border-radius:8px;border:1px solid #1e293b;"><small style="color:#94a3b8;display:block;">رقم الهيكل VIN</small><strong dir="ltr">${esc(rec.vehicle.vin || '--')}</strong></div><div style="background:#0b1324;padding:10px 12px;border-radius:8px;border:1px solid #1e293b;"><small style="color:#94a3b8;display:block;">المسافة منذ مسح الأعطال (PID 0131)</small><strong dir="ltr">${rec.pid0131Km !== null ? esc(rec.pid0131Km) + ' km' : 'N/A'}</strong></div><div style="background:#0b1324;padding:10px 12px;border-radius:8px;border:1px solid #1e293b;"><small style="color:#94a3b8;display:block;">خصم التفاوض المقترح</small><strong style="color:#fbbf24;" dir="ltr">$${esc(rec.repairDeductionUsd)}</strong></div></div><h3 style="color:#38bdf8;margin:14px 0 8px;">نتائج الفحص الأمني (6 نقاط)</h3>${checksHtml}<div style="margin-top:18px;text-align:center;"><a href="/" style="display:inline-block;padding:10px 22px;background:#0ea5e9;color:#fff;border-radius:10px;text-decoration:none;font-weight:700;">فتح منصة WahidProDG v6.0</a></div></div></body></html>`);
     });
 
     // --------------------------------------------------------
@@ -903,10 +1072,10 @@ function registerV6CloudServices(app, wsHelpers) {
                     };
                     persistStoreSoon();
 
-                    const blockRec = isDeviceBlocked(devId, ip);
-                    if (blockRec) {
+                    const access = evaluateClientAccess(devId, ip);
+                    if (access.blocked) {
                         try {
-                            socket.write(encodeWsFrame({ type: 'FORCE_TERMINATE', reason: blockRec.reason, deviceId: devId }));
+                            socket.write(encodeWsFrame({ type: 'FORCE_TERMINATE', reason: access.reason, deviceId: devId }));
                         } catch (_) {}
                     } else if (msg.type === 'register') {
                         try {
@@ -915,7 +1084,10 @@ function registerV6CloudServices(app, wsHelpers) {
                                 deviceId: devId,
                                 ip,
                                 location,
-                                mode: getDeviceMode(devId),
+                                isMaster: access.isMaster,
+                                mode: access.mode,
+                                licenseRequired: access.licenseRequired,
+                                holderName: access.license?.holderName || '',
                                 blocked: false
                             }));
                         } catch (_) {}

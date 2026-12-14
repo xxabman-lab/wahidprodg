@@ -45,6 +45,23 @@
         return (window.currentLang || document.documentElement.lang || 'ar') === 'ar';
     }
 
+    function isFr() {
+        return (window.currentLang || document.documentElement.lang || 'ar') === 'fr';
+    }
+
+    function formatCountryLabel(raw) {
+        if (isAr()) return raw;
+        return String(raw || '').replace(/\s*\([\u0600-\u06FF\s]+\)/g, '').trim();
+    }
+
+    const REGION_FR = {
+        africa: 'Afrique (Maroc, Algérie, Tunisie, Égypte...)',
+        europe: 'Europe Complète (France, Espagne, Allemagne, Italie...)',
+        middle_east: 'Moyen-Orient & Golfe (Arabie Saoudite, EAU, Qatar...)',
+        americas: 'Amérique du Nord & du Sud (USA, Canada, Brésil...)',
+        asia_pacific: 'Asie-Pacifique (Turquie, Japon, Corée, Chine...)'
+    };
+
     function tr(key, fallback) {
         if (window.WorldI18n && typeof window.WorldI18n.t === 'function') {
             const val = window.WorldI18n.t(key);
@@ -226,7 +243,7 @@
                     onclick="WorldMapsCenter.selectRegion('${r.id}')">
                 <span style="font-size:1.3rem;">${icons[r.id] || '🌍'}</span>
                 <div>
-                    <strong>${esc(ar ? r.nameAr : r.nameEn)}</strong>
+                    <strong>${esc(ar ? r.nameAr : (isFr() && REGION_FR[r.id] ? REGION_FR[r.id] : r.nameEn))}</strong>
                     <small dir="ltr">${r.sizeGb} GB • ${r.countries.length} Regions</small>
                 </div>
             </button>
@@ -254,7 +271,7 @@
                     <div>
                         <label class="conn-label">🏳️ ${tr('maps_country_lbl', 'الدولة / الحزمة المستهدفة')}</label>
                         <select class="pro-input" onchange="WorldMapsCenter.selectCountry(this.value)">
-                            ${region.countries.map(c => `<option value="${esc(c)}" ${c === selectedCountry ? 'selected' : ''}>${esc(c)}</option>`).join('')}
+                            ${region.countries.map(c => `<option value="${esc(c)}" ${c === selectedCountry ? 'selected' : ''}>${esc(formatCountryLabel(c))}</option>`).join('')}
                         </select>
                     </div>
                     <div>
@@ -288,7 +305,7 @@
 ├── README_INSTALL_AR_EN.txt
 ${unit.folders.map((f, i) => `${i === unit.folders.length - 1 ? '└──' : '├──'} ${esc(f)}`).join('\n')}</pre>
                     <button type="button" class="btn btn-success" style="width:100%; margin-top:12px;" onclick="WorldMapsCenter.downloadPackage()">
-                        📥 ${tr('maps_download_zip_btn', 'بناء وتنزيل حزمة التثبيت OEM (.ZIP)')} — ${esc(selectedCountry)}
+                        📥 ${tr('maps_download_zip_btn', 'Build & Download OEM Installer (.ZIP)')} — ${esc(formatCountryLabel(selectedCountry))}
                     </button>
                     <div id="mapsBuildStatus" class="pro-stat-box" style="display:none; margin-top:10px; text-align:start; font-size:0.84rem; color:#6ee7b7;"></div>
                 </div>

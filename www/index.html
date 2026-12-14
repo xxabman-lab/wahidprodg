@@ -5,19 +5,19 @@
     <meta charset="UTF-8">
     <meta name="viewport"
         content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">
-    <title>WahidProDG v6.0 Pro Workshop | Global Cloud Automotive Diagnostic &amp; AI Suite</title>
-    <meta name="description" content="WahidProDG v6.0 Pro Workshop — Full-Stack Cloud & Field OBD-II / UDS / Gearbox / AI Diagnostic Platform">
+    <title>WahidProDG v6.1 Pro Workshop | Global Cloud Automotive Diagnostic &amp; AI Suite</title>
+    <meta name="description" content="WahidProDG v6.1 Pro Workshop — Full-Stack Cloud & Field OBD-II / UDS / Gearbox / AI Diagnostic Platform">
 
     <!-- PWA Manifest -->
-    <link rel="manifest" href="manifest.json">
+    <link rel="manifest" href="manifest.json?v=6.1">
 
-    <!-- Apple iOS / Safari PWA Support & Masked Man Favicons -->
+    <!-- Apple iOS / Safari PWA Support & Official Brand Icons -->
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="WahidProDG">
-    <link rel="icon" type="image/svg+xml" href="assets/masked_man_logo.svg">
-    <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
-    <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
+    <link rel="icon" type="image/png" href="logo.png?v=6.1">
+    <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=6.1">
+    <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png?v=6.1">
 
     <!-- Theme Color -->
     <meta name="theme-color" content="#0b1120">
@@ -53,8 +53,8 @@
     <!-- Splash Screen -->
     <div id="splash-screen" class="pro-splash">
         <div class="splash-box">
-            <img src="assets/masked_man_logo.svg" id="splash-logo" alt="WahidProDG Masked Man">
-            <div class="splash-title">WAHID PRO DG <span>v6.0 PRO WORKSHOP EDITION</span></div>
+            <img src="logo.png?v=6.1" id="splash-logo" alt="WahidProDG Official">
+            <div class="splash-title">WAHID PRO DG <span>v6.1 PRO WORKSHOP EDITION</span></div>
             <div class="splash-bar"><div class="splash-bar-fill"></div></div>
         </div>
     </div>
@@ -79,11 +79,11 @@
     <!-- Sidebar (Autel MaxiSys / Launch X431 Grade Diagnostic Navigation) -->
     <aside class="sidebar" id="sidebar">
         <div class="sidebar-header" id="sidebarHeader">
-            <div class="brand-lockup">
-                <img src="assets/masked_man_logo.svg" alt="WahidProDG Masked Man" class="logo-image masked-brand-badge">
+            <div class="brand-lockup" onclick="WahidOwnerControl && WahidOwnerControl.onBrandLogoTap()" style="cursor:pointer;" title="WahidProDG Official">
+                <img src="logo.png?v=6.1" alt="WahidProDG Official" class="logo-image masked-brand-badge">
                 <div>
                     <h1 id="appTitle">WahidProDG</h1>
-                    <span class="pro-edition-tag" dir="ltr">PRO WORKSHOP V6.0</span>
+                    <span class="pro-edition-tag" id="sidebarEditionTag" dir="ltr">PRO WORKSHOP V6.1</span>
                 </div>
             </div>
             <button type="button" class="close-btn" aria-label="Close Menu">✕</button>
@@ -180,7 +180,7 @@
             <div class="connection-box" id="connectionBox" onclick="openConnModal()">
                 <div class="status-indicator disconnected" id="statusIndicator"></div>
                 <div class="conn-box-meta">
-                    <span id="connectionText">جاهز (المحاكي الذكي)</span>
+                    <span id="connectionText" data-lang="disconnected_lbl">جاهز (محاكي ذكي)</span>
                     <small id="sidebarProtoText" dir="ltr">OBD-II / CAN / UDS</small>
                 </div>
             </div>
@@ -195,9 +195,10 @@
             <button type="button" class="menu-toggle" id="menu-toggle" aria-label="Menu">
                 ☰
             </button>
-            <div class="topbar-title">
-                <img src="assets/masked_man_logo.svg" alt="WahidProDG Masked Man" class="topbar-logo masked-brand-badge">
+            <div class="topbar-title" onclick="WahidOwnerControl && WahidOwnerControl.onBrandLogoTap()" style="cursor:pointer;" title="WahidProDG Official">
+                <img src="logo.png?v=6.1" alt="WahidProDG Official" class="topbar-logo masked-brand-badge">
                 <h2 id="topbarTitleText" dir="ltr">WAHID PRO DG</h2>
+                <span class="master-owner-pill" id="masterModeBadge" style="display:none;" data-lang="master_badge_lbl">👑 النسخة الأصلية</span>
                 <span class="vci-badge" id="topbarProtocolBadge" dir="ltr">OBD-II / CAN / UDS</span>
             </div>
             <button type="button" class="topbar-conn-status-pill" id="topbarConnStatusPill" onclick="openConnModal()" title="VCI Connection Status">
@@ -231,7 +232,7 @@
                     <button type="button" class="pro-top-btn bell-top-btn has-unread" id="topUpdatesBellBtn"
                         onclick="LiveUpdatesHub.toggleBellMenu(event)" title="Live Global Updates & Alerts">
                         <span class="bell-emoji">🔔</span>
-                        <span class="bell-unread-badge" id="updatesBellBadge" dir="ltr">4</span>
+                        <span class="bell-unread-badge" id="updatesBellBadge" dir="ltr">5</span>
                     </button>
                 </div>
 
@@ -283,7 +284,7 @@
         <!-- Optional file:/// Notice Banner (Auto-hidden on http://localhost:8080 & Railway HTTPS) -->
         <div id="fileProtocolBanner" class="file-protocol-banner no-print" style="display:none;">
             <div>
-                ⚠️ <strong id="fileProtoMsg">أنت تفتح التطبيق عبر مسار ملف محلي (file:///). للحصول على أقصى سرعة وجسر السحابة الكامل، افتحه عبر الخادم:</strong>
+                ⚠️ <strong id="fileProtoMsg" data-lang="file_proto_msg">أنت تفتح التطبيق عبر مسار ملف محلي (file:///). للحصول على أقصى سرعة وجسر السحابة الكامل، افتحه عبر الخادم:</strong>
                 <a href="http://localhost:8080" dir="ltr" style="color:#38bdf8; font-weight:800; margin-inline:6px;">http://localhost:8080</a>
             </div>
             <button type="button" class="btn btn-xs btn-glass" onclick="this.parentElement.style.display='none'">✕</button>
@@ -651,11 +652,11 @@
                     <!-- 5. Mode 06 Deep Misfire & Catalyst Monitors (v6.0) -->
                     <div class="dash-card glass-card" style="grid-column: 1 / -1;">
                         <div class="card-header flex-between" style="flex-wrap:wrap; gap:8px;">
-                            <h3>🔬 Mode 06 — مراقبات التفتفة لكل أسطوانة والكاتاليزور قبل إضاءة اللمبة</h3>
-                            <button type="button" class="btn btn-primary btn-sm" onclick="WorkshopProV6.runMode06Scan()">🔍 فحص Mode 06 الآن</button>
+                            <h3 data-lang="mode06_title">🔬 Mode 06 — مراقبات التفتفة لكل أسطوانة والكاتاليزور قبل إضاءة اللمبة</h3>
+                            <button type="button" class="btn btn-primary btn-sm" onclick="WorkshopProV6.runMode06Scan()" data-lang="mode06_scan_btn">🔍 فحص Mode 06 الآن</button>
                         </div>
                         <div id="mode06ResultsGrid" class="freezeframe-grid" style="margin-top:10px;">
-                            <div class="empty-state" style="grid-column:1/-1;">اضغط "فحص Mode 06 الآن" لقراءة عدادات التفتفة للأسطوانات 1–4 وحدود حساس الأكسجين قبل إضاءة لمبة Check Engine.</div>
+                            <div class="empty-state" style="grid-column:1/-1;" data-lang="mode06_empty">اضغط "فحص Mode 06 الآن" لقراءة عدادات التفتفة للأسطوانات 1–4 وحدود حساس الأكسجين قبل إضاءة لمبة Check Engine.</div>
                         </div>
                     </div>
                 </div>
@@ -1006,11 +1007,11 @@
                 </div>
             </section>
 
-            <!-- ==================== MAPS PAGE (GLOBAL WORLD MAPS & OEM ZIP INSTALLER v6.0) ==================== -->
+            <!-- ==================== MAPS PAGE (GLOBAL WORLD MAPS & OEM ZIP INSTALLER v6.1) ==================== -->
             <section class="page page-content" id="mapsPage">
                 <div class="page-title-card pro-panel">
-                    <h2 data-lang="maps_title">🗺️ مركز تنزيل خرائط السيارات العالمية وبناء حزم USB / SD (v6.0)</h2>
-                    <p class="panel-helper-text">أفريقيا (المغرب، الجزائر، تونس، مصر...)، أوروبا، الشرق الأوسط، الأمريكتين وآسيا — متوافق مع 9 عائلات شاشات سيارات عالمية مع توليد حزمة ZIP حقيقية.</p>
+                    <h2 data-lang="maps_title">🗺️ مركز تنزيل خرائط السيارات العالمية وبناء حزم USB / SD (2026/2027 Q2)</h2>
+                    <p class="panel-helper-text" data-lang="maps_subtitle">أفريقيا (المغرب، الجزائر، تونس، مصر...)، أوروبا، الشرق الأوسط، الأمريكتين وآسيا — متوافق مع 9 عائلات شاشات سيارات عالمية مع توليد حزمة ZIP حقيقية.</p>
                 </div>
                 <div id="worldMapsWorkspace"></div>
             </section>
@@ -1131,18 +1132,19 @@
                 </div>
 
                 <div class="settings-section glass-card">
-                    <h3>🔐 حماية التطبيق برقم سري مرتبط بالإيميل ومراقبة المالك</h3>
+                    <h3 data-lang="settings_sec_title">🔐 حماية التطبيق برقم سري مرتبط بالإيميل</h3>
                     <div id="settingsSecurityLockMount"></div>
-                    <div style="margin-top:12px;">
-                        <button type="button" class="btn btn-info btn-sm" onclick="switchPage('security')">👑 فتح مركز مراقبة المستخدمين والتحكم عن بُعد (Kill-Switch)</button>
+                    <div id="settingsMasterShortcutWrap" style="margin-top:12px; display:none;">
+                        <button type="button" class="btn btn-info btn-sm" onclick="switchPage('security')" data-lang="open_master_btn">👑 فتح لوحة المالك الأصلية (إصدار النسخ والتحكم عن بُعد)</button>
                     </div>
                 </div>
 
                 <div class="settings-section glass-card">
                     <h3 data-lang="system">⚙️ النظام</h3>
-                    <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                    <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
                         <button type="button" class="btn btn-glass btn-sm" onclick="clearAllData()" data-lang="clear_data">🗑️ مسح البيانات المحفوظة</button>
-                        <button type="button" class="btn btn-glass btn-sm" onclick="showAbout()" data-lang="about_app">ℹ️ حول WahidProDG 2026+</button>
+                        <button type="button" class="btn btn-glass btn-sm" onclick="showAbout()" data-lang="about_app">ℹ️ حول WahidProDG v6.1</button>
+                        <button type="button" class="preset-chip" dir="ltr" style="margin-inline-start:auto; opacity:0.65;" onclick="WahidOwnerControl && WahidOwnerControl.openMasterUnlockModal()" title="Edition Verification">Build v6.1.0</button>
                     </div>
                 </div>
             </section>
@@ -1213,8 +1215,8 @@
             <!-- ==================== 14. COMPLETE GEARBOX / TRANSMISSION PRO SUITE (AT & MT) ==================== -->
             <section class="page page-content" id="gearboxPage">
                 <div class="page-title-card pro-panel">
-                    <h2>⚙️ منظومة فحص علبة السرعة الكاملة — بواط فيتاس الأوتوماتيك واليدوي (Gearbox &amp; Clutch Pro)</h2>
-                    <p class="panel-helper-text">توجيه CAN مباشر لـ TCM (ATSH 7E1 / ATCRA 7E9)، حرارة زيت القير ATF، الغيار، الانزلاق، ضغط الميكاترونيك، معايرة الكلتش Kiss-Point، وحساسات القير اليدوي + كاشف تآكل الكلتش بالذكاء الفيزيائي.</p>
+                    <h2 data-lang="gearbox_page_title">⚙️ منظومة فحص علبة السرعة الكاملة — بواط فيتاس الأوتوماتيك واليدوي</h2>
+                    <p class="panel-helper-text" data-lang="gearbox_page_sub">توجيه CAN مباشر لـ TCM (ATSH 7E1 / ATCRA 7E9)، حرارة زيت القير ATF، الغيار، الانزلاق، ضغط الميكاترونيك، معايرة الكلتش Kiss-Point، وحساسات القير اليدوي + كاشف تآكل الكلتش بالذكاء الفيزيائي.</p>
                 </div>
                 <div id="gearboxWorkspace"></div>
             </section>
@@ -1222,24 +1224,25 @@
             <!-- ==================== 15. 8 EXCLUSIVE AI WORKSHOP INNOVATIONS HUB ==================== -->
             <section class="page page-content" id="innovationsPage">
                 <div class="page-title-card pro-panel">
-                    <h2>🚀 مختبر الابتكارات الحصرية للورش والذكاء الاصطناعي (WAHID PRO DG v6.0 AI Lab)</h2>
-                    <p class="panel-helper-text">جواز السيارة المستعملة ضد الغش (QR)، التشخيص الصوتي الهجين، جلسة الخبير عن بُعد (PIN)، رادار التنبؤ والأمراض الشهيرة، كاشف جودة الوقود، وكاميرا الواقع المعزز AR.</p>
+                    <h2 data-lang="innovations_page_title">🚀 مختبر الابتكارات الحصرية للورش والذكاء الاصطناعي (WAHID PRO DG v6.1)</h2>
+                    <p class="panel-helper-text" data-lang="innovations_page_sub">جواز السيارة المستعملة ضد الغش (QR)، التشخيص الصوتي الهجين، جلسة الخبير عن بُعد (PIN)، رادار التنبؤ والأمراض الشهيرة، كاشف جودة الوقود، وكاميرا الواقع المعزز AR.</p>
                 </div>
                 <div id="innovationsWorkspace"></div>
             </section>
 
-            <!-- ==================== 16. APP SECURITY LOCK & OWNER LIVE CONTROL / KILL-SWITCH ==================== -->
+            <!-- ==================== 16. APP SECURITY LOCK & ORIGINAL MASTER EDITION CONTROL ==================== -->
             <section class="page page-content" id="securityPage">
                 <div class="page-title-card pro-panel">
-                    <h2>🔐 حماية التطبيق برقم سري + مركز مراقبة المستخدمين والتحكم عن بُعد (Owner Kill-Switch)</h2>
-                    <p class="panel-helper-text">قفل التطبيق برقم سري مرتبط بالإيميل (مع استعادة OTP) + مراقبة حية لكل الأجهزة المتصلة بـ Railway مع القطع الفوري والحظر وتقييد وضع المحاكي.</p>
+                    <h2 data-lang="security_page_title">🔐 حماية التطبيق برقم سري مرتبط بالإيميل</h2>
+                    <p class="panel-helper-text" data-lang="security_page_sub">احمِ تطبيقك برقم سري مشفر مرتبط بالبريد الإلكتروني مع استعادة سريعة عبر رمز OTP.</p>
                 </div>
                 <div class="glass-card" style="padding:18px; margin-bottom:16px;">
-                    <h3 style="margin-bottom:10px; color:#38bdf8;">🔒 قفل التطبيق برقم سري واستعادة الإيميل</h3>
+                    <h3 style="margin-bottom:10px; color:#38bdf8;" data-lang="sec_card_title">🔒 قفل التطبيق برقم سري واستعادة الإيميل</h3>
                     <div id="securityLockMount"></div>
                 </div>
-                <div class="glass-card" style="padding:18px;">
-                    <h3 style="margin-bottom:10px; color:#fbbf24;">👑 مركز تحكم المالك الحي (Active Devices &amp; Remote Kill-Switch)</h3>
+                <!-- Hidden automatically on distributed Client Copies; revealed ONLY on Owner Original Master Device -->
+                <div class="glass-card" id="masterControlSectionCard" style="padding:18px; display:none; border:1.5px solid rgba(251,191,36,0.45);">
+                    <h3 style="margin-bottom:10px; color:#fbbf24;" data-lang="master_card_title">👑 لوحة المالك الأصلية — التحكم ومراقبة جميع النسخ عن بُعد (Master Edition)</h3>
                     <div id="ownerControlMount"></div>
                 </div>
             </section>
@@ -1250,7 +1253,7 @@
     <div class="modal no-print" id="moduleModal">
         <div class="modal-content glass-card" id="moduleModalCard">
             <div class="modal-header">
-                <h3 id="modalTitle">تفاصيل</h3>
+                <h3 id="modalTitle" data-lang="details_lbl">تفاصيل</h3>
                 <button type="button" class="modal-close" onclick="closeModal()">✕</button>
             </div>
             <div class="modal-body" id="modalBody"></div>
@@ -1265,7 +1268,7 @@
     <!-- Loading Overlay -->
     <div class="loading-overlay no-print" id="loadingOverlay">
         <div class="loading-spinner"></div>
-        <span class="loading-text">جاري المعالجة...</span>
+        <span class="loading-text" data-lang="loading_lbl">جاري المعالجة...</span>
     </div>
 
     <!-- Unified 17-Icon Touch-Swipeable Mobile Bottom Dock (100% Desktop Parity) -->
@@ -1351,7 +1354,7 @@
                 <div class="conn-input-group">
                     <label class="conn-label" data-lang="conn_type">وسيلة الاتصال</label>
                     <select id="modalConnType" class="conn-input" onchange="onConnTypeChange()">
-                        <option value="virtual">🎮 Cloud Smart Simulator (أونلاين بدون سيارة)</option>
+                        <option value="virtual" data-lang="opt_virtual_sim">🎮 Cloud Smart Simulator (أونلاين بدون سيارة)</option>
                         <option value="ble">📡 Bluetooth BLE 4.0+ (WebBluetooth — Chrome / Android / Mac)</option>
                         <option value="webserial">🔌 USB Cable OBD-II (WebSerial — Chrome / Edge Desktop)</option>
                         <option value="wifi">📶 WiFi / TCP Bridge (ELM327 / STN1110 / 127.0.0.1)</option>

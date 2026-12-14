@@ -1,11 +1,11 @@
-const CACHE_NAME = 'wahidprodg-v6.0.0';
+const CACHE_NAME = 'wahidprodg-v6.1.0';
 const urlsToCache = [
     './',
     './index.html',
     './style.css',
     './app.js',
+    './logo.png?v=6.1',
     './logo.png',
-    './assets/masked_man_logo.svg',
     './manifest.json',
     './data/dtc_database.json',
     './data/pid_library.json',

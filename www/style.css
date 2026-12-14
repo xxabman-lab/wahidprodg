@@ -3582,3 +3582,45 @@ body.has-custom-bg .sidebar {
     border-color: rgba(239, 68, 68, 0.5);
     background: rgba(127, 29, 29, 0.18);
 }
+
+/* ==================== V6.1 MASTER EDITION: OFFICIAL PHOTO LOGO & MASTER BADGE ==================== */
+.masked-brand-badge,
+#splash-logo {
+    object-fit: cover;
+    border-radius: 10px;
+    border: 1.5px solid rgba(239, 68, 68, 0.72);
+    box-shadow: 0 0 14px rgba(239, 68, 68, 0.38);
+    background: #050505;
+}
+#splash-logo {
+    width: 112px;
+    height: 112px;
+    border-radius: 22px;
+    border-width: 2px;
+    box-shadow: 0 0 28px rgba(239, 68, 68, 0.55);
+}
+.wahid-lock-emblem {
+    width: 96px;
+    height: 96px;
+    margin: 0 auto 12px;
+}
+.master-owner-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 9px;
+    border-radius: 999px;
+    background: linear-gradient(135deg, rgba(245, 158, 11, 0.25), rgba(239, 68, 68, 0.22));
+    border: 1px solid rgba(251, 191, 36, 0.65);
+    color: #fde68a;
+    font-size: 0.7rem;
+    font-weight: 800;
+    letter-spacing: 0.3px;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+@media (max-width: 1420px) {
+    .topbar-brand-row .vci-badge {
+        display: none;
+    }
+}

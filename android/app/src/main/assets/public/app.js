@@ -61,14 +61,14 @@ const AI_CONFIG = {
 window.AI_CONFIG = AI_CONFIG;
 
 const EIGHT_CORE_SYSTEMS = [
-    { id: 'engine', icon: '⚙️', nameAr: 'المحرك (ECM)', nameEn: 'Engine (ECM)', match: ['P00', 'P01', 'P02', 'P03', 'P06', 'P1'] },
-    { id: 'transmission', icon: '⚡', nameAr: 'ناقل الحركة (TCM)', nameEn: 'Transmission (TCM)', match: ['P07', 'P08', 'P09', 'P17', 'P18', 'P27', 'U0101', 'U0103'] },
-    { id: 'abs', icon: '🛞', nameAr: 'الفرامل (ABS/ESP)', nameEn: 'Brakes (ABS/ESP)', match: ['C0', 'C12', 'U0121'] },
-    { id: 'airbag', icon: '🛡️', nameAr: 'الوسائد (SRS)', nameEn: 'Airbags (SRS)', match: ['B00'] },
-    { id: 'ac', icon: '❄️', nameAr: 'التكييف (HVAC)', nameEn: 'Climate (HVAC)', match: ['B10'] },
-    { id: 'steering', icon: '🎯', nameAr: 'التوجيه (EPS)', nameEn: 'Steering (EPS)', match: ['C11'] },
-    { id: 'battery', icon: '🔋', nameAr: 'البطارية (BMS)', nameEn: 'Battery (BMS)', match: ['P056', 'P30'] },
-    { id: 'emissions', icon: '🔥', nameAr: 'الانبعاثات (DPF/CAT)', nameEn: 'Emissions (DPF/CAT)', match: ['P04', 'P14', 'P20', 'P22', 'P24'] }
+    { id: 'engine', key: 'sys_engine', icon: '⚙️', nameAr: 'المحرك (ECM)', nameEn: 'Engine (ECM)', match: ['P00', 'P01', 'P02', 'P03', 'P06', 'P1'] },
+    { id: 'transmission', key: 'sys_transmission', icon: '⚡', nameAr: 'ناقل الحركة (TCM)', nameEn: 'Transmission (TCM)', match: ['P07', 'P08', 'P09', 'P17', 'P18', 'P27', 'U0101', 'U0103'] },
+    { id: 'abs', key: 'sys_abs', icon: '🛞', nameAr: 'الفرامل (ABS/ESP)', nameEn: 'Brakes (ABS/ESP)', match: ['C0', 'C12', 'U0121'] },
+    { id: 'airbag', key: 'sys_airbag', icon: '🛡️', nameAr: 'الوسائد (SRS)', nameEn: 'Airbags (SRS)', match: ['B00'] },
+    { id: 'ac', key: 'sys_ac', icon: '❄️', nameAr: 'التكييف (HVAC)', nameEn: 'Climate (HVAC)', match: ['B10'] },
+    { id: 'steering', key: 'sys_steering', icon: '🎯', nameAr: 'التوجيه (EPS)', nameEn: 'Steering (EPS)', match: ['C11'] },
+    { id: 'battery', key: 'sys_battery', icon: '🔋', nameAr: 'البطارية (BMS)', nameEn: 'Battery (BMS)', match: ['P056', 'P30'] },
+    { id: 'emissions', key: 'sys_emissions', icon: '🔥', nameAr: 'الانبعاثات (DPF/CAT)', nameEn: 'Emissions (DPF/CAT)', match: ['P04', 'P14', 'P20', 'P22', 'P24'] }
 ];
 
 // ============================================================
@@ -431,6 +431,9 @@ function setLanguage(lang, silent = false) {
     const langSelect = document.getElementById('langSelect');
     if (langSelect) langSelect.value = meta.code;
 
+    const langSearch = document.getElementById('langSearchInput');
+    if (langSearch) langSearch.placeholder = '🔍 ' + tr('lang_search_ph');
+
     renderLangDropdownOptions(document.getElementById('langSearchInput')?.value || '');
     updateConnectionStatus(isConnected);
     renderMultiSystemScanGrid();
@@ -455,6 +458,23 @@ function setLanguage(lang, silent = false) {
     if (window.BgStudio) {
         BgStudio.renderAllMounts();
         setTimeout(() => BgStudio.refreshAllScrollEdgeFades(), 60);
+    }
+    // Re-render ALL v6.0 / v6.1 Pro Workshop dynamic workspaces immediately on language change!
+    if (window.GearboxProSuite && typeof GearboxProSuite.render === 'function') GearboxProSuite.render();
+    if (window.AIInnovationsV6) {
+        if (typeof AIInnovationsV6.render === 'function') AIInnovationsV6.render();
+        if (typeof AIInnovationsV6.renderDashboardWeaknessStrip === 'function') AIInnovationsV6.renderDashboardWeaknessStrip();
+    }
+    if (window.WorldMapsCenter && typeof WorldMapsCenter.render === 'function') WorldMapsCenter.render();
+    if (window.WorkshopProV6) {
+        if (typeof WorkshopProV6.renderCodingV6Extensions === 'function') WorkshopProV6.renderCodingV6Extensions();
+        if (typeof WorkshopProV6.renderOscilloscopePanel === 'function') WorkshopProV6.renderOscilloscopePanel();
+    }
+    if (window.HybridPro && typeof HybridPro.renderEvBmsPanel === 'function') HybridPro.renderEvBmsPanel();
+    if (window.WahidSecurityLock && typeof WahidSecurityLock.renderAllMounts === 'function') WahidSecurityLock.renderAllMounts();
+    if (window.WahidOwnerControl) {
+        if (typeof WahidOwnerControl.renderOwnerPanel === 'function') WahidOwnerControl.renderOwnerPanel();
+        if (typeof WahidOwnerControl.syncMasterVisibility === 'function') WahidOwnerControl.syncMasterVisibility();
     }
 
     if (window.WahidVoice) WahidVoice.setLanguage(meta.code);
@@ -1289,7 +1309,7 @@ function renderMultiSystemScanGrid(scanningIndex = -1) {
                 : `<strong dir="ltr" style="color:#6ee7b7;">✅ OK</strong>`);
         return `
             <div class="sys-scan-chip ${cls}">
-                <span>${sys.icon} ${escapeHtmlSimple(isAr() ? sys.nameAr : sys.nameEn)}</span>
+                <span>${sys.icon} ${escapeHtmlSimple(sys.key ? tr(sys.key) : (isAr() ? sys.nameAr : sys.nameEn))}</span>
                 ${badge}
             </div>
         `;
@@ -1595,7 +1615,7 @@ async function searchDtcEncyclopedia(query = '') {
                     <span dir="ltr" style="font-size:0.72rem; color:var(--text-gray);">${escapeHtmlSimple(item.price)}</span>
                 </div>
                 <div style="font-size:0.84rem; font-weight:700; margin-top:4px;">${escapeHtmlSimple(isAr() ? item.ar : item.en)}</div>
-                <div style="font-size:0.76rem; color:var(--text-gray); margin-top:2px;">${escapeHtmlSimple(isAr() ? item.en : item.ar)}</div>
+                <div style="font-size:0.76rem; color:var(--text-gray); margin-top:2px;">${escapeHtmlSimple(isAr() ? item.en : (item.part_en || 'OBD-II / UDS'))}</div>
             </div>
             <button type="button" class="btn btn-glass btn-xs" onclick="AIMechanicAdvisor.inspectCode('${item.code}', true)">
                 🤖 ${tr('aiadvisor')}
@@ -2278,7 +2298,7 @@ function renderPrintableReportSheet() {
         const faults = d.dtcs.filter(x => sys.match.some(p => x.code.startsWith(p)));
         return `
             <div class="pdf-cell">
-                <small>${sys.icon} ${escapeHtmlSimple(ar ? sys.nameAr : sys.nameEn)}</small>
+                <small>${sys.icon} ${escapeHtmlSimple(sys.key ? tr(sys.key) : (ar ? sys.nameAr : sys.nameEn))}</small>
                 <strong dir="ltr" style="color:${faults.length ? '#ef4444' : '#10b981'};">
                     ${faults.length ? `⚠️ ${faults.length} DTC (${faults.map(f => f.code).join(', ')})` : '✅ PASS (0 DTC)'}
                 </strong>
@@ -2320,11 +2340,11 @@ function renderPrintableReportSheet() {
     sheet.innerHTML = `
         <div class="pdf-header">
             <div style="display:flex; align-items:center; gap:12px;">
-                <div class="pdf-masked-logo" style="width:54px; height:54px; flex-shrink:0;">
-                    ${window.WAHID_MASKED_MAN_SVG || '<img src="assets/masked_man_logo.svg" alt="WahidProDG" style="width:54px; height:54px; border-radius:10px;">'}
+                <div class="pdf-masked-logo" style="width:58px; height:58px; flex-shrink:0;">
+                    <img src="logo.png?v=6.1" alt="WahidProDG Official" style="width:58px; height:58px; object-fit:cover; border-radius:12px; border:2px solid #ef4444; box-shadow:0 0 12px rgba(239,68,68,0.4);">
                 </div>
                 <div>
-                    <h3 style="font-size:1.14rem;">WAHID PRO DG v6.0 — ${escapeHtmlSimple(tr('pdf_report_title'))}</h3>
+                    <h3 style="font-size:1.14rem;">WAHID PRO DG v6.1 — ${escapeHtmlSimple(tr('pdf_report_title'))}</h3>
                     <small style="color:var(--text-gray);" dir="ltr">ID: ${d.reportNo} • ${escapeHtmlSimple(d.date)}</small>
                 </div>
             </div>

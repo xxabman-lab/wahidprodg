@@ -14,6 +14,7 @@
 
 (function () {
     function isAr() { return (window.currentLang || document.documentElement.lang || 'ar') === 'ar'; }
+    function pick(ar, en, fr) { return window.WorldI18n && WorldI18n.pick ? WorldI18n.pick(ar, en, fr) : (isAr() ? ar : en); }
     function esc(s) { return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
 
     async function ensureConn() {
@@ -216,12 +217,17 @@
                 </div>
                 <div class="dashboard-grid">
                     <div class="dash-card glass-card">
-                        <h4>🛞 ${ar ? 'تسجيل حساسات ضغط الإطارات (TPMS)' : 'TPMS Sensor Registration'}</h4>
+                        <h4>🛞 ${pick('تسجيل حساسات ضغط الإطارات (TPMS)', 'TPMS Sensor Registration', 'Enregistrement Capteurs TPMS')}</h4>
                         <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:8px 0;">
-                            <select id="tpmsWheelSelect" class="pro-input"><option value="FL">FL (أمامي يسار)</option><option value="FR">FR (أمامي يمين)</option><option value="RL">RL (خلفي يسار)</option><option value="RR">RR (خلفي يمين)</option></select>
+                            <select id="tpmsWheelSelect" class="pro-input">
+                                <option value="FL">${pick('FL (أمامي يسار)', 'FL (Front Left)', 'FL (Avant Gauche)')}</option>
+                                <option value="FR">${pick('FR (أمامي يمين)', 'FR (Front Right)', 'FR (Avant Droit)')}</option>
+                                <option value="RL">${pick('RL (خلفي يسار)', 'RL (Rear Left)', 'RL (Arrière Gauche)')}</option>
+                                <option value="RR">${pick('RR (خلفي يمين)', 'RR (Rear Right)', 'RR (Arrière Droit)')}</option>
+                            </select>
                             <input type="text" id="tpmsSensorIdInput" class="pro-input mono-text" dir="ltr" value="A4F8129C" placeholder="Sensor HEX ID">
                         </div>
-                        <button type="button" class="btn btn-primary btn-sm" style="width:100%;" onclick="WorkshopProV6.registerTpmsSensor()">💾 ${ar ? 'تسجيل حساس TPMS في الوحدة' : 'Register TPMS ID'}</button>
+                        <button type="button" class="btn btn-primary btn-sm" style="width:100%;" onclick="WorkshopProV6.registerTpmsSensor()">💾 ${pick('تسجيل حساس TPMS في الوحدة', 'Register TPMS ID', 'Enregistrer Capteur TPMS')}</button>
                     </div>
                     <div class="dash-card glass-card">
                         <h4>🎯 ${ar ? 'معايرة ADAS وفحص المفاتيح IMMO' : 'ADAS Calibration & IMMO Keys'}</h4>

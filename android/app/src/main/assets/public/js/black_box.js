@@ -213,7 +213,10 @@ const BlackBox = {
             indicator.classList.toggle('recording', recording);
         }
         if (status) {
-            status.textContent = recording ? 'جاري التسجيل...' : 'جاهز للتسجيل';
+            const pick = (a, e, f) => (window.WorldI18n && WorldI18n.pick ? WorldI18n.pick(a, e, f) : e);
+            status.textContent = recording
+                ? pick('جاري التسجيل...', 'Recording...', 'Enregistrement en cours...')
+                : pick('جاهز للتسجيل', 'Ready to record', 'Prêt à enregistrer');
         }
     },
 

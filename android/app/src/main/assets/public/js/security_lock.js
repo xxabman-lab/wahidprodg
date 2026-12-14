@@ -13,29 +13,11 @@
     const SEC_STORAGE_KEY = 'wahid_v6_security_cfg';
     const SESSION_UNLOCK_KEY = 'wahid_v6_unlocked';
 
-    const MASKED_MAN_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" class="masked-man-svg" role="img" aria-label="WahidProDG Masked Man">
-  <defs>
-    <radialGradient id="mmBg" cx="50%" cy="38%" r="65%"><stop offset="0%" stop-color="#132645"/><stop offset="60%" stop-color="#091224"/><stop offset="100%" stop-color="#050914"/></radialGradient>
-    <linearGradient id="mmShield" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#38bdf8"/><stop offset="50%" stop-color="#0284c7"/><stop offset="100%" stop-color="#f59e0b"/></linearGradient>
-    <linearGradient id="mmVisor" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="#00f2ff"/><stop offset="55%" stop-color="#38bdf8"/><stop offset="100%" stop-color="#f59e0b"/></linearGradient>
-  </defs>
-  <rect width="512" height="512" rx="92" fill="url(#mmBg)"/>
-  <polygon points="256,28 452,126 452,354 256,482 60,354 60,126" fill="#070e1d" stroke="url(#mmShield)" stroke-width="10" stroke-linejoin="round"/>
-  <path d="M256,76 C174,76 116,140 106,228 L90,346 L176,404 L256,436 L336,404 L422,346 L406,228 C396,140 338,76 256,76 Z" fill="#0f172a" stroke="#334155" stroke-width="4"/>
-  <path d="M148,200 L256,174 L364,200 L352,306 L308,368 L256,392 L204,368 L160,306 Z" fill="#172338" stroke="#475569" stroke-width="4"/>
-  <path d="M150,206 L246,222 L256,232 L266,222 L362,206 L354,254 L272,262 L256,250 L240,262 L158,254 Z" fill="#030712" stroke="#1e3a5f" stroke-width="3"/>
-  <polygon points="166,220 238,232 230,248 172,240" fill="url(#mmVisor)"/>
-  <polygon points="346,220 274,232 282,248 340,240" fill="url(#mmVisor)"/>
-  <rect x="156" y="218" width="7" height="24" rx="2" fill="#f59e0b"/>
-  <rect x="349" y="218" width="7" height="24" rx="2" fill="#f59e0b"/>
-  <polygon points="256,204 265,218 256,227 247,218" fill="#f59e0b"/>
-  <path d="M206,304 L256,296 L306,304 L294,358 L256,374 L218,358 Z" fill="#060c18" stroke="#38bdf8" stroke-opacity="0.65" stroke-width="2.5"/>
-  <path d="M214,332 L230,332 L238,314 L249,348 L261,310 L272,344 L281,332 L298,332" fill="none" stroke="#38bdf8" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M132,374 L196,414" stroke="#f59e0b" stroke-width="6" stroke-linecap="round"/>
-  <path d="M380,374 L316,414" stroke="#f59e0b" stroke-width="6" stroke-linecap="round"/>
-</svg>`;
+    const BRAND_PHOTO_HTML = `<img src="logo.png?v=6.1" alt="WahidProDG Official" class="wahid-brand-photo-emblem" style="width:100%;height:100%;object-fit:cover;border-radius:16px;border:2px solid #ef4444;box-shadow:0 0 20px rgba(239,68,68,0.45);">`;
+    const MASKED_MAN_SVG = BRAND_PHOTO_HTML;
 
-    window.WAHID_MASKED_MAN_SVG = MASKED_MAN_SVG;
+    window.WAHID_MASKED_MAN_SVG = BRAND_PHOTO_HTML;
+    window.WAHID_BRAND_LOGO_URL = 'logo.png?v=6.1';
 
     function tr(key, fallback) {
         if (window.WorldI18n && typeof window.WorldI18n.t === 'function') {
@@ -111,8 +93,8 @@
 
         overlay.innerHTML = `
             <div class="wahid-lock-card">
-                <div class="wahid-lock-emblem">${MASKED_MAN_SVG}</div>
-                <div class="wahid-lock-brand" dir="ltr">WAHID PRO DG <span>v6.0 SECURITY</span></div>
+                <div class="wahid-lock-emblem">${BRAND_PHOTO_HTML}</div>
+                <div class="wahid-lock-brand" dir="ltr">WAHID PRO DG <span>v6.1 SECURITY</span></div>
                 <h3 data-lang="sec_lock_title">${tr('sec_lock_title', '🔒 التطبيق محمي برقم سري')}</h3>
                 <p class="wahid-lock-sub">${tr('sec_lock_prompt', 'أدخل الرقم السري أو كلمة المرور للوصول إلى منظومة الفحص')}</p>
 
@@ -354,8 +336,8 @@
                         <input type="email" id="${prefix}EmailInput" class="pro-input" dir="ltr" value="${(cfg.email || '').replace(/"/g, '&quot;')}" placeholder="owner@example.com">
                     </div>
                     <div>
-                        <label class="conn-label">🔑 ${tr('sec_pin_lbl', 'الرقم السري أو كلمة المرور (4–8+ خانات)')}</label>
-                        <input type="password" id="${prefix}PinInput" class="pro-input" placeholder="${cfg.hash ? '•••••••• (تغيير اختياري)' : '123456'}">
+                        <label class="conn-label">🔑 ${tr('sec_pin_lbl', 'PIN / Password (4–8+)')}</label>
+                        <input type="password" id="${prefix}PinInput" class="pro-input" placeholder="${cfg.hash ? '••••••••' : '123456'}">
                     </div>
                     <div>
                         <label class="conn-label">✅ ${tr('sec_pin_confirm_lbl', 'تأكيد الرقم السري')}</label>

@@ -1,42 +1,45 @@
 /**
  * ==========================================================================
- * 🌐 WahidProDG 2026+ | Live Global Updates & Auto-Sync Hub (Client Engine)
- *
- * - Background Auto-Check against /api/updates/check & /api/updates/feed
+ * 🌐 WahidProDG v6.1 | Always-On Live Global Updates & Auto-Sync Hub
+ * - Continuous Background Auto-Check (Web, PWA, Android APK, iOS IPA)
  * - Top Header Notification Bell with live red unread counter & Popover menu
- * - Toast Alerts + Optional WebAudio Soft Chime on new global releases
- * - Auto-Update Switch + 1-Click "Download & Update All" with Progress Bar
- * - Persists in localStorage & IndexedDB and hot-merges into GLOBAL_VEHICLES_DB,
- *   CloudSync DTC Encyclopedia, AI Mechanic Advisor & Coding Engine with 0 reload!
- * - Full 20-Language RTL/LTR Instant Localization
+ * - Covers ALL 5 live streams:
+ *     1. New 2025–2027 Vehicles & ECUs
+ *     2. Latest EV/Hybrid/UDS DTC Fault Codes
+ *     3. Coding & Gearbox Calibration Patches
+ *     4. Global World Car Maps Updates (2026/2027 Q2 — 9 OEM Head Units)
+ *     5. Live NHTSA Factory Recalls & TSBs
+ * - Receives real-time WebSocket NEW_UPDATE_AVAILABLE pushes from Owner Master
+ * - Full 20-Language RTL/LTR Localization (AR / FR / EN / 17 more languages)
  * ==========================================================================
  */
 
 (function () {
     const STORAGE_KEYS = {
-        BUNDLE: 'wahid_live_updates_bundle_v5',
-        INSTALLED_VER: 'wahid_live_installed_ver_v5',
-        AUTO_UPDATE: 'wahid_auto_update_enabled_v5',
-        SOUND_CHIME: 'wahid_update_chime_enabled_v5',
-        CHANGELOG: 'wahid_live_changelog_v5'
+        BUNDLE: 'wahid_live_updates_bundle_v6',
+        INSTALLED_VER: 'wahid_live_installed_ver_v6',
+        AUTO_UPDATE: 'wahid_auto_update_enabled_v6',
+        SOUND_CHIME: 'wahid_update_chime_enabled_v6'
     };
 
     const state = {
         checking: false,
         downloading: false,
-        hasUpdate: false,
-        latestVersion: '2026.12.4',
+        hasUpdate: true,
+        latestVersion: '2026.12.6',
         installedVersion: '',
         liveInternetConnected: true,
         lastSyncedAt: '',
-        activeFilter: 'all', // 'all' | 'vehicles' | 'dtcs' | 'coding' | 'recalls'
+        activeFilter: 'all', // 'all' | 'vehicles' | 'dtcs' | 'coding' | 'maps' | 'recalls'
         dtcSearchQuery: '',
-        counts: { newVehicles: 16, newDtcs: 125, codingPatches: 8, tsbRecalls: 6 },
+        counts: { newVehicles: 16, newDtcs: 125, codingPatches: 8, mapPacks: 4, tsbRecalls: 6 },
         notifications: [],
+        pushedAlerts: [],
         feed: {
             vehicles: [],
             dtcs: [],
             codingPatches: [],
+            mapUpdates: [],
             tsbRecalls: [],
             changelog: []
         },
@@ -44,12 +47,28 @@
         initialToastShown: false
     };
 
+    function getApiBase() {
+        if (window.location && window.location.protocol.startsWith('http')) return '';
+        return localStorage.getItem('wahid_cloud_origin') || 'https://wahidprodg-production.up.railway.app';
+    }
+
     function t(key) {
         return window.WorldI18n ? WorldI18n.t(key, window.currentLang || 'ar') : key;
     }
 
     function isAr() {
-        return (window.currentLang || 'ar') === 'ar';
+        return (window.currentLang || document.documentElement.lang || 'ar') === 'ar';
+    }
+
+    function isFr() {
+        return (window.currentLang || document.documentElement.lang || 'ar') === 'fr';
+    }
+
+    function pick(ar, en, fr) {
+        if (window.WorldI18n && typeof window.WorldI18n.pick === 'function') {
+            return window.WorldI18n.pick(ar, en, fr);
+        }
+        return isAr() ? ar : (isFr() && fr ? fr : en);
     }
 
     function esc(s) {
@@ -85,16 +104,13 @@
         if (el) el.checked = !!val;
     }
 
-    // Subtle synthesized WebAudio notification chime (0 external audio files)
     function playSoftAlertChime() {
         if (!isChimeEnabled()) return;
         try {
             const AudioCtx = window.AudioContext || window.webkitAudioContext;
             if (!AudioCtx) return;
             const ctx = new AudioCtx();
-            if (ctx.state === 'suspended') {
-                ctx.resume().catch(() => {});
-            }
+            if (ctx.state === 'suspended') ctx.resume().catch(() => {});
             const now = ctx.currentTime;
             [587.33, 880].forEach((freq, idx) => {
                 const osc = ctx.createOscillator();
@@ -112,16 +128,13 @@
         } catch (_) {}
     }
 
-    // IndexedDB Mirror for Heavy Update Bundles
     function saveBundleToIndexedDB(bundle) {
         try {
             if (!window.indexedDB) return;
             const req = indexedDB.open('WahidProDGLiveUpdatesDB', 1);
             req.onupgradeneeded = (e) => {
                 const db = e.target.result;
-                if (!db.objectStoreNames.contains('bundles')) {
-                    db.createObjectStore('bundles', { keyPath: 'id' });
-                }
+                if (!db.objectStoreNames.contains('bundles')) db.createObjectStore('bundles', { keyPath: 'id' });
             };
             req.onsuccess = (e) => {
                 try {
@@ -133,7 +146,6 @@
         } catch (_) {}
     }
 
-    // Restore previously installed bundle on boot so merged cars/DTCs stay permanent
     function hydrateInstalledBundleFromStorage() {
         try {
             state.installedVersion = localStorage.getItem(STORAGE_KEYS.INSTALLED_VER) || '';
@@ -150,45 +162,63 @@
                 window.CloudSync.mergeLiveDtcs(bundle.dtcs);
                 state.feed.dtcs = bundle.dtcs;
             }
-            if (Array.isArray(bundle.codingPatches)) {
-                state.feed.codingPatches = bundle.codingPatches;
-            }
-            if (Array.isArray(bundle.tsbRecalls)) {
-                state.feed.tsbRecalls = bundle.tsbRecalls;
-            }
-            if (Array.isArray(bundle.changelog)) {
-                state.feed.changelog = bundle.changelog;
-            }
+            if (Array.isArray(bundle.codingPatches)) state.feed.codingPatches = bundle.codingPatches;
+            if (Array.isArray(bundle.mapUpdates)) state.feed.mapUpdates = bundle.mapUpdates;
+            if (Array.isArray(bundle.tsbRecalls)) state.feed.tsbRecalls = bundle.tsbRecalls;
+            if (Array.isArray(bundle.changelog)) state.feed.changelog = bundle.changelog;
         } catch (err) {
             console.warn('[LiveUpdatesHub] Hydration warning:', err);
         }
     }
 
+    // Real-time push alert from Owner Master over /ws/control
+    function onPushUpdateAlert(msg) {
+        const title = String(msg?.title || 'New WahidProDG Update Available');
+        const summary = String(msg?.summary || '');
+        state.pushedAlerts.unshift({
+            id: 'push-' + Date.now(),
+            icon: '🚀',
+            badge: 'critical',
+            titleAr: title,
+            titleEn: title,
+            titleFr: title,
+            summary
+        });
+        if (state.pushedAlerts.length > 5) state.pushedAlerts.length = 5;
+        state.hasUpdate = true;
+        playSoftAlertChime();
+        updateBellUI();
+        renderHubPage();
+        if (typeof window.showToast === 'function') {
+            window.showToast(`🔔 ${title}${summary ? ' — ' + summary : ''}`, 'info');
+        }
+        checkAndSyncFeed(false);
+    }
+
     // ============================================================
-    // Check & Fetch Live Feed from Server (/api/updates/check & /feed)
+    // Check & Fetch Live Feed (/api/updates/check & /api/updates/feed)
     // ============================================================
     async function checkAndSyncFeed(manualTrigger = false) {
         if (state.checking) return;
         state.checking = true;
 
         try {
+            const base = getApiBase();
             const installedVer = localStorage.getItem(STORAGE_KEYS.INSTALLED_VER) || '';
             state.installedVersion = installedVer;
 
             const [checkResp, feedResp] = await Promise.all([
-                fetch(`/api/updates/check?clientVersion=${encodeURIComponent(installedVer)}`),
-                fetch('/api/updates/feed')
+                fetch(`${base}/api/updates/check?clientVersion=${encodeURIComponent(installedVer)}`),
+                fetch(`${base}/api/updates/feed`)
             ]);
 
             if (checkResp.ok) {
                 const checkJson = await checkResp.json();
                 if (checkJson.ok) {
-                    state.hasUpdate = !!checkJson.hasUpdate;
+                    state.hasUpdate = !!checkJson.hasUpdate || state.pushedAlerts.length > 0;
                     state.latestVersion = checkJson.latestVersion || state.latestVersion;
                     state.notifications = Array.isArray(checkJson.notifications) ? checkJson.notifications : [];
-                    if (checkJson.counts) {
-                        state.counts = { ...state.counts, ...checkJson.counts };
-                    }
+                    if (checkJson.counts) state.counts = { ...state.counts, ...checkJson.counts };
                 }
             }
 
@@ -202,9 +232,11 @@
                         state.feed.dtcs = feedJson.dtcsPreview;
                     }
                     state.feed.codingPatches = Array.isArray(feedJson.codingPatches) ? feedJson.codingPatches : state.feed.codingPatches;
+                    state.feed.mapUpdates = Array.isArray(feedJson.mapUpdates) ? feedJson.mapUpdates : state.feed.mapUpdates;
                     state.feed.tsbRecalls = Array.isArray(feedJson.tsbRecalls) ? feedJson.tsbRecalls : state.feed.tsbRecalls;
                     state.feed.changelog = Array.isArray(feedJson.changelog) ? feedJson.changelog : state.feed.changelog;
                     state.counts.tsbRecalls = state.feed.tsbRecalls.length;
+                    state.counts.mapPacks = state.feed.mapUpdates.length || 4;
                 }
             }
 
@@ -218,11 +250,8 @@
                     const msg = t('upd_toast_available')
                         .replace('{dtcs}', String(state.counts.newDtcs || 125))
                         .replace('{cars}', String(state.counts.newVehicles || 16));
-                    if (typeof window.showToast === 'function') {
-                        window.showToast(msg, 'info');
-                    }
+                    if (typeof window.showToast === 'function') window.showToast(msg, 'info');
                 }
-
                 if (isAutoUpdateEnabled() && !state.downloading) {
                     await downloadAndApplyAllUpdates(true);
                 }
@@ -238,9 +267,6 @@
         }
     }
 
-    // ============================================================
-    // Download & Hot-Merge All Updates (POST /api/updates/download)
-    // ============================================================
     function setProgressUI(visible, percent = 0, labelText = '') {
         const wrap = document.getElementById('liveSyncProgressWrap');
         const fill = document.getElementById('liveSyncProgressFill');
@@ -260,12 +286,15 @@
         if (pop && !isSilentAuto) pop.classList.remove('open');
 
         try {
-            setProgressUI(true, 15, isAr()
-                ? '1/4 جاري الاتصال بسحابة WahidProDG وجلب حزم السيارات والأكواد الحية...'
-                : '1/4 Connecting to WahidProDG Global Sync Server...');
-            await new Promise(r => setTimeout(r, 220));
+            const base = getApiBase();
+            setProgressUI(true, 15, pick(
+                '1/4 جاري الاتصال بسحابة WahidProDG وجلب حزم السيارات والأكواد والخرائط...',
+                '1/4 Connecting to WahidProDG Global Sync Server...',
+                '1/4 Connexion au serveur cloud WahidProDG (Voitures, Codes & Cartes)...'
+            ));
+            await new Promise(r => setTimeout(r, 200));
 
-            const resp = await fetch('/api/updates/download', {
+            const resp = await fetch(`${base}/api/updates/download`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ previousVersion: state.installedVersion })
@@ -274,68 +303,68 @@
             const data = await resp.json();
             if (!data.ok || !data.bundle) throw new Error('Invalid update bundle');
 
-            setProgressUI(true, 48, isAr()
-                ? `2/4 جاري دمج +${data.bundle.vehicles.length} سيارة حديثة (2025–2027) ووحدات DoIP/CAN-FD...`
-                : `2/4 Merging +${data.bundle.vehicles.length} modern 2025–2027 vehicles & ECUs...`);
-            await new Promise(r => setTimeout(r, 220));
+            setProgressUI(true, 48, pick(
+                `2/4 جاري دمج +${data.bundle.vehicles.length} سيارة حديثة (2025–2027) ووحدات DoIP/CAN-FD...`,
+                `2/4 Merging +${data.bundle.vehicles.length} modern 2025–2027 vehicles & ECUs...`,
+                `2/4 Fusion de +${data.bundle.vehicles.length} véhicules 2025–2027 et calculateurs ECU...`
+            ));
+            await new Promise(r => setTimeout(r, 200));
 
             if (window.GLOBAL_VEHICLES_DB?.mergeLiveVehicles) {
                 window.GLOBAL_VEHICLES_DB.mergeLiveVehicles(data.bundle.vehicles);
             }
 
-            setProgressUI(true, 78, isAr()
-                ? `3/4 جاري دمج +${data.bundle.dtcs.length} كود عطل جديد (EV / Hybrid / Euro-7) في الموسوعة والمساعد الذكي...`
-                : `3/4 Merging +${data.bundle.dtcs.length} EV/Hybrid/UDS DTCs into Encyclopedia & AI Advisor...`);
-            await new Promise(r => setTimeout(r, 220));
+            setProgressUI(true, 78, pick(
+                `3/4 جاري دمج +${data.bundle.dtcs.length} كود عطل جديد وخرائط العالم 2026/2027 Q2...`,
+                `3/4 Merging +${data.bundle.dtcs.length} EV/Hybrid/UDS DTCs & 2026/2027 World Maps...`,
+                `3/4 Fusion de +${data.bundle.dtcs.length} codes DTC (EV/Hybride/UDS) et Cartes GPS 2026/2027...`
+            ));
+            await new Promise(r => setTimeout(r, 200));
 
             if (window.CloudSync?.mergeLiveDtcs) {
                 window.CloudSync.mergeLiveDtcs(data.bundle.dtcs);
             }
 
-            // Persist bundle in localStorage & IndexedDB
             localStorage.setItem(STORAGE_KEYS.BUNDLE, JSON.stringify(data.bundle));
             localStorage.setItem(STORAGE_KEYS.INSTALLED_VER, data.installedVersion);
             saveBundleToIndexedDB(data.bundle);
 
             state.installedVersion = data.installedVersion;
             state.hasUpdate = false;
+            state.pushedAlerts = [];
             state.feed.vehicles = data.bundle.vehicles;
             state.feed.dtcs = data.bundle.dtcs;
             state.feed.codingPatches = data.bundle.codingPatches;
+            state.feed.mapUpdates = data.bundle.mapUpdates || state.feed.mapUpdates;
             state.feed.tsbRecalls = data.bundle.tsbRecalls;
             state.feed.changelog = data.bundle.changelog;
 
-            setProgressUI(true, 100, isAr()
-                ? `✅ اكتمل التحديث للإصدار ${data.installedVersion} بنجاح بدون إعادة تحميل!`
-                : `✅ Live Database Updated to v${data.installedVersion} with zero reload!`);
+            setProgressUI(true, 100, pick(
+                `✅ اكتمل التحديث والميزاجور للإصدار ${data.installedVersion} بنجاح!`,
+                `✅ Live Database Updated to v${data.installedVersion} with zero reload!`,
+                `✅ Base de données mise à jour vers v${data.installedVersion} sans redémarrage !`
+            ));
 
             updateBellUI();
             renderHubPage();
 
-            // Refresh DTC Encyclopedia & ECU topology immediately if loaded
             if (typeof window.searchDtcEncyclopedia === 'function') {
                 const inp = document.getElementById('dtcEncyclopediaInput');
                 window.searchDtcEncyclopedia(inp ? inp.value : '');
             }
-            if (typeof window.renderEcuModulesPage === 'function') {
-                window.renderEcuModulesPage();
-            }
+            if (typeof window.renderEcuModulesPage === 'function') window.renderEcuModulesPage();
 
             playSoftAlertChime();
             const doneMsg = t('upd_toast_installed')
                 .replace('{ver}', data.installedVersion)
                 .replace('{dtcs}', String(data.bundle.dtcs.length))
                 .replace('{cars}', String(data.bundle.vehicles.length));
-            if (typeof window.showToast === 'function') {
-                window.showToast(doneMsg, 'success');
-            }
+            if (typeof window.showToast === 'function') window.showToast(doneMsg, 'success');
 
-            setTimeout(() => setProgressUI(false, 100, ''), 2800);
+            setTimeout(() => setProgressUI(false, 100, ''), 2600);
         } catch (err) {
             setProgressUI(true, 100, `❌ ${err.message}`);
-            if (typeof window.showToast === 'function') {
-                window.showToast('❌ Update failed: ' + err.message, 'error');
-            }
+            if (typeof window.showToast === 'function') window.showToast('❌ Update failed: ' + err.message, 'error');
             setTimeout(() => setProgressUI(false, 0, ''), 3000);
         } finally {
             state.downloading = false;
@@ -343,7 +372,7 @@
     }
 
     // ============================================================
-    // Top Header Notification Bell & Dropdown Popover UI
+    // Top Header Notification Bell & Popover UI
     // ============================================================
     function toggleBellMenu(event) {
         if (event) event.stopPropagation();
@@ -369,7 +398,18 @@
         const bellBtn = document.getElementById('topUpdatesBellBtn');
         const listEl = document.getElementById('updatesBellList');
 
-        const unreadCount = state.hasUpdate ? (state.notifications.length || 4) : 0;
+        const allNotifs = [
+            ...state.pushedAlerts,
+            ...(state.notifications.length > 0 ? state.notifications : [
+                { icon: '⚡', badge: 'new', section: 'dtcs', titleAr: `+${state.counts.newDtcs} كود عطل جديد (EV / Hybrid / UDS)`, titleEn: `+${state.counts.newDtcs} New EV/Hybrid & UDS Fault Codes`, titleFr: `+${state.counts.newDtcs} nouveaux codes défauts EV/Hybride & UDS` },
+                { icon: '🚗', badge: 'new', section: 'vehicles', titleAr: `+${state.counts.newVehicles} سيارة حديثة 2025–2027 ووحدات ECU`, titleEn: `+${state.counts.newVehicles} New 2025–2027 Vehicles & ECUs`, titleFr: `+${state.counts.newVehicles} nouveaux véhicules 2025–2027 & ECU` },
+                { icon: '🗺️', badge: 'new', section: 'maps', titleAr: `تحديث خرائط السيارات العالمية 2026/2027 Q2 (9 شاشات)`, titleEn: `2026/2027 Q2 World Car Maps (9 OEM Head-Units)`, titleFr: `Cartes GPS Mondiales 2026/2027 Q2 (9 Autoradios)` },
+                { icon: '⚙️', badge: 'critical', section: 'coding', titleAr: `${state.counts.codingPatches} تحديثات برمجة وتكويد (DPF / AdBlue / DSG)`, titleEn: `${state.counts.codingPatches} ECU & Gearbox Calibration Patches`, titleFr: `${state.counts.codingPatches} correctifs Codage & Boîte de Vitesses` },
+                { icon: '🌍', badge: 'critical', section: 'recalls', titleAr: `${state.counts.tsbRecalls} نشرات استدعاء مصنعية حية (NHTSA)`, titleEn: `${state.counts.tsbRecalls} Live Global Factory Recalls (NHTSA)`, titleFr: `${state.counts.tsbRecalls} rappels constructeurs mondiaux (NHTSA)` }
+            ])
+        ];
+
+        const unreadCount = state.hasUpdate ? allNotifs.length : state.pushedAlerts.length;
 
         if (badge) {
             if (unreadCount > 0) {
@@ -384,32 +424,23 @@
             sideBadge.className = `nav-live-pill ${unreadCount > 0 ? 'has-new' : 'synced'}`;
         }
         const dockDot = document.getElementById('dockUpdatesDot');
-        if (dockDot) {
-            dockDot.classList.toggle('synced', unreadCount === 0);
-        }
-        if (bellBtn) {
-            bellBtn.classList.toggle('has-unread', unreadCount > 0);
-        }
+        if (dockDot) dockDot.classList.toggle('synced', unreadCount === 0);
+        if (bellBtn) bellBtn.classList.toggle('has-unread', unreadCount > 0);
 
         if (listEl) {
-            const ar = isAr();
-            const items = state.notifications.length > 0 ? state.notifications : [
-                { icon: '⚡', badge: 'new', titleAr: `+${state.counts.newDtcs} كود عطل EV/Hybrid & UDS`, titleEn: `+${state.counts.newDtcs} EV/Hybrid & UDS Fault Codes` },
-                { icon: '🚗', badge: 'new', titleAr: `+${state.counts.newVehicles} سيارة حديثة 2025–2027`, titleEn: `+${state.counts.newVehicles} New 2025–2027 Vehicles` },
-                { icon: '⚙️', badge: 'critical', titleAr: `${state.counts.codingPatches} تحديثات برمجة وتكويد`, titleEn: `${state.counts.codingPatches} ECU Coding & Reset Patches` },
-                { icon: '🌍', badge: 'critical', titleAr: `${state.counts.tsbRecalls} نشرات استدعاء مصنعية حية`, titleEn: `${state.counts.tsbRecalls} Live Factory Recalls (NHTSA)` }
-            ];
-
-            listEl.innerHTML = items.map(item => {
-                const statusCls = !state.hasUpdate ? 'installed' : (item.badge === 'critical' ? 'critical' : 'new');
-                const statusLbl = !state.hasUpdate
+            listEl.innerHTML = allNotifs.map(item => {
+                const isPush = String(item.id || '').startsWith('push-');
+                const statusCls = (!state.hasUpdate && !isPush) ? 'installed' : (item.badge === 'critical' ? 'critical' : 'new');
+                const statusLbl = (!state.hasUpdate && !isPush)
                     ? t('badge_installed')
                     : (item.badge === 'critical' ? t('badge_critical') : t('badge_new'));
+                const titleTxt = pick(item.titleAr, item.titleEn, item.titleFr || item.titleEn);
+                const targetSec = item.section || (String(item.id || '').includes('maps') ? 'maps' : 'all');
                 return `
-                    <div class="bell-notif-item" onclick="LiveUpdatesHub.openHubSection('all')">
+                    <div class="bell-notif-item" onclick="LiveUpdatesHub.openHubSection('${esc(targetSec)}')">
                         <span class="bell-notif-icon">${item.icon || '🔔'}</span>
                         <div class="bell-notif-body">
-                            <strong>${esc(ar ? item.titleAr : item.titleEn)}</strong>
+                            <strong>${esc(titleTxt)}</strong>
                             <span class="upd-badge ${statusCls}">${esc(statusLbl)}</span>
                         </div>
                     </div>
@@ -422,10 +453,15 @@
         const pop = document.getElementById('updatesBellPopover');
         if (pop) pop.classList.remove('open');
         state.activeFilter = filter;
-        if (typeof window.switchPage === 'function') {
-            window.switchPage('updates');
-        }
+        if (typeof window.switchPage === 'function') window.switchPage('updates');
         renderHubPage();
+    }
+
+    function openMapRegionFromUpdate(regionId) {
+        if (window.WorldMapsCenter && typeof WorldMapsCenter.selectRegion === 'function') {
+            WorldMapsCenter.selectRegion(regionId);
+        }
+        if (typeof window.switchPage === 'function') window.switchPage('maps');
     }
 
     // ============================================================
@@ -434,31 +470,18 @@
     function selectSyncedVehicle(vehicleId) {
         const v = state.feed.vehicles.find(x => x.id === vehicleId);
         if (!v) return;
-
-        // Ensure it is merged into GLOBAL_VEHICLES_DB even before full bundle install
-        if (window.GLOBAL_VEHICLES_DB?.mergeLiveVehicles) {
-            window.GLOBAL_VEHICLES_DB.mergeLiveVehicles([v]);
-        }
+        if (window.GLOBAL_VEHICLES_DB?.mergeLiveVehicles) window.GLOBAL_VEHICLES_DB.mergeLiveVehicles([v]);
 
         const vin = window.GLOBAL_VEHICLES_DB
             ? window.GLOBAL_VEHICLES_DB.generateVinForVehicle({ wmi: v.wmi }, v.model, parseInt(v.year, 10) || 2026)
             : 'W1K2026MMA800V001';
 
         window.lastVehicleInfo = {
-            brandId: v.brandId,
-            brandKey: v.groupKey,
-            flag: v.flag,
-            brand: v.brandName,
-            model: v.model,
-            engine: v.engine,
-            year: v.year,
-            vin,
-            userSelected: true
+            brandId: v.brandId, brandKey: v.groupKey, flag: v.flag,
+            brand: v.brandName, model: v.model, engine: v.engine, year: v.year, vin, userSelected: true
         };
         localStorage.setItem('wahid_manual_vehicle', JSON.stringify(window.lastVehicleInfo));
-        if (window.VirtualCarSimulator) {
-            window.VirtualCarSimulator.setCustomVehicle(window.lastVehicleInfo);
-        }
+        if (window.VirtualCarSimulator) window.VirtualCarSimulator.setCustomVehicle(window.lastVehicleInfo);
         if (typeof window.renderEcuModulesPage === 'function') window.renderEcuModulesPage();
         if (typeof window.renderPrintableReportSheet === 'function') window.renderPrintableReportSheet();
 
@@ -471,30 +494,20 @@
         if (document.getElementById('dashVin')) document.getElementById('dashVin').textContent = vin;
 
         if (typeof window.switchPage === 'function') window.switchPage('dashboard');
-        if (typeof window.showToast === 'function') {
-            window.showToast(`${v.flag} ${v.brandName} ${v.model} (${v.year}) Ready!`, 'success');
-        }
+        if (typeof window.showToast === 'function') window.showToast(`${v.flag} ${v.brandName} ${v.model} (${v.year}) Ready!`, 'success');
     }
 
     function inspectSyncedDtc(code) {
         const dtcObj = state.feed.dtcs.find(d => d.code === code);
-        if (dtcObj && window.CloudSync?.mergeLiveDtcs) {
-            window.CloudSync.mergeLiveDtcs([dtcObj]);
-        }
-        if (window.AIMechanicAdvisor) {
-            window.AIMechanicAdvisor.inspectCode(code, true);
-        }
+        if (dtcObj && window.CloudSync?.mergeLiveDtcs) window.CloudSync.mergeLiveDtcs([dtcObj]);
+        if (window.AIMechanicAdvisor) window.AIMechanicAdvisor.inspectCode(code, true);
     }
 
     async function runSyncedCodingPatch(patchId) {
         const patch = state.feed.codingPatches.find(p => p.id === patchId);
         if (!patch) return;
-        if (typeof window.ensureInteractiveConnection === 'function') {
-            await window.ensureInteractiveConnection(true);
-        }
-        if (typeof window.switchPage === 'function') {
-            window.switchPage('coding');
-        }
+        if (typeof window.ensureInteractiveConnection === 'function') await window.ensureInteractiveConnection(true);
+        if (typeof window.switchPage === 'function') window.switchPage('coding');
         const box = document.getElementById('serviceResetOutput');
         const cmd = String(patch.code || '31 01 FF 00').replace(/^UDS\s+/i, '');
         const rx = window.OBDBridge ? await window.OBDBridge.sendCommand(cmd, 4000) : '71 01 OK';
@@ -505,19 +518,15 @@
                     <strong style="color:#6ee7b7;">✅ ${esc(isAr() ? patch.titleAr : patch.titleEn)} — APPLIED (${esc(patch.version)})</strong>
                     <code class="mono-text" dir="ltr" style="color:#38bdf8;">TX: ${esc(cmd)} | RX: ${esc(rx || '71 01 OK')}</code>
                 </div>
-                <p style="margin-top:8px; font-size:0.86rem; color:#e2e8f0;">
-                    ${esc(isAr() ? patch.descAr : patch.descEn)}
-                </p>
+                <p style="margin-top:8px; font-size:0.86rem; color:#e2e8f0;">${esc(isAr() ? patch.descAr : patch.descEn)}</p>
             `;
             box.scrollIntoView({ behavior: 'smooth', block: 'center' });
         }
-        if (typeof window.showToast === 'function') {
-            window.showToast(`✅ ${isAr() ? patch.titleAr : patch.titleEn}`, 'success');
-        }
+        if (typeof window.showToast === 'function') window.showToast(`✅ ${isAr() ? patch.titleAr : patch.titleEn}`, 'success');
     }
 
     // ============================================================
-    // Render Full 4-Section Live Updates Hub Workspace
+    // Render Full 5-Section Live Updates Hub Workspace
     // ============================================================
     function setFilter(filterKey) {
         state.activeFilter = filterKey;
@@ -536,8 +545,7 @@
         const isInstalled = !state.hasUpdate && !!state.installedVersion;
         const q = state.dtcSearchQuery.trim().toLowerCase();
         const filtered = state.feed.dtcs.filter(d =>
-            !q ||
-            d.code.toLowerCase().includes(q) ||
+            !q || d.code.toLowerCase().includes(q) ||
             (d.ar && d.ar.toLowerCase().includes(q)) ||
             (d.en && d.en.toLowerCase().includes(q)) ||
             (d.category && d.category.toLowerCase().includes(q))
@@ -571,13 +579,45 @@
 
         const ar = isAr();
         const isInstalled = !state.hasUpdate && !!state.installedVersion;
-        const totalDtcDbCount = (window.CloudSync && window.CloudSync.getTotalLoadedCount()) || 2953;
+        const totalDtcDbCount = (window.CloudSync && window.CloudSync.getTotalLoadedCount()) || 3078;
         const totalBrandCount = (window.GLOBAL_VEHICLES_DB && window.GLOBAL_VEHICLES_DB.BRANDS.length) || 112;
 
         const showVeh = state.activeFilter === 'all' || state.activeFilter === 'vehicles';
         const showDtc = state.activeFilter === 'all' || state.activeFilter === 'dtcs';
         const showCod = state.activeFilter === 'all' || state.activeFilter === 'coding';
+        const showMap = state.activeFilter === 'all' || state.activeFilter === 'maps';
         const showRec = state.activeFilter === 'all' || state.activeFilter === 'recalls';
+
+        const mapPacks = state.feed.mapUpdates.length ? state.feed.mapUpdates : [
+            { id: 'map-africa-2026q2', regionId: 'africa', version: '2026/2027 Q2', sizeGb: 4.8, badge: 'new', titleAr: 'خرائط أفريقيا والمغرب العربي (المغرب، الجزائر، تونس، مصر)', titleEn: 'Africa & Maghreb Maps (Morocco, Algeria, Tunisia, Egypt)', titleFr: 'Cartes Afrique & Maghreb (Maroc, Algérie, Tunisie, Égypte)', units: 'PSA NAC/RT6, Renault MediaNav/R-Link2, VW MIB, Mercedes, BMW, Android iGO' },
+            { id: 'map-europe-2026q2', regionId: 'europe', version: '2026/2027 Q2', sizeGb: 16.4, badge: 'new', titleAr: 'خرائط أوروبا الكاملة + كاميرات الرادار', titleEn: 'Full Europe West + East + Speedcams', titleFr: 'Europe Complète Ouest + Est + Radars', units: 'VW/Audi MIB1–3, BMW NBT EVO/MGU, Mercedes MBUX, PSA NAC, Ford SYNC' },
+            { id: 'map-gcc-2026q2', regionId: 'middle_east', version: '2026/2027 Q2', sizeGb: 5.2, badge: 'new', titleAr: 'خرائط الشرق الأوسط والخليج (السعودية، الإمارات، قطر)', titleEn: 'Middle East & GCC Navigation Pack', titleFr: 'Cartes Moyen-Orient & Golfe (Arabie Saoudite, EAU, Qatar)', units: 'Toyota Touch2, Hyundai/Kia Gen5W, Mercedes MBUX, BMW iDrive' },
+            { id: 'map-americas-asia-2026q2', regionId: 'americas', version: '2026/2027 Q2', sizeGb: 14.9, badge: 'new', titleAr: 'خرائط الأمريكتين وآسيا وشاشات Android الأوفلاين', titleEn: 'Americas, Asia-Pacific & Android iGO/Navitel Offline', titleFr: 'Amériques, Asie-Pacifique & Écrans Android iGO/Navitel', units: 'Ford SYNC 3/4, GM/Toyota, Universal Android Car Screens' }
+        ];
+
+        const mapsHtml = showMap ? `
+            <div class="upd-section-block">
+                <div class="upd-section-header flex-between">
+                    <h3>${esc(t('upd_sec5_maps'))}</h3>
+                    <span class="preset-chip" dir="ltr">2026/2027 Q2 • 9 OEM Families</span>
+                </div>
+                <div class="live-upd-grid">
+                    ${mapPacks.map(m => `
+                        <div class="live-upd-card glass-card">
+                            <div class="flex-between">
+                                <span class="preset-chip" dir="ltr">🗺️ ${esc(m.version)} • ${esc(m.sizeGb)} GB</span>
+                                <span class="upd-badge ${isInstalled ? 'installed' : 'new'}">${esc(isInstalled ? t('badge_installed') : t('badge_new'))}</span>
+                            </div>
+                            <h4 style="font-size:0.94rem; margin-top:8px;">${esc(pick(m.titleAr, m.titleEn, m.titleFr))}</h4>
+                            <small dir="ltr" style="color:#38bdf8; display:block; margin-top:5px;">🖥️ ${esc(m.units)}</small>
+                            <button type="button" class="btn btn-success btn-xs" style="margin-top:10px; width:100%;" onclick="LiveUpdatesHub.openMapRegionFromUpdate('${esc(m.regionId)}')">
+                                ${esc(t('upd_open_maps_btn'))}
+                            </button>
+                        </div>
+                    `).join('')}
+                </div>
+            </div>
+        ` : '';
 
         const vehiclesHtml = showVeh ? `
             <div class="upd-section-block">
@@ -592,12 +632,8 @@
                                 <strong>${v.flag} ${esc(v.brandName)} — <span style="color:#38bdf8;">${esc(v.model)}</span></strong>
                                 <span class="upd-badge ${isInstalled ? 'installed' : 'new'}">${esc(isInstalled ? t('badge_installed') : t('badge_new'))}</span>
                             </div>
-                            <div style="font-size:0.78rem; color:#cbd5e1; margin-top:6px;" dir="ltr">
-                                ⚡ ${esc(v.engine)} • 📅 ${esc(v.year)}
-                            </div>
-                            <div style="font-size:0.74rem; color:#6ee7b7; margin-top:3px;" dir="ltr">
-                                🔌 ${esc(v.protocol)} (${v.ecuCount} ECUs)
-                            </div>
+                            <div style="font-size:0.78rem; color:#cbd5e1; margin-top:6px;" dir="ltr">⚡ ${esc(v.engine)} • 📅 ${esc(v.year)}</div>
+                            <div style="font-size:0.74rem; color:#6ee7b7; margin-top:3px;" dir="ltr">🔌 ${esc(v.protocol)} (${v.ecuCount} ECUs)</div>
                             <p style="font-size:0.8rem; color:var(--text-gray); margin-top:6px;">${esc(ar ? v.highlightsAr : v.highlightsEn)}</p>
                             <button type="button" class="btn btn-primary btn-xs" style="margin-top:10px; width:100%;" onclick="LiveUpdatesHub.selectSyncedVehicle('${esc(v.id)}')">
                                 ${esc(t('upd_select_car_btn'))}
@@ -707,39 +743,39 @@
         `;
 
         root.innerHTML = `
-            <!-- Live Status KPI Strip -->
             <div class="upd-kpi-strip">
                 <div class="pro-stat-box">
-                    <span>Release Version</span>
+                    <span>${pick('إصدار قاعدة البيانات', 'Release Version', 'Version Base')}</span>
                     <strong class="mono-text" dir="ltr" style="color:#38bdf8;">v${esc(state.latestVersion)}</strong>
                     <small>${isInstalled ? esc(t('badge_installed')) : esc(t('badge_new'))}</small>
                 </div>
                 <div class="pro-stat-box">
-                    <span>2025–2027 Vehicles</span>
+                    <span>${pick('سيارات 2025–2027', '2025–2027 Vehicles', 'Véhicules 2025–2027')}</span>
                     <strong dir="ltr" style="color:#10b981;">+${state.counts.newVehicles} (${totalBrandCount} Makes)</strong>
-                    <small>DoIP / CAN-FD / UDS</small>
+                    <small dir="ltr">DoIP / CAN-FD / UDS</small>
                 </div>
                 <div class="pro-stat-box">
-                    <span>Active DTC Database</span>
+                    <span>${pick('أكواد الأعطال DTC', 'Active DTC Database', 'Base Codes DTC')}</span>
                     <strong dir="ltr" style="color:#a78bfa;">${totalDtcDbCount.toLocaleString()} Codes</strong>
                     <small dir="ltr">+${state.counts.newDtcs} EV &amp; Hybrid</small>
                 </div>
                 <div class="pro-stat-box">
-                    <span>Global Recalls Feed</span>
-                    <strong dir="ltr" style="color:#fbbf24;">${state.counts.tsbRecalls} Bulletins</strong>
-                    <small dir="ltr">${state.liveInternetConnected ? '🌐 Online NHTSA Sync' : '⚡ Cached Sync'}</small>
+                    <span>${pick('خرائط العالم والاستدعاءات', 'Maps & NHTSA Recalls', 'Cartes & Rappels')}</span>
+                    <strong dir="ltr" style="color:#fbbf24;">${mapPacks.length} Maps • ${state.counts.tsbRecalls} TSBs</strong>
+                    <small dir="ltr">${state.liveInternetConnected ? '🌐 Live Auto-Sync' : '⚡ Smart Cache'}</small>
                 </div>
             </div>
 
-            <!-- Filter Pills -->
             <div class="upd-filter-tabs">
                 <button type="button" class="region-tab-btn ${state.activeFilter === 'all' ? 'active' : ''}" onclick="LiveUpdatesHub.setFilter('all')">${esc(t('upd_tab_all'))}</button>
+                <button type="button" class="region-tab-btn ${state.activeFilter === 'maps' ? 'active' : ''}" onclick="LiveUpdatesHub.setFilter('maps')">${esc(t('upd_sec5_maps'))}</button>
                 <button type="button" class="region-tab-btn ${state.activeFilter === 'vehicles' ? 'active' : ''}" onclick="LiveUpdatesHub.setFilter('vehicles')">${esc(t('upd_sec1_vehicles'))}</button>
                 <button type="button" class="region-tab-btn ${state.activeFilter === 'dtcs' ? 'active' : ''}" onclick="LiveUpdatesHub.setFilter('dtcs')">${esc(t('upd_sec2_dtcs'))}</button>
                 <button type="button" class="region-tab-btn ${state.activeFilter === 'coding' ? 'active' : ''}" onclick="LiveUpdatesHub.setFilter('coding')">${esc(t('upd_sec3_coding'))}</button>
                 <button type="button" class="region-tab-btn ${state.activeFilter === 'recalls' ? 'active' : ''}" onclick="LiveUpdatesHub.setFilter('recalls')">${esc(t('upd_sec4_recalls'))}</button>
             </div>
 
+            ${mapsHtml}
             ${vehiclesHtml}
             ${dtcsHtml}
             ${codingHtml}
@@ -759,7 +795,6 @@
         const chimeEl = document.getElementById('updateChimeSwitch');
         if (chimeEl) chimeEl.checked = isChimeEnabled();
 
-        // Close bell popover on outside click
         document.addEventListener('click', (e) => {
             const wrap = document.getElementById('updatesBellWrap');
             const pop = document.getElementById('updatesBellPopover');
@@ -770,11 +805,9 @@
             }
         });
 
-        // Initial background check 1.4s after app launch, plus periodic 5-min sync
-        if (window.location.protocol.startsWith('http')) {
-            setTimeout(() => checkAndSyncFeed(false), 1400);
-            state.autoCheckTimer = setInterval(() => checkAndSyncFeed(false), 5 * 60 * 1000);
-        }
+        // Always sync live updates (Web, Railway HTTPS, Android APK & iOS IPA!)
+        setTimeout(() => checkAndSyncFeed(false), 1100);
+        state.autoCheckTimer = setInterval(() => checkAndSyncFeed(false), 5 * 60 * 1000);
     }
 
     document.addEventListener('DOMContentLoaded', init);
@@ -782,8 +815,10 @@
     window.LiveUpdatesHub = {
         checkNow: function () { return checkAndSyncFeed(true); },
         downloadAll: function () { return downloadAndApplyAllUpdates(false); },
+        onPushUpdateAlert,
         toggleBellMenu,
         openHubSection,
+        openMapRegionFromUpdate,
         setFilter,
         filterDtcCards,
         setAutoUpdateEnabled,
