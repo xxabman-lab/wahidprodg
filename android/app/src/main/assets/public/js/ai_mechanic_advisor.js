@@ -319,7 +319,12 @@ const AIMechanicAdvisor = (function () {
                 </div>
 
                 <div class="pro-panel">
-                    <h4 class="panel-section-title">📍 ${escapeHtml(tr('adv_sec2'))}</h4>
+                    <div class="flex-between" style="flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+                        <h4 class="panel-section-title" style="margin:0;">📍 ${escapeHtml(tr('adv_sec2'))}</h4>
+                        <button type="button" class="btn btn-info btn-xs" onclick="if(window.AIInnovationsV6) AIInnovationsV6.startArScanner('arScannerContainer')">
+                            📷 ${isAr ? 'كاميرا الواقع المعزز AR' : 'AR Camera Scanner'}
+                        </button>
+                    </div>
                     <div class="locator-address-bar">
                         <span>🧭 ${escapeHtml(tr('adv_exact_loc'))}</span>
                         <strong>${escapeHtml(locDesc)}</strong>
@@ -327,6 +332,7 @@ const AIMechanicAdvisor = (function () {
                     <div class="locator-svg-wrap" id="advisorSvgWrap">
                         ${renderVehicleLocatorSVG(dtcInfo.zone, dtcInfo, lang)}
                     </div>
+                    <div id="arScannerContainer" style="margin-top:10px;"></div>
                 </div>
             </div>
 

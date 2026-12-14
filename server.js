@@ -16,6 +16,7 @@ const net = require('net');
 const crypto = require('crypto');
 const { exec } = require('child_process');
 const { registerLiveUpdatesRoutes } = require('./live_updates_engine');
+const { registerV6CloudServices } = require('./v6_cloud_services');
 
 const PORT = parseInt(process.env.PORT || '8080', 10);
 const IS_CLOUD = !!(
@@ -334,8 +335,8 @@ app.use(express.json({ limit: '2mb' }));
 app.get('/api/health', (req, res) => {
     res.json({
         ok: true,
-        service: 'WahidProDG Global Cloud & VCI Platform',
-        version: '2026.5.0',
+        service: 'WahidProDG v6.0 Pro Workshop Cloud & VCI Platform',
+        version: '2026.6.0',
         cloudHosted: IS_CLOUD,
         environment: process.env.RAILWAY_ENVIRONMENT || process.env.NODE_ENV || 'local',
         dtcCount: Object.keys(dtcDatabase.codes || {}).length,
@@ -453,6 +454,14 @@ app.post('/api/obd/auto-connect', async (req, res) => {
 // 6b. Live Global Updates & Auto-Sync Hub Endpoints (/api/updates/check, /feed, /download)
 registerLiveUpdatesRoutes(app, dtcDatabase);
 
+// 6c. WahidProDG v6.0 Pro Workshop Cloud Services (Security OTP, Owner Kill-Switch, World Maps, Passport QR, Remote Mechanic)
+let v6WsHandlers = null;
+const v6LazyWsHelpers = {
+    encodeWsFrame: (obj) => encodeWsFrame(obj),
+    decodeWsFrames: (buf) => decodeWsFrames(buf)
+};
+v6WsHandlers = registerV6CloudServices(app, v6LazyWsHelpers);
+
 // 7. Static Web / PWA Frontend (`www/`)
 app.use(express.static(WWW_DIR, {
     etag: true,
@@ -546,7 +555,7 @@ async function dispatchBridgeAction(session, msg) {
 
 server.on('upgrade', (req, socket) => {
     const cleanUrl = (req.url || '').split('?')[0];
-    if (cleanUrl !== '/ws/obd') {
+    if (cleanUrl !== '/ws/obd' && cleanUrl !== '/ws/control' && cleanUrl !== '/ws/remote') {
         socket.destroy();
         return;
     }
@@ -563,6 +572,15 @@ server.on('upgrade', (req, socket) => {
         `Sec-WebSocket-Accept: ${accept}\r\n\r\n`
     );
     socket.setNoDelay(true);
+
+    if (cleanUrl === '/ws/control' && v6WsHandlers) {
+        v6WsHandlers.handleControlWebSocket(req, socket);
+        return;
+    }
+    if (cleanUrl === '/ws/remote' && v6WsHandlers) {
+        v6WsHandlers.handleRemoteMechanicWebSocket(req, socket);
+        return;
+    }
 
     const wsSession = new ElmTcpSession();
     wsSession.onDisconnect = (reason) => {

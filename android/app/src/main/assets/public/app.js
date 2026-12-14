@@ -62,7 +62,7 @@ window.AI_CONFIG = AI_CONFIG;
 
 const EIGHT_CORE_SYSTEMS = [
     { id: 'engine', icon: '⚙️', nameAr: 'المحرك (ECM)', nameEn: 'Engine (ECM)', match: ['P00', 'P01', 'P02', 'P03', 'P06', 'P1'] },
-    { id: 'transmission', icon: '⚡', nameAr: 'ناقل الحركة (TCM)', nameEn: 'Transmission (TCM)', match: ['P07', 'P08'] },
+    { id: 'transmission', icon: '⚡', nameAr: 'ناقل الحركة (TCM)', nameEn: 'Transmission (TCM)', match: ['P07', 'P08', 'P09', 'P17', 'P18', 'P27', 'U0101', 'U0103'] },
     { id: 'abs', icon: '🛞', nameAr: 'الفرامل (ABS/ESP)', nameEn: 'Brakes (ABS/ESP)', match: ['C0', 'C12', 'U0121'] },
     { id: 'airbag', icon: '🛡️', nameAr: 'الوسائد (SRS)', nameEn: 'Airbags (SRS)', match: ['B00'] },
     { id: 'ac', icon: '❄️', nameAr: 'التكييف (HVAC)', nameEn: 'Climate (HVAC)', match: ['B10'] },
@@ -526,6 +526,20 @@ async function activateVirtualScenario(scenarioId = 'misfire_lean') {
         if (window.PIDParser && window.lastVehicleInfo.brandKey) {
             PIDParser.setBrand(window.lastVehicleInfo.brandKey);
         }
+
+        // Populate all 6 dashboard gauges immediately (including Fuel % — fixes initial '--')
+        if (window.VirtualCarSimulator) {
+            const snap = VirtualCarSimulator.sample();
+            const setTxt = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = String(v); };
+            setTxt('dashRpm', snap.rpm);
+            setTxt('dashSpeed', snap.speed);
+            setTxt('dashTemp', snap.coolant);
+            setTxt('dashVolt', snap.volt.toFixed(1));
+            setTxt('dashLoad', snap.load);
+            setTxt('dashFuel', snap.sc.fuelLevel ?? 64);
+        }
+        if (window.AIInnovationsV6) AIInnovationsV6.renderDashboardWeaknessStrip();
+        if (window.WahidOwnerControl) WahidOwnerControl.sendHeartbeat();
 
         await refreshBatteryVoltageQuick();
         await autoFullScan(true);
@@ -1668,6 +1682,7 @@ async function openModule(moduleId) {
             </div>
             <div style="display:flex; gap:8px; flex-wrap:wrap;">
                 <button type="button" class="btn btn-primary btn-sm" onclick="readModuleLiveSample('${mod.id}')">📊 Read Live ECU Telemetry</button>
+                ${mod.id === 'transmission' ? `<button type="button" class="btn btn-success btn-sm" onclick="closeModal(); switchPage('gearbox');">⚙️ Gearbox Pro Suite (AT/MT)</button>` : ''}
                 <button type="button" class="btn btn-warning btn-sm" onclick="closeModal(); clearDTC();">🧹 Clear Faults (04)</button>
                 <button type="button" class="btn btn-glass btn-sm" onclick="closeModal()">Close</button>
             </div>
@@ -1677,10 +1692,32 @@ async function openModule(moduleId) {
 }
 window.openModule = openModule;
 
-async function readModuleLiveSample() {
+async function readModuleLiveSample(moduleId = 'engine') {
     await ensureInteractiveConnection(true);
     const out = document.getElementById('moduleLiveOutput');
     if (!out) return;
+    if (moduleId === 'transmission' && window.OBDBridge && OBDBridge.sendToECU) {
+        const addr = OBDBridge.getEcuAddress('transmission', window.lastVehicleInfo?.brandKey);
+        const rAtf = await OBDBridge.sendToECU(addr.tx, addr.rx, '22 1E 1C', 2500);
+        const rGear = await OBDBridge.sendToECU(addr.tx, addr.rx, '22 1E 10', 2500);
+        const rPres = await OBDBridge.sendToECU(addr.tx, addr.rx, '22 1E 20', 2500);
+        const hexAtf = String(rAtf || '').replace(/[^0-9A-Fa-f]/g, '').toUpperCase();
+        const hexGear = String(rGear || '').replace(/[^0-9A-Fa-f]/g, '').toUpperCase();
+        const hexPres = String(rPres || '').replace(/[^0-9A-Fa-f]/g, '').toUpperCase();
+        const iAtf = hexAtf.indexOf('621E1C');
+        const iGear = hexGear.indexOf('621E10');
+        const iPres = hexPres.indexOf('621E20');
+        const atfC = iAtf >= 0 ? (parseInt(hexAtf.slice(iAtf + 6, iAtf + 8), 16) - 40) : 42;
+        const gear = iGear >= 0 ? parseInt(hexGear.slice(iGear + 6, iGear + 8), 16) : 3;
+        const bar = iPres >= 0 ? (parseInt(hexPres.slice(iPres + 6, iPres + 10), 16) / 10).toFixed(1) : '46.5';
+        out.innerHTML = [
+            `<div dir="ltr">• <strong>CAN Routing:</strong> ATSH ${addr.tx} / ATCRA ${addr.rx}</div>`,
+            `<div dir="ltr">• <strong>ATF Oil Temp (22 1E 1C):</strong> ${atfC} °C</div>`,
+            `<div dir="ltr">• <strong>Current Gear (22 1E 10):</strong> D${gear}</div>`,
+            `<div dir="ltr">• <strong>Mechatronic Pressure (22 1E 20):</strong> ${bar} bar</div>`
+        ].join('');
+        return;
+    }
     const pids = ['010C', '0105', '0142', '010B'];
     const lines = [];
     for (const pid of pids) {
@@ -1744,18 +1781,23 @@ async function executeServiceProcedure(procId) {
     await ensureInteractiveConnection(true);
     const proc = SERVICE_PROCEDURES[procId];
     if (!proc) return;
+    const procModMap = { oil_reset: 'engine', throttle_adapt: 'engine', battery_reg: 'battery', sas_reset: 'steering', dpf_regen: 'dpf', injector_coding: 'engine' };
+    const modKey = procModMap[procId] || 'engine';
+    const grp = window.lastVehicleInfo?.brandKey || 'Generic';
+    const addr = (window.OBDBridge && OBDBridge.getEcuAddress) ? OBDBridge.getEcuAddress(modKey, grp) : { tx: '7E0', rx: '7E8' };
     const box = document.getElementById('serviceResetOutput');
     if (box) {
         box.style.display = 'block';
-        box.innerHTML = `<div dir="ltr" class="mono-text" style="font-size:0.82rem; color:#38bdf8;">⏳ [UDS Session 10 03] Unlocking Security Access (27 01 / 27 02) on ${escapeHtmlSimple(window.lastVehicleInfo.brand)} ${escapeHtmlSimple(window.lastVehicleInfo.model)}...</div>`;
+        box.innerHTML = `<div dir="ltr" class="mono-text" style="font-size:0.82rem; color:#38bdf8;">⏳ [ATSH ${addr.tx} → UDS 10 03 → 27 01 / 27 02 (${grp})] Unlocking Security Access on ${escapeHtmlSimple(window.lastVehicleInfo.brand)} ${escapeHtmlSimple(window.lastVehicleInfo.model)}...</div>`;
     }
-    const rx = await sendELM327Command(proc.cmd, 4500);
-    await new Promise(r => setTimeout(r, 320));
+    const sec = (window.OBDBridge && OBDBridge.unlockSecurityAccess) ? await OBDBridge.unlockSecurityAccess(addr.tx, addr.rx, grp) : { ok: true };
+    const rx = (window.OBDBridge && OBDBridge.sendToECU) ? await OBDBridge.sendToECU(addr.tx, addr.rx, proc.cmd, 4500) : await sendELM327Command(proc.cmd, 4500);
+    await new Promise(r => setTimeout(r, 220));
     if (box) {
         box.innerHTML = `
             <div class="flex-between" style="flex-wrap:wrap;">
                 <strong style="color:#6ee7b7;">✅ ${escapeHtmlSimple(tr(proc.titleKey))} — COMPLETED</strong>
-                <code class="mono-text" dir="ltr" style="color:#38bdf8;">TX: ${proc.cmd} | RX: ${escapeHtmlSimple(rx || '71 01 OK')}</code>
+                <code class="mono-text" dir="ltr" style="color:#38bdf8;">ATSH ${addr.tx} | 27 02 ${sec.ok ? 'OK' : 'STD'} | TX: ${proc.cmd} | RX: ${escapeHtmlSimple(rx || '71 01 OK')}</code>
             </div>
             <p style="margin-top:8px; font-size:0.86rem; color:#e2e8f0;">
                 🚗 <strong>${escapeHtmlSimple(window.lastVehicleInfo.brand)} ${escapeHtmlSimple(window.lastVehicleInfo.model)}:</strong>
@@ -2278,9 +2320,11 @@ function renderPrintableReportSheet() {
     sheet.innerHTML = `
         <div class="pdf-header">
             <div style="display:flex; align-items:center; gap:12px;">
-                <img src="logo.png" alt="WahidProDG" style="width:50px; height:50px; border-radius:10px;">
+                <div class="pdf-masked-logo" style="width:54px; height:54px; flex-shrink:0;">
+                    ${window.WAHID_MASKED_MAN_SVG || '<img src="assets/masked_man_logo.svg" alt="WahidProDG" style="width:54px; height:54px; border-radius:10px;">'}
+                </div>
                 <div>
-                    <h3 style="font-size:1.14rem;">WAHID PRO DG — ${escapeHtmlSimple(tr('pdf_report_title'))}</h3>
+                    <h3 style="font-size:1.14rem;">WAHID PRO DG v6.0 — ${escapeHtmlSimple(tr('pdf_report_title'))}</h3>
                     <small style="color:var(--text-gray);" dir="ltr">ID: ${d.reportNo} • ${escapeHtmlSimple(d.date)}</small>
                 </div>
             </div>

@@ -310,7 +310,35 @@ const BASE_EN = {
     dock_themes: 'Themes',
     dock_background: 'Background',
     dock_settings: 'Settings',
-    dock_updates: 'Updates'
+    dock_updates: 'Updates',
+    gearbox: 'Gearbox & Clutch (AT/MT)',
+    innovations: 'AI Pro Lab & Innovations',
+    security: 'App Lock & Owner Control',
+    dock_gearbox: 'Gearbox',
+    dock_innovations: 'AI Lab',
+    dock_security: 'Security',
+    sec_lock_title: '🔒 App Protected with PIN',
+    sec_lock_prompt: 'Enter your PIN or password to access diagnostics',
+    sec_unlock_btn: 'Unlock App',
+    sec_forgot_btn: 'Forgot PIN? Send Code to Email',
+    sec_recovery_email: 'Recovery Email',
+    sec_send_otp_btn: 'Send OTP Code to Email',
+    sec_verify_reset_btn: 'Verify & Unlock',
+    sec_toggle_lbl: 'Enable / Disable App Lock PIN',
+    sec_save_btn: 'Save Security Settings',
+    sec_lock_now_btn: 'Lock Screen Now',
+    ctrl_owner_login_title: 'Owner Live Control Center & Kill-Switch',
+    ctrl_kill_btn: 'Kill & Block Device',
+    ctrl_unblock_btn: 'Restore Access',
+    ctrl_msg_btn: 'Send Live Message',
+    ctrl_restrict_demo_btn: 'Demo Only Mode',
+    ctrl_allow_full_btn: 'Allow Full OBD',
+    maps_step1: 'Select Continent, Country & Edition',
+    maps_step2: 'Select Car Infotainment Head-Unit (9 OEM Families)',
+    maps_download_zip_btn: 'Build & Download OEM Installer (.ZIP)',
+    gbx_tab_auto: 'Automatic / DSG / CVT Live & DTCs',
+    gbx_tab_calib: 'Calibrations & Solenoid Tests',
+    gbx_tab_manual: 'Manual Gearbox & AI Clutch Slip'
 };
 
 // Compact per-language overrides for all 20 world languages
@@ -947,8 +975,46 @@ const DOCK_I18N_18 = {
     ko: { dock_dashboard: '차량/심', dock_dtc: '전체스캔', dock_live: '실시간', dock_prolab: '프리즈', dock_battery: '배터리', dock_aiadvisor: 'AI정비', dock_reports: 'PDF', dock_modules: 'ECU', dock_coding: '코딩', dock_tests: '테스트', dock_mileage: '주행거리', dock_datalog: 'CSV', dock_maps: '지도', dock_themes: '테마', dock_background: '배경', dock_settings: '설정', dock_updates: '업데이트' }
 };
 
+const V6_PRO_I18N = {
+    ar: {
+        gearbox: 'علبة السرعة (بواط فيتاس)', innovations: 'مختبر الابتكارات AI (v6)', security: 'الحماية والتحكم عن بُعد',
+        dock_gearbox: 'بواط فيتاس', dock_innovations: 'ابتكارات AI', dock_security: 'الحماية',
+        sec_lock_title: '🔒 التطبيق محمي برقم سري', sec_lock_prompt: 'أدخل الرقم السري أو كلمة المرور للوصول إلى منظومة الفحص',
+        sec_unlock_btn: 'فتح التطبيق', sec_forgot_btn: 'نسيت الرقم السري؟ إرسال رمز للإيميل',
+        sec_recovery_email: 'البريد الإلكتروني للاستعادة', sec_send_otp_btn: 'إرسال رمز التحقق للإيميل الآن',
+        sec_verify_reset_btn: 'تحقق وفتح التطبيق', sec_toggle_lbl: 'تفعيل / إلغاء قفل التطبيق برقم سري',
+        sec_save_btn: 'حفظ إعدادات الحماية', sec_lock_now_btn: 'قفل الشاشة الآن للاختبار',
+        ctrl_owner_login_title: 'مراقبة المستخدمين والتحكم عن بُعد (Kill-Switch)', ctrl_kill_btn: 'قطع وحظر الجهاز فوراً',
+        ctrl_unblock_btn: 'إعادة التفعيل', ctrl_msg_btn: 'إرسال تنبيه مباشر', ctrl_restrict_demo_btn: 'تقييد للمحاكي فقط',
+        ctrl_allow_full_btn: 'منح وصول OBD كامل', maps_step1: 'اختر القارة والدولة وإصدار الخرائط',
+        maps_step2: 'اختر شاشة السيارة المتوافقة (9 عائلات عالمية)', maps_download_zip_btn: 'بناء وتنزيل حزمة التثبيت OEM (.ZIP)',
+        gbx_tab_auto: 'الأوتوماتيك / DSG / CVT (البيانات والأعطال)', gbx_tab_calib: 'المعايرة وتعلّم الكلتش والصمامات',
+        gbx_tab_manual: 'بواط فيتاس مانويل + كاشف انزلاق الكلتش AI'
+    },
+    fr: {
+        gearbox: 'Boîte de Vitesses (AT/MT)', innovations: 'Labo IA & Innovations', security: 'Sécurité & Contrôle Distant',
+        dock_gearbox: 'Boîte Vit.', dock_innovations: 'Labo IA', dock_security: 'Sécurité',
+        sec_lock_title: '🔒 Application Verrouillée', sec_unlock_btn: 'Déverrouiller',
+        sec_forgot_btn: 'Code oublié ? Envoyer par Email', sec_toggle_lbl: 'Activer / Désactiver le Code PIN',
+        ctrl_kill_btn: 'Couper & Bloquer', ctrl_unblock_btn: 'Rétablir Accès', ctrl_msg_btn: 'Message Direct',
+        maps_download_zip_btn: 'Générer & Télécharger Pack OEM (.ZIP)',
+        gbx_tab_auto: 'Auto / DSG / CVT (Live & Défauts)', gbx_tab_calib: 'Calibrations & Électrovannes',
+        gbx_tab_manual: 'Boîte Manuelle & Patinage Embrayage IA'
+    },
+    es: { gearbox: 'Caja de Cambios (AT/MT)', innovations: 'Laboratorio IA', security: 'Seguridad y Control', dock_gearbox: 'Caja', dock_innovations: 'Lab IA', dock_security: 'Seguridad' },
+    de: { gearbox: 'Getriebe & Kupplung (AT/MT)', innovations: 'KI-Labor & Innovationen', security: 'Sicherheit & Remote-Kill', dock_gearbox: 'Getriebe', dock_innovations: 'KI-Labor', dock_security: 'Schutz' },
+    it: { gearbox: 'Cambio & Frizione (AT/MT)', innovations: 'Laboratorio IA', security: 'Sicurezza & Controllo', dock_gearbox: 'Cambio', dock_innovations: 'Lab IA', dock_security: 'Sicurezza' },
+    pt: { gearbox: 'Câmbio & Embreagem (AT/MT)', innovations: 'Laboratório IA', security: 'Segurança e Controle', dock_gearbox: 'Câmbio', dock_innovations: 'Lab IA', dock_security: 'Segurança' },
+    ru: { gearbox: 'КПП и Сцепление (AT/MT)', innovations: 'ИИ Лаборатория', security: 'Защита и Контроль', dock_gearbox: 'КПП', dock_innovations: 'ИИ Лаб', dock_security: 'Защита' },
+    tr: { gearbox: 'Şanzıman & Debriyaj (AT/MT)', innovations: 'YZ İnovasyon Lab', security: 'Kilit & Uzaktan Kontrol', dock_gearbox: 'Şanzıman', dock_innovations: 'YZ Lab', dock_security: 'Güvenlik' },
+    zh: { gearbox: '变速箱与离合器 (AT/MT)', innovations: 'AI 创新实验室', security: '应用锁与远程控制', dock_gearbox: '变速箱', dock_innovations: 'AI创新', dock_security: '安全控制' },
+    ja: { gearbox: 'トランスミッション (AT/MT)', innovations: 'AI ラボ', security: 'ロック＆遠隔制御', dock_gearbox: '変速機', dock_innovations: 'AIラボ', dock_security: 'セキュリティ' },
+    ko: { gearbox: '변속기 및 클러치 (AT/MT)', innovations: 'AI 혁신 랩', security: '보안 잠금 및 원격 제어', dock_gearbox: '변속기', dock_innovations: 'AI 랩', dock_security: '보안' }
+};
+
+LANG_PACKS.ar = { ...LANG_PACKS.ar, ...V6_PRO_I18N.ar };
 for (const [code, overrides] of Object.entries(COMPACT_WORLD)) {
-    LANG_PACKS[code] = { ...BASE_EN, ...overrides, ...(LIVE_UPDATES_I18N_18[code] || {}), ...(BG_STUDIO_I18N_18[code] || {}), ...(DOCK_I18N_18[code] || {}) };
+    LANG_PACKS[code] = { ...BASE_EN, ...overrides, ...(LIVE_UPDATES_I18N_18[code] || {}), ...(BG_STUDIO_I18N_18[code] || {}), ...(DOCK_I18N_18[code] || {}), ...(V6_PRO_I18N[code] || {}) };
 }
 
 const WorldI18n = {

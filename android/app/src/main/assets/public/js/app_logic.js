@@ -120,6 +120,29 @@ function switchPage(pageName) {
         window.LiveUpdatesHub.renderHubPage();
     } else if ((navId === 'background' || navId === 'themes') && window.BgStudio) {
         window.BgStudio.renderAllMounts();
+    } else if (navId === 'gearbox' && window.GearboxProSuite) {
+        window.GearboxProSuite.render();
+    } else if (navId === 'maps' && window.WorldMapsCenter) {
+        window.WorldMapsCenter.render();
+    } else if (navId === 'innovations' && window.AIInnovationsV6) {
+        window.AIInnovationsV6.render();
+    } else if (navId === 'security') {
+        if (window.WahidSecurityLock) window.WahidSecurityLock.renderAllMounts();
+        if (window.WahidOwnerControl) window.WahidOwnerControl.renderOwnerPanel();
+    } else if (navId === 'settings') {
+        if (window.WahidSecurityLock) window.WahidSecurityLock.renderAllMounts();
+    } else if (navId === 'battery' && window.HybridPro) {
+        window.HybridPro.renderEvBmsPanel();
+    } else if (navId === 'coding' && window.WorkshopProV6) {
+        window.WorkshopProV6.renderCodingV6Extensions();
+    } else if (navId === 'live' && window.WorkshopProV6) {
+        window.WorkshopProV6.renderOscilloscopePanel();
+    } else if (navId === 'dashboard' && window.AIInnovationsV6) {
+        window.AIInnovationsV6.renderDashboardWeaknessStrip();
+    }
+
+    if (window.WahidOwnerControl && typeof window.WahidOwnerControl.sendHeartbeat === 'function') {
+        setTimeout(() => window.WahidOwnerControl.sendHeartbeat(), 120);
     }
 
     if (typeof window.refreshAllScrollEdgeFades === 'function') {

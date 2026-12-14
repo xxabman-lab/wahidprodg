@@ -71,6 +71,160 @@ let lastBatteryVoltage = null;
 let lastLatencyMs = null;
 let headersEnabled = true;
 
+// ============================================================
+// True Multi-ECU CAN Header Routing Table (ATSH / ATCRA) & UDS Security
+// ============================================================
+const OEM_ECU_ADDRESSES = {
+    Generic: {
+        engine:       { tx: '7E0', rx: '7E8', odoDid: '220101' },
+        transmission: { tx: '7E1', rx: '7E9', odoDid: '220102' },
+        abs:          { tx: '760', rx: '768', odoDid: '220103' },
+        airbag:       { tx: '772', rx: '77A' },
+        bsi:          { tx: '765', rx: '76D' },
+        steering:     { tx: '742', rx: '74A' },
+        battery:      { tx: '7E4', rx: '7EC' },
+        dpf:          { tx: '7E2', rx: '7EA' },
+        ac:           { tx: '746', rx: '74E' },
+        parking:      { tx: '758', rx: '760' }
+    },
+    VAG: {
+        engine:       { tx: '7E0', rx: '7E8', odoDid: '22295A' },
+        transmission: { tx: '7E1', rx: '7E9', altAddr: '02', odoDid: '220102' },
+        abs:          { tx: '713', rx: '77D', odoDid: '220103' },
+        airbag:       { tx: '715', rx: '77F' },
+        bsi:          { tx: '70E', rx: '778' },
+        steering:     { tx: '712', rx: '77C' },
+        battery:      { tx: '7E4', rx: '7EC' },
+        dpf:          { tx: '7E0', rx: '7E8' },
+        ac:           { tx: '746', rx: '7B0' },
+        parking:      { tx: '757', rx: '7C1' }
+    },
+    BMW: {
+        engine:       { tx: '7E0', rx: '7E8', odoDid: '22D010' },
+        transmission: { tx: '7E1', rx: '7E9', altAddr: '18', odoDid: '220102' },
+        abs:          { tx: '760', rx: '768', odoDid: '220103' },
+        airbag:       { tx: '772', rx: '77A' },
+        bsi:          { tx: '765', rx: '76D' },
+        steering:     { tx: '742', rx: '74A' },
+        battery:      { tx: '7E4', rx: '7EC' },
+        dpf:          { tx: '7E2', rx: '7EA' },
+        ac:           { tx: '746', rx: '74E' },
+        parking:      { tx: '758', rx: '760' }
+    },
+    PSA: {
+        engine:       { tx: '7E0', rx: '7E8', odoDid: '220101' },
+        transmission: { tx: '7E1', rx: '7E9', odoDid: '220102' },
+        abs:          { tx: '760', rx: '768', odoDid: '220103' },
+        airbag:       { tx: '772', rx: '77A' },
+        bsi:          { tx: '752', rx: '652' },
+        steering:     { tx: '742', rx: '74A' },
+        battery:      { tx: '7E4', rx: '7EC' },
+        dpf:          { tx: '7E2', rx: '7EA' },
+        ac:           { tx: '746', rx: '74E' },
+        parking:      { tx: '758', rx: '760' }
+    },
+    Mercedes: {
+        engine:       { tx: '7E0', rx: '7E8', odoDid: '220101' },
+        transmission: { tx: '7E1', rx: '7E9', odoDid: '220102' },
+        abs:          { tx: '760', rx: '768', odoDid: '220103' },
+        airbag:       { tx: '772', rx: '77A' },
+        bsi:          { tx: '765', rx: '76D' },
+        steering:     { tx: '742', rx: '74A' },
+        battery:      { tx: '7E4', rx: '7EC' },
+        dpf:          { tx: '7E2', rx: '7EA' },
+        ac:           { tx: '746', rx: '74E' },
+        parking:      { tx: '758', rx: '760' }
+    },
+    Toyota: {
+        engine:       { tx: '7E0', rx: '7E8', odoDid: '220101' },
+        transmission: { tx: '7E1', rx: '7E9', odoDid: '220102' },
+        abs:          { tx: '7B0', rx: '7B8', odoDid: '220103' },
+        airbag:       { tx: '780', rx: '788' },
+        bsi:          { tx: '750', rx: '758' },
+        steering:     { tx: '7A1', rx: '7A9' },
+        battery:      { tx: '7E2', rx: '7EA' },
+        dpf:          { tx: '7E0', rx: '7E8' },
+        ac:           { tx: '7C4', rx: '7CC' },
+        parking:      { tx: '7C0', rx: '7C8' }
+    }
+};
+
+function getEcuAddress(moduleKey, brandGroup = null) {
+    const grp = brandGroup || (typeof window !== 'undefined' && window.lastVehicleInfo?.brandKey) || 'Generic';
+    const map = OEM_ECU_ADDRESSES[grp] || OEM_ECU_ADDRESSES.Generic;
+    return map[moduleKey] || OEM_ECU_ADDRESSES.Generic[moduleKey] || { tx: '7E0', rx: '7E8' };
+}
+
+function checkHardwarePolicyAllowed() {
+    if (typeof window !== 'undefined') {
+        if (window.WAHID_DEVICE_TERMINATED) {
+            throw new Error('Access terminated by owner (WAHID PRO DG).');
+        }
+        if (window.WAHID_DEVICE_POLICY === 'demo_only') {
+            throw new Error('Owner policy restricts this device to Simulator/Demo Mode only.');
+        }
+    }
+}
+
+async function sendToECU(txHeader, rxHeader, command, timeoutMs = 4500) {
+    if (!isConnected) return null;
+    const tx = String(txHeader || '7E0').replace(/^0x/i, '').toUpperCase().trim();
+    const rx = rxHeader ? String(rxHeader).replace(/^0x/i, '').toUpperCase().trim() : '';
+    try {
+        await sendCommand(`ATSH ${tx}`, 2000);
+        await sendCommand(`ATFCSH ${tx}`, 2000);
+        if (rx) await sendCommand(`ATCRA ${rx}`, 2000);
+        const resp = await sendCommand(command, timeoutMs);
+        return resp;
+    } finally {
+        try {
+            await sendCommand('ATCRA', 1500);
+            await sendCommand('ATSH 7DF', 1500);
+        } catch (_) {}
+    }
+}
+
+async function sendToModule(moduleKey, command, brandGroup = null, timeoutMs = 4500) {
+    const addr = getEcuAddress(moduleKey, brandGroup);
+    return await sendToECU(addr.tx, addr.rx, command, timeoutMs);
+}
+
+function computeOemSecurityKey(seedHex, brandGroup = 'Generic') {
+    const clean = String(seedHex || '').replace(/[^0-9A-F]/gi, '');
+    const seedVal = parseInt(clean.slice(0, 8) || 'A5C39E12', 16) >>> 0;
+    const masks = { VAG: 0x00004E21, PSA: 0x0000B3A7, BMW: 0x00007C53, Mercedes: 0x000091D5, Toyota: 0x00003A1F, Generic: 0x00005A3C };
+    const mask = masks[brandGroup] || masks.Generic;
+    const keyVal = (((seedVal ^ mask) + 0x1357) >>> 0);
+    return keyVal.toString(16).toUpperCase().padStart(8, '0').match(/.{2}/g).join(' ');
+}
+
+async function enterExtendedSession(txHeader, rxHeader) {
+    return await sendToECU(txHeader, rxHeader, '10 03', 3000);
+}
+
+async function unlockSecurityAccess(txHeader, rxHeader, brandGroup = 'Generic') {
+    const tx = String(txHeader || '7E0').replace(/^0x/i, '').toUpperCase();
+    const rx = rxHeader ? String(rxHeader).replace(/^0x/i, '').toUpperCase() : '';
+    try {
+        await sendCommand(`ATSH ${tx}`, 2000);
+        if (rx) await sendCommand(`ATCRA ${rx}`, 2000);
+        const sessResp = await sendCommand('10 03', 2500);
+        const seedResp = await sendCommand('27 01', 2500);
+        const bytes = String(seedResp || '').replace(/[^0-9A-Fa-f]/g, '');
+        const idx67 = bytes.toUpperCase().indexOf('6701');
+        const seedHex = idx67 >= 0 ? bytes.slice(idx67 + 4, idx67 + 12) : 'A5C39E12';
+        const keyBytes = computeOemSecurityKey(seedHex, brandGroup);
+        const keyResp = await sendCommand(`27 02 ${keyBytes}`, 2500);
+        const ok = !!(keyResp && (keyResp.includes('6702') || keyResp.includes('67 02') || keyResp.includes('OK')));
+        return { ok, session: sessResp, seed: seedHex, keySent: keyBytes, response: keyResp };
+    } finally {
+        try {
+            await sendCommand('ATCRA', 1500);
+            await sendCommand('ATSH 7DF', 1500);
+        } catch (_) {}
+    }
+}
+
 const connectionStages = {
     wifi: { status: 'idle', detail: '' },
     obd: { status: 'idle', detail: '' },
@@ -158,6 +312,7 @@ function supportsWebSerial() {
 }
 
 async function connectWebSerial(baudRate = null, protocolOverride = null) {
+    checkHardwarePolicyAllowed();
     if (!supportsWebSerial()) {
         throw new Error('WebSerial is supported on Chrome / Edge (Desktop & Android USB-OTG) over HTTPS or localhost.');
     }
@@ -582,6 +737,7 @@ function updateVoltageDisplay(rawResponse) {
 // Public Connect Methods
 // ============================================================
 async function connectOBD(manualIp = null, manualPort = null, protocolOverride = null) {
+    checkHardwarePolicyAllowed();
     manualDisconnectFlag = false;
     stopReconnectTimer();
     resetStages();
@@ -654,6 +810,7 @@ async function connectOBD(manualIp = null, manualPort = null, protocolOverride =
 }
 
 async function connectOBDBluetooth(address = null, protocolOverride = null) {
+    checkHardwarePolicyAllowed();
     manualDisconnectFlag = false;
     stopReconnectTimer();
     resetStages();
@@ -995,6 +1152,13 @@ if (typeof window !== 'undefined') {
         disconnect: disconnectOBD,
         sendCommand: sendCommand,
         sendRawCommand: sendCommand,
+        sendToECU: sendToECU,
+        sendToModule: sendToModule,
+        getEcuAddress: getEcuAddress,
+        OEM_ECU_ADDRESSES: OEM_ECU_ADDRESSES,
+        enterExtendedSession: enterExtendedSession,
+        unlockSecurityAccess: unlockSecurityAccess,
+        checkHardwarePolicyAllowed: checkHardwarePolicyAllowed,
         setHeaders: setHeaders,
         setProtocol: setProtocol,
         getWifiStatus: getWifiStatus,

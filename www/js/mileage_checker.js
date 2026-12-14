@@ -38,15 +38,24 @@ const MileageExpert = {
 
         try {
             const odoResp = await OBDBridge.sendCommand('01A6', 4000);
-            const ecmResp = await OBDBridge.sendCommand('220101', 3500);
-            const tcmResp = await OBDBridge.sendCommand('220102', 3500);
-            const absResp = await OBDBridge.sendCommand('220103', 3500);
+            const brandGrp = window.lastVehicleInfo?.brandKey || 'Generic';
+            const ecmAddr = OBDBridge.getEcuAddress ? OBDBridge.getEcuAddress('engine', brandGrp) : { tx: '7E0', rx: '7E8', odoDid: '220101' };
+            const tcmAddr = OBDBridge.getEcuAddress ? OBDBridge.getEcuAddress('transmission', brandGrp) : { tx: '7E1', rx: '7E9', odoDid: '220102' };
+            const absAddr = OBDBridge.getEcuAddress ? OBDBridge.getEcuAddress('abs', brandGrp) : { tx: '760', rx: '768', odoDid: '220103' };
+
+            const ecmDid = ecmAddr.odoDid || '220101';
+            const tcmDid = tcmAddr.odoDid || '220102';
+            const absDid = absAddr.odoDid || '220103';
+
+            const ecmResp = OBDBridge.sendToECU ? await OBDBridge.sendToECU(ecmAddr.tx, ecmAddr.rx, ecmDid, 3500) : await OBDBridge.sendCommand(ecmDid, 3500);
+            const tcmResp = OBDBridge.sendToECU ? await OBDBridge.sendToECU(tcmAddr.tx, tcmAddr.rx, tcmDid, 3500) : await OBDBridge.sendCommand(tcmDid, 3500);
+            const absResp = OBDBridge.sendToECU ? await OBDBridge.sendToECU(absAddr.tx, absAddr.rx, absDid, 3500) : await OBDBridge.sendCommand(absDid, 3500);
             const clrResp = await OBDBridge.sendCommand('0131', 3000);
 
             const clusterKm = window.PIDParser ? PIDParser.parse('01A6', odoResp)?.value : null;
-            const ecmKm = this.parseUdsMileage('220101', ecmResp);
-            const tcmKm = this.parseUdsMileage('220102', tcmResp);
-            const absKm = this.parseUdsMileage('220103', absResp);
+            const ecmKm = this.parseUdsMileage(ecmDid, ecmResp);
+            const tcmKm = this.parseUdsMileage(tcmDid, tcmResp);
+            const absKm = this.parseUdsMileage(absDid, absResp);
             const clrKm = window.PIDParser ? PIDParser.parse('0131', clrResp)?.value : null;
 
             const cRound = clusterKm !== null && clusterKm !== undefined ? Math.round(clusterKm) : null;

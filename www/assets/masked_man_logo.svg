@@ -1,0 +1,146 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="WahidProDG Masked Man Cyber-Diagnostic Emblem">
+  <defs>
+    <radialGradient id="bgRad" cx="50%" cy="38%" r="65%">
+      <stop offset="0%" stop-color="#132645"/>
+      <stop offset="55%" stop-color="#091224"/>
+      <stop offset="100%" stop-color="#050914"/>
+    </radialGradient>
+    <linearGradient id="shieldBorder" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38bdf8"/>
+      <stop offset="50%" stop-color="#0284c7"/>
+      <stop offset="100%" stop-color="#f59e0b"/>
+    </linearGradient>
+    <linearGradient id="hoodGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#1e293b"/>
+      <stop offset="50%" stop-color="#0f172a"/>
+      <stop offset="100%" stop-color="#050a14"/>
+    </linearGradient>
+    <linearGradient id="maskFace" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#273549"/>
+      <stop offset="50%" stop-color="#111c30"/>
+      <stop offset="100%" stop-color="#09101f"/>
+    </linearGradient>
+    <linearGradient id="visorCyan" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#00f2ff"/>
+      <stop offset="50%" stop-color="#38bdf8"/>
+      <stop offset="100%" stop-color="#f59e0b"/>
+    </linearGradient>
+    <linearGradient id="amberGlow" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#fbbf24"/>
+      <stop offset="100%" stop-color="#f97316"/>
+    </linearGradient>
+    <filter id="glowCyan" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="6" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <filter id="glowSoft" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="3.2" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- Base Dark Square / App Icon Canvas -->
+  <rect width="512" height="512" rx="92" fill="url(#bgRad)"/>
+
+  <!-- Subtle Cyber Diagnostic Circuit Lines -->
+  <g stroke="#38bdf8" stroke-opacity="0.16" stroke-width="2" fill="none">
+    <path d="M40 130 L96 130 L124 158"/>
+    <path d="M472 130 L416 130 L388 158"/>
+    <path d="M40 382 L100 382 L134 348"/>
+    <path d="M472 382 L412 382 L378 348"/>
+    <circle cx="40" cy="130" r="4" fill="#38bdf8"/>
+    <circle cx="472" cy="130" r="4" fill="#f59e0b"/>
+    <circle cx="40" cy="382" r="4" fill="#38bdf8"/>
+    <circle cx="472" cy="382" r="4" fill="#f59e0b"/>
+  </g>
+
+  <!-- Hexagonal Armored Outer Shield -->
+  <polygon points="256,28 452,126 452,354 256,482 60,354 60,126"
+           fill="#070e1d" fill-opacity="0.92" stroke="url(#shieldBorder)" stroke-width="8" stroke-linejoin="round"/>
+  <polygon points="256,48 434,136 434,344 256,462 78,344 78,136"
+           fill="none" stroke="#38bdf8" stroke-opacity="0.22" stroke-width="2"/>
+
+  <!-- Cyber-Phantom Tactical Hood Silhouette -->
+  <path d="M256,74
+           C172,74 114,138 104,228
+           L88,346
+           L174,404
+           L256,436
+           L338,404
+           L424,346
+           L408,228
+           C398,138 340,74 256,74 Z"
+        fill="url(#hoodGrad)" stroke="#334155" stroke-width="4" stroke-linejoin="round"/>
+
+  <!-- Hood Inner Rim Highlight -->
+  <path d="M256,92
+           C184,92 134,148 126,228
+           L118,324
+           L180,368
+           L256,396
+           L332,368
+           L394,324
+           L386,228
+           C378,148 328,92 256,92 Z"
+        fill="#050a14" stroke="#38bdf8" stroke-opacity="0.35" stroke-width="2.5"/>
+
+  <!-- Hood Brow Crease / Stealth Crest -->
+  <path d="M256,96 L236,154 L256,166 L276,154 Z" fill="#1e293b" stroke="#38bdf8" stroke-opacity="0.45" stroke-width="2"/>
+
+  <!-- Angular Cyber-Diagnostic Mask Plate -->
+  <path d="M148,200
+           L256,174
+           L364,200
+           L352,306
+           L308,368
+           L256,392
+           L204,368
+           L160,306 Z"
+        fill="url(#maskFace)" stroke="#475569" stroke-width="3.5" stroke-linejoin="round"/>
+
+  <!-- Central Mask Ridge & Cheek Armor Lines -->
+  <path d="M256,174 L256,392" stroke="#38bdf8" stroke-opacity="0.22" stroke-width="2"/>
+  <path d="M152,258 L216,282 L256,274 L296,282 L360,258" fill="none" stroke="#64748b" stroke-width="2.5"/>
+  <path d="M168,304 L220,334 L256,326 L292,334 L344,304" fill="none" stroke="#38bdf8" stroke-opacity="0.35" stroke-width="2"/>
+
+  <!-- Dark Recessed Visor Band -->
+  <path d="M150,206 L246,222 L256,232 L266,222 L362,206 L354,254 L272,262 L256,250 L240,262 L158,254 Z"
+        fill="#030712" stroke="#1e3a5f" stroke-width="2.5"/>
+
+  <!-- Glowing Cyan Left & Right Diagnostic Visor Eyes -->
+  <g filter="url(#glowCyan)">
+    <polygon points="166,220 238,232 230,248 172,240" fill="url(#visorCyan)"/>
+    <polygon points="346,220 274,232 282,248 340,240" fill="url(#visorCyan)"/>
+  </g>
+  <!-- Crisp Inner Eye Cores -->
+  <polygon points="174,225 231,235 227,243 178,237" fill="#e0f2fe"/>
+  <polygon points="338,225 281,235 285,243 334,237" fill="#e0f2fe"/>
+
+  <!-- Amber HUD Targeting Accents on Visor Edges -->
+  <g filter="url(#glowSoft)">
+    <rect x="156" y="218" width="6" height="24" rx="2" fill="url(#amberGlow)"/>
+    <rect x="350" y="218" width="6" height="24" rx="2" fill="url(#amberGlow)"/>
+    <polygon points="256,204 264,218 256,226 248,218" fill="#f59e0b"/>
+  </g>
+
+  <!-- Respirator Chin Grille with Integrated OBD-II Pulse Waveform & Subtle W -->
+  <path d="M206,304 L256,296 L306,304 L294,358 L256,374 L218,358 Z"
+        fill="#060c18" stroke="#38bdf8" stroke-opacity="0.55" stroke-width="2.2"/>
+  <path d="M214,332 L230,332 L238,314 L249,348 L261,310 L272,344 L281,332 L298,332"
+        fill="none" stroke="#38bdf8" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round" filter="url(#glowSoft)"/>
+
+  <!-- Amber Collar Accent Chevrons -->
+  <path d="M132,374 L196,414" stroke="#f59e0b" stroke-width="5" stroke-linecap="round" filter="url(#glowSoft)"/>
+  <path d="M380,374 L316,414" stroke="#f59e0b" stroke-width="5" stroke-linecap="round" filter="url(#glowSoft)"/>
+
+  <!-- Top Telemetry Indicator Dots -->
+  <circle cx="222" cy="60" r="3.5" fill="#38bdf8"/>
+  <circle cx="256" cy="54" r="4.5" fill="#f59e0b"/>
+  <circle cx="290" cy="60" r="3.5" fill="#38bdf8"/>
+</svg>

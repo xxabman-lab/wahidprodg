@@ -1,0 +1,14 @@
+# Exclude native mobile build trees & local binaries from Railway Node.js cloud uploads
+android/
+ios/
+.git/
+.github/
+node_modules/
+data/
+*.apk
+*.ipa
+*.pdf
+*.bat
+*.md
+obd_simulator.js
+iphone_server.js

@@ -10,3 +10,6 @@ ios/App/Payload/
 *.apk
 *.ipa
 .DS_Store
+
+# WahidProDG v6.0 local runtime control state
+data/control_state.json

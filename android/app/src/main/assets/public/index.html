@@ -5,18 +5,19 @@
     <meta charset="UTF-8">
     <meta name="viewport"
         content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">
-    <title>WahidProDG 2026+ | Global Cloud Automotive Diagnostic &amp; AI Suite</title>
-    <meta name="description" content="Full-Stack Cloud & Field OBD-II / UDS Automotive Diagnostic Platform — 20 Languages, 112+ Car Brands, Smart Simulator, AI Mechanic & Pro PDF Reports">
+    <title>WahidProDG v6.0 Pro Workshop | Global Cloud Automotive Diagnostic &amp; AI Suite</title>
+    <meta name="description" content="WahidProDG v6.0 Pro Workshop — Full-Stack Cloud & Field OBD-II / UDS / Gearbox / AI Diagnostic Platform">
 
     <!-- PWA Manifest -->
     <link rel="manifest" href="manifest.json">
 
-    <!-- Apple iOS / Safari PWA Support -->
+    <!-- Apple iOS / Safari PWA Support & Masked Man Favicons -->
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="WahidProDG">
-    <link rel="icon" type="image/png" href="logo.png">
-    <link rel="apple-touch-icon" href="logo.png">
+    <link rel="icon" type="image/svg+xml" href="assets/masked_man_logo.svg">
+    <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
 
     <!-- Theme Color -->
     <meta name="theme-color" content="#0b1120">
@@ -52,8 +53,8 @@
     <!-- Splash Screen -->
     <div id="splash-screen" class="pro-splash">
         <div class="splash-box">
-            <img src="logo.png" id="splash-logo" alt="WahidProDG">
-            <div class="splash-title">WAHID PRO DG <span>CLOUD &amp; VCI GLOBAL EDITION</span></div>
+            <img src="assets/masked_man_logo.svg" id="splash-logo" alt="WahidProDG Masked Man">
+            <div class="splash-title">WAHID PRO DG <span>v6.0 PRO WORKSHOP EDITION</span></div>
             <div class="splash-bar"><div class="splash-bar-fill"></div></div>
         </div>
     </div>
@@ -79,10 +80,10 @@
     <aside class="sidebar" id="sidebar">
         <div class="sidebar-header" id="sidebarHeader">
             <div class="brand-lockup">
-                <img src="logo.png" alt="WahidProDG" class="logo-image">
+                <img src="assets/masked_man_logo.svg" alt="WahidProDG Masked Man" class="logo-image masked-brand-badge">
                 <div>
                     <h1 id="appTitle">WahidProDG</h1>
-                    <span class="pro-edition-tag" dir="ltr">GLOBAL CLOUD V5.0</span>
+                    <span class="pro-edition-tag" dir="ltr">PRO WORKSHOP V6.0</span>
                 </div>
             </div>
             <button type="button" class="close-btn" aria-label="Close Menu">✕</button>
@@ -125,12 +126,20 @@
             </button>
 
             <div class="nav-group-label" data-lang="nav_adv">وظائف الورش المتقدمة</div>
+            <button type="button" class="nav-item" data-page="gearbox" onclick="switchPage('gearbox')">
+                <span class="nav-icon">⚙️</span>
+                <span class="nav-text" data-text="gearbox">علبة السرعة (بواط فيتاس)</span>
+            </button>
+            <button type="button" class="nav-item" data-page="innovations" onclick="switchPage('innovations')">
+                <span class="nav-icon">🚀</span>
+                <span class="nav-text" data-text="innovations">مختبر الابتكارات AI (v6)</span>
+            </button>
             <button type="button" class="nav-item" data-page="modules" onclick="switchPage('modules')">
                 <span class="nav-icon">🔌</span>
                 <span class="nav-text" data-text="modules">وحدات كمبيوتر السيارة</span>
             </button>
             <button type="button" class="nav-item" data-page="coding" onclick="switchPage('coding')">
-                <span class="nav-icon">⚙️</span>
+                <span class="nav-icon">🛠️</span>
                 <span class="nav-text" data-text="coding">التكويد والبرمجة</span>
             </button>
             <button type="button" class="nav-item" data-page="tests" onclick="switchPage('tests')">
@@ -156,6 +165,10 @@
             <button type="button" class="nav-item" data-page="background" onclick="switchPage('background')">
                 <span class="nav-icon">🖼️</span>
                 <span class="nav-text" data-text="bg_studio_nav">خلفية التطبيق</span>
+            </button>
+            <button type="button" class="nav-item" data-page="security" onclick="switchPage('security')">
+                <span class="nav-icon">🔐</span>
+                <span class="nav-text" data-text="security">الحماية والتحكم عن بُعد</span>
             </button>
             <button type="button" class="nav-item" data-page="settings" onclick="switchPage('settings')">
                 <span class="nav-icon">⚡</span>
@@ -183,7 +196,7 @@
                 ☰
             </button>
             <div class="topbar-title">
-                <img src="logo.png" alt="Logo" class="topbar-logo">
+                <img src="assets/masked_man_logo.svg" alt="WahidProDG Masked Man" class="topbar-logo masked-brand-badge">
                 <h2 id="topbarTitleText" dir="ltr">WAHID PRO DG</h2>
                 <span class="vci-badge" id="topbarProtocolBadge" dir="ltr">OBD-II / CAN / UDS</span>
             </div>
@@ -369,6 +382,9 @@
                     </div>
                 </div>
 
+                <!-- Engine & Gearbox Known-Weakness Radar Strip (v6.0) -->
+                <div id="dashboardWeaknessMount" class="weakness-strip-wrap" style="margin-bottom:14px;"></div>
+
                 <!-- Quick Action Tiles (Autel MaxiSys Diagnostic Launcher Style) -->
                 <div class="quick-launcher-grid">
                     <button type="button" class="launcher-tile tile-cyan" onclick="openConnModal()">
@@ -550,6 +566,8 @@
                 </div>
                 <div class="gauges-grid" id="liveGauges"></div>
                 <div class="data-grid" id="liveData"></div>
+                <!-- 4-Channel Multi-PID Synchronized Overlay Oscilloscope (v6.0) -->
+                <div id="multiPidScopeMount"></div>
             </section>
 
             <!-- ==================== 4. FREEZE FRAME, I/M READINESS & TERMINAL ==================== -->
@@ -629,6 +647,17 @@
                             </div>
                         </div>
                     </div>
+
+                    <!-- 5. Mode 06 Deep Misfire & Catalyst Monitors (v6.0) -->
+                    <div class="dash-card glass-card" style="grid-column: 1 / -1;">
+                        <div class="card-header flex-between" style="flex-wrap:wrap; gap:8px;">
+                            <h3>🔬 Mode 06 — مراقبات التفتفة لكل أسطوانة والكاتاليزور قبل إضاءة اللمبة</h3>
+                            <button type="button" class="btn btn-primary btn-sm" onclick="WorkshopProV6.runMode06Scan()">🔍 فحص Mode 06 الآن</button>
+                        </div>
+                        <div id="mode06ResultsGrid" class="freezeframe-grid" style="margin-top:10px;">
+                            <div class="empty-state" style="grid-column:1/-1;">اضغط "فحص Mode 06 الآن" لقراءة عدادات التفتفة للأسطوانات 1–4 وحدود حساس الأكسجين قبل إضاءة لمبة Check Engine.</div>
+                        </div>
+                    </div>
                 </div>
             </section>
 
@@ -694,6 +723,8 @@
                         <div id="batteryStatus" style="margin-top: 18px; padding: 14px; border-radius: 10px; text-align: center; display: none;"></div>
                     </div>
                 </div>
+                <!-- True EV / Hybrid High-Voltage 96-Cell BMS Suite (v6.0) -->
+                <div id="evHybridBmsMount"></div>
             </section>
 
             <!-- ==================== 6. PRO PDF DIAGNOSTIC REPORT ==================== -->
@@ -837,6 +868,8 @@
                         </div>
                     </div>
                 </div>
+                <!-- v6.0 Hidden Ready Modules (EPB, ABS Bleed, AdBlue, DPF Soot, Hidden Codings) + TPMS/ADAS/IMMO/SGW -->
+                <div id="codingV6ExtensionsMount"></div>
             </section>
 
             <!-- ==================== 9. BI-DIRECTIONAL ACTIVE TESTS PAGE ==================== -->
@@ -902,25 +935,25 @@
                 </div>
             </section>
 
-            <!-- ==================== 10. DATA LOGGING PAGE ==================== -->
+            <!-- ==================== 10. DATA LOGGING PAGE (10-CH / 10,000-FRAME BLACKBOX v6.0) ==================== -->
             <section class="page page-content" id="datalogPage">
                 <div class="datalog-header">
                     <div class="datalog-controls">
-                        <button type="button" class="btn btn-success" id="startRecBtn" onclick="startDataLog()" data-lang="start_rec">⏺️ بدء التسجيل</button>
-                        <button type="button" class="btn btn-danger" id="stopRecBtn" onclick="stopDataLog()" disabled data-lang="stop_rec">⏹️ إيقاف</button>
-                        <button type="button" class="btn btn-primary" onclick="exportDataLog()" data-lang="export_csv">📥 تصدير CSV</button>
+                        <button type="button" class="btn btn-success" id="startRecBtn" onclick="WorkshopProV6.start10ChFlightLog()" data-lang="start_rec">⏺️ بدء التسجيل (10 قنوات)</button>
+                        <button type="button" class="btn btn-danger" id="stopRecBtn" onclick="WorkshopProV6.stop10ChFlightLog()" disabled data-lang="stop_rec">⏹️ إيقاف</button>
+                        <button type="button" class="btn btn-primary" onclick="WorkshopProV6.export10ChCSV()" data-lang="export_csv">📥 تصدير CSV</button>
                     </div>
                     <div class="datalog-status glass-card">
                         <span class="rec-indicator" id="recIndicator"></span>
-                        <span id="recStatus">Ready</span>
+                        <span id="recStatus">Ready (10-CH / 10,000 Frames)</span>
                         <span class="rec-time mono-text" id="recTime" dir="ltr">00:00</span>
                     </div>
                 </div>
                 <div class="datalog-chart glass-card"><div class="chart-box"><canvas id="datalogChart"></canvas></div></div>
-                <div class="datalog-table glass-card">
+                <div class="datalog-table glass-card" style="overflow-x:auto;">
                     <table id="datalogTable">
                         <thead>
-                            <tr><th>Time</th><th>RPM</th><th>Speed (km/h)</th><th>Coolant (°C)</th><th>Fuel (%)</th></tr>
+                            <tr dir="ltr"><th>Time</th><th>RPM</th><th>Speed</th><th>Coolant</th><th>Boost</th><th>Load</th><th>Throttle</th><th>Volt</th><th>STFT/LTFT</th><th>ATF</th></tr>
                         </thead>
                         <tbody id="datalogBody"></tbody>
                     </table>
@@ -973,40 +1006,13 @@
                 </div>
             </section>
 
-            <!-- ==================== MAPS PAGE ==================== -->
+            <!-- ==================== MAPS PAGE (GLOBAL WORLD MAPS & OEM ZIP INSTALLER v6.0) ==================== -->
             <section class="page page-content" id="mapsPage">
-                <div class="maps-banner glass-card">
-                    <div class="banner-icon">🗺️</div>
-                    <div class="banner-text">
-                        <h4 data-lang="maps_title">تحديث خرائط أنظمة الملاحة الأصلية</h4>
-                        <p dir="ltr">RT6 / SMEG+ / NAC / MediaNav / iDrive / MBUX / MIB3 / Sync4</p>
-                    </div>
+                <div class="page-title-card pro-panel">
+                    <h2 data-lang="maps_title">🗺️ مركز تنزيل خرائط السيارات العالمية وبناء حزم USB / SD (v6.0)</h2>
+                    <p class="panel-helper-text">أفريقيا (المغرب، الجزائر، تونس، مصر...)، أوروبا، الشرق الأوسط، الأمريكتين وآسيا — متوافق مع 9 عائلات شاشات سيارات عالمية مع توليد حزمة ZIP حقيقية.</p>
                 </div>
-                <div class="maps-grid">
-                    <div class="maps-card glass-card">
-                        <h4 data-lang="nav_system">🚗 نظام الشاشة والملاحة</h4>
-                        <select id="navSystem" class="pro-input">
-                            <option value="rt6" selected>Citroën / DS / Peugeot RT6 &amp; NAC</option>
-                            <option value="mib3">VW / Audi / Škoda / Porsche MIB3</option>
-                            <option value="idrive">BMW / MINI iDrive 7 &amp; 8</option>
-                            <option value="comand">Mercedes-Benz COMAND / MBUX</option>
-                            <option value="medianav">Renault / Dacia / Nissan MediaNav</option>
-                            <option value="toyota">Toyota / Lexus Touch 2 &amp; Smart Connect</option>
-                        </select>
-                    </div>
-                    <div class="maps-card glass-card">
-                        <h4>📍 Map Provider</h4>
-                        <div class="provider-grid">
-                            <label class="provider-option"><input type="radio" name="mapProvider" value="here" checked> HERE OEM Maps</label>
-                            <label class="provider-option"><input type="radio" name="mapProvider" value="tomtom"> TomTom Automotive</label>
-                            <label class="provider-option"><input type="radio" name="mapProvider" value="osm"> OpenStreetMap</label>
-                        </div>
-                    </div>
-                </div>
-                <div class="maps-actions">
-                    <button type="button" class="btn btn-primary" onclick="checkMapUpdates()">🔍 Check Latest Firmware &amp; Maps</button>
-                    <button type="button" class="btn btn-success" onclick="downloadMaps()">📥 USB FAT32 Guide</button>
-                </div>
+                <div id="worldMapsWorkspace"></div>
             </section>
 
             <!-- ==================== THEMES PAGE ==================== -->
@@ -1125,6 +1131,14 @@
                 </div>
 
                 <div class="settings-section glass-card">
+                    <h3>🔐 حماية التطبيق برقم سري مرتبط بالإيميل ومراقبة المالك</h3>
+                    <div id="settingsSecurityLockMount"></div>
+                    <div style="margin-top:12px;">
+                        <button type="button" class="btn btn-info btn-sm" onclick="switchPage('security')">👑 فتح مركز مراقبة المستخدمين والتحكم عن بُعد (Kill-Switch)</button>
+                    </div>
+                </div>
+
+                <div class="settings-section glass-card">
                     <h3 data-lang="system">⚙️ النظام</h3>
                     <div style="display:flex; gap:10px; flex-wrap:wrap;">
                         <button type="button" class="btn btn-glass btn-sm" onclick="clearAllData()" data-lang="clear_data">🗑️ مسح البيانات المحفوظة</button>
@@ -1195,6 +1209,40 @@
                     <div id="pageBgStudioMount"></div>
                 </div>
             </section>
+
+            <!-- ==================== 14. COMPLETE GEARBOX / TRANSMISSION PRO SUITE (AT & MT) ==================== -->
+            <section class="page page-content" id="gearboxPage">
+                <div class="page-title-card pro-panel">
+                    <h2>⚙️ منظومة فحص علبة السرعة الكاملة — بواط فيتاس الأوتوماتيك واليدوي (Gearbox &amp; Clutch Pro)</h2>
+                    <p class="panel-helper-text">توجيه CAN مباشر لـ TCM (ATSH 7E1 / ATCRA 7E9)، حرارة زيت القير ATF، الغيار، الانزلاق، ضغط الميكاترونيك، معايرة الكلتش Kiss-Point، وحساسات القير اليدوي + كاشف تآكل الكلتش بالذكاء الفيزيائي.</p>
+                </div>
+                <div id="gearboxWorkspace"></div>
+            </section>
+
+            <!-- ==================== 15. 8 EXCLUSIVE AI WORKSHOP INNOVATIONS HUB ==================== -->
+            <section class="page page-content" id="innovationsPage">
+                <div class="page-title-card pro-panel">
+                    <h2>🚀 مختبر الابتكارات الحصرية للورش والذكاء الاصطناعي (WAHID PRO DG v6.0 AI Lab)</h2>
+                    <p class="panel-helper-text">جواز السيارة المستعملة ضد الغش (QR)، التشخيص الصوتي الهجين، جلسة الخبير عن بُعد (PIN)، رادار التنبؤ والأمراض الشهيرة، كاشف جودة الوقود، وكاميرا الواقع المعزز AR.</p>
+                </div>
+                <div id="innovationsWorkspace"></div>
+            </section>
+
+            <!-- ==================== 16. APP SECURITY LOCK & OWNER LIVE CONTROL / KILL-SWITCH ==================== -->
+            <section class="page page-content" id="securityPage">
+                <div class="page-title-card pro-panel">
+                    <h2>🔐 حماية التطبيق برقم سري + مركز مراقبة المستخدمين والتحكم عن بُعد (Owner Kill-Switch)</h2>
+                    <p class="panel-helper-text">قفل التطبيق برقم سري مرتبط بالإيميل (مع استعادة OTP) + مراقبة حية لكل الأجهزة المتصلة بـ Railway مع القطع الفوري والحظر وتقييد وضع المحاكي.</p>
+                </div>
+                <div class="glass-card" style="padding:18px; margin-bottom:16px;">
+                    <h3 style="margin-bottom:10px; color:#38bdf8;">🔒 قفل التطبيق برقم سري واستعادة الإيميل</h3>
+                    <div id="securityLockMount"></div>
+                </div>
+                <div class="glass-card" style="padding:18px;">
+                    <h3 style="margin-bottom:10px; color:#fbbf24;">👑 مركز تحكم المالك الحي (Active Devices &amp; Remote Kill-Switch)</h3>
+                    <div id="ownerControlMount"></div>
+                </div>
+            </section>
         </div>
     </main>
 
@@ -1230,14 +1278,17 @@
             <button type="button" class="dock-btn" data-dock="battery" onclick="switchPage('battery')"><span>🔋</span><small data-lang="dock_battery">البطارية</small></button>
             <button type="button" class="dock-btn" data-dock="aiadvisor" onclick="switchPage('aiadvisor')"><span>🤖</span><small data-lang="dock_aiadvisor">المساعد AI</small></button>
             <button type="button" class="dock-btn" data-dock="reports" onclick="switchPage('reports')"><span>📄</span><small data-lang="dock_reports">تقرير PDF</small></button>
+            <button type="button" class="dock-btn" data-dock="gearbox" onclick="switchPage('gearbox')"><span>⚙️</span><small data-lang="dock_gearbox">بواط فيتاس</small></button>
+            <button type="button" class="dock-btn" data-dock="innovations" onclick="switchPage('innovations')"><span>🚀</span><small data-lang="dock_innovations">ابتكارات AI</small></button>
             <button type="button" class="dock-btn" data-dock="modules" onclick="switchPage('modules')"><span>🔌</span><small data-lang="dock_modules">وحدات ECU</small></button>
-            <button type="button" class="dock-btn" data-dock="coding" onclick="switchPage('coding')"><span>⚙️</span><small data-lang="dock_coding">التكويد والضبط</small></button>
+            <button type="button" class="dock-btn" data-dock="coding" onclick="switchPage('coding')"><span>🛠️</span><small data-lang="dock_coding">التكويد والضبط</small></button>
             <button type="button" class="dock-btn" data-dock="tests" onclick="switchPage('tests')"><span>🧪</span><small data-lang="dock_tests">الاختبارات</small></button>
             <button type="button" class="dock-btn" data-dock="mileage" onclick="switchPage('mileage')"><span>🛡️</span><small data-lang="dock_mileage">فحص العداد</small></button>
             <button type="button" class="dock-btn" data-dock="datalog" onclick="switchPage('datalog')"><span>📈</span><small data-lang="dock_datalog">سجل CSV</small></button>
             <button type="button" class="dock-btn" data-dock="maps" onclick="switchPage('maps')"><span>🗺️</span><small data-lang="dock_maps">الخرائط</small></button>
             <button type="button" class="dock-btn" data-dock="themes" onclick="switchPage('themes')"><span>🎨</span><small data-lang="dock_themes">المظهر</small></button>
             <button type="button" class="dock-btn" data-dock="background" onclick="switchPage('background')"><span>🖼️</span><small data-lang="dock_background">الخلفية</small></button>
+            <button type="button" class="dock-btn" data-dock="security" onclick="switchPage('security')"><span>🔐</span><small data-lang="dock_security">الحماية</small></button>
             <button type="button" class="dock-btn" data-dock="settings" onclick="switchPage('settings')"><span>⚡</span><small data-lang="dock_settings">الإعدادات</small></button>
             <button type="button" class="dock-btn dock-btn-updates" data-dock="updates" onclick="switchPage('updates')">
                 <span>🌐</span>
@@ -1456,6 +1507,14 @@
     <script src="js/ai_mechanic_advisor.js"></script>
     <script src="js/live_updates_hub.js"></script>
     <script src="js/bg_studio.js"></script>
+
+    <!-- WahidProDG v6.0 Pro Workshop Modules -->
+    <script src="js/security_lock.js"></script>
+    <script src="js/owner_control.js"></script>
+    <script src="js/world_maps_center.js"></script>
+    <script src="js/gearbox_pro.js"></script>
+    <script src="js/workshop_v6.js"></script>
+    <script src="js/ai_innovations_v6.js"></script>
 
     <!-- Main Controller -->
     <script src="app.js"></script>

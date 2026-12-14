@@ -184,7 +184,7 @@ const GLOBAL_VEHICLES_DB = (function () {
 
         const modules = [
             { id: 'engine', canId: '0x7E0', icon: '⚙️', nameEn: isEv ? 'VCU Drive Inverter Unit' : 'Engine Control Module (ECM)', nameAr: isEv ? 'وحدة قيادة المحرك الكهربائي (VCU)' : 'كمبيوتر المحرك (ECM / PCM)', sw: `SW-${swBase}-01`, supplier: sup, prefixMatch: ['P00', 'P01', 'P02', 'P03', 'P05', 'P06', 'P1'] },
-            { id: 'transmission', canId: '0x7E1', icon: '⚡', nameEn: isEv ? 'Single-Speed Reducer Unit' : 'Transmission Control (TCM)', nameAr: isEv ? 'وحدة تخفيض الحركة' : 'كمبيوتر ناقل الحركة (TCM)', sw: `SW-${swBase + 14}-TC`, supplier: sup, prefixMatch: ['P07', 'P08'] },
+            { id: 'transmission', canId: '0x7E1', icon: '⚡', nameEn: isEv ? 'Single-Speed Reducer Unit' : 'Transmission Control (TCM)', nameAr: isEv ? 'وحدة تخفيض الحركة' : 'كمبيوتر ناقل الحركة (TCM)', sw: `SW-${swBase + 14}-TC`, supplier: sup, prefixMatch: ['P07', 'P08', 'P09', 'P17', 'P18', 'P27', 'U0101', 'U0103'] },
             { id: 'abs', canId: '0x760', icon: '🛞', nameEn: 'ABS / ESP Dynamic Stability', nameAr: 'وحدة الفرامل والثبات (ABS / ESP)', sw: `ESP9-${swBase + 29}`, supplier: 'Bosch Chassis', prefixMatch: ['C0', 'C12', 'U0121'] },
             { id: 'airbag', canId: '0x772', icon: '🛡️', nameEn: 'SRS Airbag & Restraints', nameAr: 'وحدة الوسائد الهوائية (SRS)', sw: `SRS-${swBase + 41}`, supplier: 'Autoliv / TRW', prefixMatch: ['B00'] },
             { id: 'bsi', canId: '0x765', icon: '🔌', nameEn: 'Body Control Module (BCM / BSI)', nameAr: 'وحدة التحكم بالمقصورة (BCM / BSI)', sw: `BCM-${swBase + 55}`, supplier: sup, prefixMatch: ['B10', 'U01', 'U00'] },

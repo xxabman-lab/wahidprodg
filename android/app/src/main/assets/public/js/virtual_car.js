@@ -186,6 +186,9 @@ const VirtualCarSimulator = (function () {
     let freezeFrame = null;
     let headers = true;
     let spaces = false;
+    let activeTxHeader = '7DF';
+    let tcmFaults = ['P0741', 'P0841'];
+    let simClutchSlipActive = false;
     const tStart = Date.now();
 
     function setScenario(key, preserveCustomCar = false) {
@@ -320,14 +323,16 @@ const VirtualCarSimulator = (function () {
         const s = sample();
 
         if (cmd === 'ATZ' || cmd === 'ATWS') {
-            headers = false; spaces = true;
-            return 'ELM327 v2.3 (WahidProDG Cloud Smart ECU)';
+            headers = false; spaces = true; activeTxHeader = '7DF';
+            return 'ELM327 v2.3 (WahidProDG v6.0 Cloud Smart ECU)';
         }
-        if (cmd === 'ATI') return 'ELM327 v2.3 Smart Cloud ECU';
+        if (cmd === 'ATI') return 'ELM327 v2.3 Smart Cloud ECU (v6.0)';
         if (cmd === 'ATH0') { headers = false; return 'OK'; }
         if (cmd === 'ATH1') { headers = true; return 'OK'; }
         if (cmd === 'ATS0') { spaces = false; return 'OK'; }
         if (cmd === 'ATS1') { spaces = true; return 'OK'; }
+        if (cmd.startsWith('ATSH')) { activeTxHeader = cmd.slice(4) || '7DF'; return 'OK'; }
+        if (cmd.startsWith('ATCRA') || cmd.startsWith('ATFCSH')) return 'OK';
         if (cmd === 'ATDP') return 'AUTO, ISO 15765-4 (CAN 11/500)';
         if (cmd === 'ATRV') return `${s.volt.toFixed(1)}V`;
         if (cmd.startsWith('AT')) return 'OK';
@@ -359,7 +364,7 @@ const VirtualCarSimulator = (function () {
         if (cmd === '012C') return fmt(`412C${toHex((activeActuationBoost.egrPct * 255) / 100)}`);
         if (cmd === '012D') return fmt('412D80');
         if (cmd === '012F') return fmt(`412F${toHex((s.sc.fuelLevel * 255) / 100)}`);
-        if (cmd === '0131') return fmt(`4131${toHex(4620, 2)}`);
+        if (cmd === '0131') return fmt(`4131${toHex(tamperSimulated ? 14 : 4620, 2)}`);
         if (cmd === '0133') return fmt(`4133${toHex(101)}`);
         if (cmd === '013C') return fmt(`413C${toHex((465 + 40) * 10, 2)}`);
         if (cmd === '0142') return fmt(`4142${toHex(s.volt * 1000, 2)}`);
@@ -418,10 +423,83 @@ const VirtualCarSimulator = (function () {
         }
         if (cmd === '223003') return fmt(`623003${toHex(29 + 40)}`);
         if (cmd === '1101') return fmt('5101');
+        if (cmd === '1003') return fmt('5003003201F4', activeTxHeader === '7E1' ? '7E9' : '7E8');
+        if (cmd === '2701') return fmt('6701A5C39E12', activeTxHeader === '7E1' ? '7E9' : '7E8');
+        if (cmd.startsWith('2702')) return fmt('6702', activeTxHeader === '7E1' ? '7E9' : '7E8');
+
+        // UDS Multi-ECU ReadDTCInformation (19 02 FF) & Clear (14 FF FF FF)
+        if (cmd === '1902FF' || cmd === '190208') {
+            const isTcm = activeTxHeader === '7E1' || activeTxHeader === '02' || activeTxHeader === '18';
+            const list = isTcm ? (activeKey === 'healthy' ? [] : tcmFaults) : confirmed;
+            const canId = isTcm ? '7E9' : '7E8';
+            if (!list.length) return fmt('5902FF', canId);
+            const dtcEntries = list.map(c => encodeDTCBytes(c) + '002F').join('');
+            return fmt('5902FF' + dtcEntries, canId);
+        }
+        if (cmd === '14FFFFFF') {
+            if (activeTxHeader === '7E1' || activeTxHeader === '02' || activeTxHeader === '18') {
+                tcmFaults = [];
+                return fmt('54', '7E9');
+            }
+            confirmed = []; pending = []; permanent = [];
+            return fmt('54', '7E8');
+        }
+
+        // Gearbox / Transmission Live UDS DIDs (TCM 0x7E1 -> 0x7E9)
+        if (cmd === '221E1C') { // ATF / TFT Oil Temp (value + 40)
+            const atfC = Math.round(42 + Math.sin((Date.now() - tStart) / 9000) * 18 + (activeKey === 'turbo_boost' ? 38 : 12));
+            return fmt(`621E1C${toHex(atfC + 40)}`, '7E9');
+        }
+        if (cmd === '221E10') { // Current Gear (1..8) & Target Gear
+            const gear = s.speed < 8 ? 1 : (s.speed < 25 ? 2 : (s.speed < 48 ? 3 : (s.speed < 72 ? 4 : (s.speed < 100 ? 5 : 6))));
+            return fmt(`621E10${toHex(gear)}${toHex(gear)}`, '7E9');
+        }
+        if (cmd === '221E14') { // Turbine Input Shaft RPM
+            const slipBoost = simClutchSlipActive ? 1.14 : 1.02;
+            const turbRpm = Math.round(s.rpm * slipBoost);
+            return fmt(`621E14${toHex(turbRpm, 2)}`, '7E9');
+        }
+        if (cmd === '221E15') { // Output Shaft RPM
+            const outRpm = Math.max(0, Math.round(s.speed * 34));
+            return fmt(`621E15${toHex(outRpm, 2)}`, '7E9');
+        }
+        if (cmd === '221E20') { // Mechatronic Hydraulic Pressure (bar * 10)
+            const bar10 = Math.round((46.5 + Math.sin((Date.now() - tStart) / 2000) * 5.2) * 10);
+            return fmt(`621E20${toHex(bar10, 2)}`, '7E9');
+        }
+        if (cmd === '221E30') { // Shift Solenoid Currents A,B,C,D,TCC (mA / 4)
+            return fmt(`621E30${toHex(115)}${toHex(90)}${toHex(145)}${toHex(60)}${toHex(170)}`, '7E9');
+        }
+        if (cmd === '221E40') { // Manual Transmission Switches: [CPP_pressed, Neutral_on, Reverse_on]
+            const tSec = Math.floor((Date.now() - tStart) / 3000) % 4;
+            const cpp = tSec === 1 ? 1 : 0;
+            const neu = s.speed < 3 ? 1 : 0;
+            const rev = 0;
+            return fmt(`621E40${toHex(cpp)}${toHex(neu)}${toHex(rev)}`, '7E9');
+        }
+
+        // Mode 06 Deep Misfire & Catalyst Monitors (0600, 06A1..06A4, 0601)
+        if (cmd === '0600') return fmt('4600C0000001');
+        if (cmd === '0601') return fmt('4601010A00F500800320');
+        if (cmd === '06A1') return fmt(`46A10B0A${toHex(activeKey === 'misfire_lean' ? 14 : 0, 2)}00000032`);
+        if (cmd === '06A2') return fmt(`46A20B0A${toHex(activeKey === 'misfire_lean' ? 9 : 0, 2)}00000032`);
+        if (cmd === '06A3') return fmt(`46A30B0A${toHex(activeKey === 'misfire_lean' ? 22 : 1, 2)}00000032`);
+        if (cmd === '06A4') return fmt(`46A40B0A${toHex(activeKey === 'misfire_lean' ? 6 : 0, 2)}00000032`);
+
+        // EV / Hybrid High-Voltage BMS DIDs (0x7E4 -> 0x7EC)
+        if (cmd === '224001') { // Pack Voltage *10 (396.4V), SOH % (94%)
+            const packV10 = 3964;
+            const soh = activeKey === 'battery_abs' ? 76 : 94;
+            return fmt(`624001${toHex(packV10, 2)}${toHex(soh)}`, '7EC');
+        }
+        if (cmd === '224002') { // Isolation Resistance kOhm (1850 kOhm), Inverter Temp +40 (38C)
+            return fmt(`624002${toHex(1850, 2)}${toHex(38 + 40)}`, '7EC');
+        }
+
         if (cmd.startsWith('2E')) return fmt(`6E${cmd.slice(2, 6)}`);
         if (cmd.startsWith('3101')) {
             if (cmd.includes('0F11')) activeActuationBoost.fanOn = !activeActuationBoost.fanOn;
-            return fmt(`7101${cmd.slice(4, 8)}00`);
+            return fmt(`7101${cmd.slice(4, 8)}00`, activeTxHeader === '7E1' ? '7E9' : '7E8');
         }
 
         return 'NO DATA';
@@ -433,6 +511,8 @@ const VirtualCarSimulator = (function () {
         setCustomVehicle,
         setTamperSimulation,
         isTamperSimulated,
+        setClutchSlipSimulation: function (v) { simClutchSlipActive = !!v; return simClutchSlipActive; },
+        isClutchSlipSimulated: function () { return simClutchSlipActive; },
         getActiveScenarioKey: function () { return activeKey; },
         getActiveScenario: getEffectiveVehicle,
         sample,
