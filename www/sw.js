@@ -1,4 +1,4 @@
-const CACHE_NAME = 'wahidprodg-v6.3.0';
+const CACHE_NAME = 'wahidprodg-v6.3.1';
 const urlsToCache = [
     './',
     './index.html',

@@ -47,9 +47,42 @@
         initialToastShown: false
     };
 
+    const CLOUD_BACKEND_URL = 'https://wahidprodg-production.up.railway.app';
+
     function getApiBase() {
-        if (window.location && window.location.protocol.startsWith('http')) return '';
-        return localStorage.getItem('wahid_cloud_origin') || 'https://wahidprodg-production.up.railway.app';
+        try {
+            const proto = window.location ? window.location.protocol : '';
+            const host = window.location ? window.location.hostname : '';
+            const isNative = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+            if (isNative || proto === 'capacitor:' || proto === 'ionic:' || proto === 'file:' || !proto.startsWith('http') || host === 'localhost' || host === '127.0.0.1' || !host) {
+                return (localStorage.getItem('wahid_cloud_origin') || CLOUD_BACKEND_URL).replace(/\/+$/, '');
+            }
+        } catch (_) {}
+        return '';
+    }
+
+    async function fetchWithTimeout(url, options = {}, timeoutMs = 12000) {
+        if (typeof AbortController === 'undefined') return await fetch(url, options);
+        const ctrl = new AbortController();
+        const tid = setTimeout(() => ctrl.abort(), timeoutMs);
+        try {
+            return await fetch(url, { ...options, signal: ctrl.signal });
+        } finally {
+            clearTimeout(tid);
+        }
+    }
+
+    async function safeParseJsonResponse(resp) {
+        const ct = String((resp && resp.headers && resp.headers.get('content-type')) || '').toLowerCase();
+        if (!resp || !resp.ok || !ct.includes('application/json')) {
+            const statusHint = resp && resp.status ? `HTTP ${resp.status}` : 'Offline';
+            throw new Error(pick(
+                `تعذر الوصول إلى خادم التحديثات السحابي (${statusHint}) — تأكد من اتصال الإنترنت (Wi-Fi أو بيانات الهاتف) ثم أعد المحاولة.`,
+                `Cloud update server unreachable (${statusHint}) — check mobile data / Wi-Fi and tap Retry.`,
+                `Serveur de mises à jour inaccessible (${statusHint}) — vérifiez votre connexion internet et réessayez.`
+            ));
+        }
+        return await resp.json();
     }
 
     function t(key) {
@@ -208,11 +241,12 @@
             state.installedVersion = installedVer;
 
             const [checkResp, feedResp] = await Promise.all([
-                fetch(`${base}/api/updates/check?clientVersion=${encodeURIComponent(installedVer)}`),
-                fetch(`${base}/api/updates/feed`)
+                fetchWithTimeout(`${base}/api/updates/check?clientVersion=${encodeURIComponent(installedVer)}`, {}, 10000),
+                fetchWithTimeout(`${base}/api/updates/feed`, {}, 12000)
             ]);
 
-            if (checkResp.ok) {
+            const checkCt = String(checkResp.headers.get('content-type') || '').toLowerCase();
+            if (checkResp.ok && checkCt.includes('application/json')) {
                 const checkJson = await checkResp.json();
                 if (checkJson.ok) {
                     state.hasUpdate = !!checkJson.hasUpdate || state.pushedAlerts.length > 0;
@@ -220,9 +254,16 @@
                     state.notifications = Array.isArray(checkJson.notifications) ? checkJson.notifications : [];
                     if (checkJson.counts) state.counts = { ...state.counts, ...checkJson.counts };
                 }
+            } else if (manualTrigger) {
+                throw new Error(pick(
+                    'تعذر الاتصال بخادم التحديثات السحابي — تحقق من الإنترنت وأعد المحاولة.',
+                    'Cloud update server unavailable — check internet connection and retry.',
+                    'Serveur cloud indisponible — vérifiez votre connexion et réessayez.'
+                ));
             }
 
-            if (feedResp.ok) {
+            const feedCt = String(feedResp.headers.get('content-type') || '').toLowerCase();
+            if (feedResp.ok && feedCt.includes('application/json')) {
                 const feedJson = await feedResp.json();
                 if (feedJson.ok) {
                     state.liveInternetConnected = !!feedJson.liveInternetConnected;
@@ -259,7 +300,15 @@
                 window.showToast(t('notif_up_to_date'), 'success');
             }
         } catch (err) {
+            state.liveInternetConnected = false;
             console.warn('[LiveUpdatesHub] Background check fallback:', err.message);
+            if (manualTrigger && typeof window.showToast === 'function') {
+                window.showToast('📡 ' + pick(
+                    'أنت غير متصل بالإنترنت أو الخادم السحابي غير متاح مؤقتاً — أعد المحاولة بعد الاتصال بالإنترنت.',
+                    'Offline or cloud server unreachable — please connect to internet and retry.',
+                    'Hors ligne ou serveur inaccessible — vérifiez votre connexion internet et réessayez.'
+                ), 'warning');
+            }
             updateBellUI();
             renderHubPage();
         } finally {
@@ -294,14 +343,19 @@
             ));
             await new Promise(r => setTimeout(r, 200));
 
-            const resp = await fetch(`${base}/api/updates/download`, {
+            const resp = await fetchWithTimeout(`${base}/api/updates/download`, {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
+                headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
                 body: JSON.stringify({ previousVersion: state.installedVersion })
-            });
-            if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-            const data = await resp.json();
-            if (!data.ok || !data.bundle) throw new Error('Invalid update bundle');
+            }, 15000);
+            const data = await safeParseJsonResponse(resp);
+            if (!data.ok || !data.bundle) {
+                throw new Error(pick(
+                    'تعذر قراءة حزمة التحديث — أعد المحاولة لاحقاً.',
+                    'Invalid update bundle received — please retry.',
+                    'Paquet de mise à jour invalide — veuillez réessayer.'
+                ));
+            }
 
             setProgressUI(true, 48, pick(
                 `2/4 جاري دمج +${data.bundle.vehicles.length} سيارة حديثة (2025–2027) ووحدات DoIP/CAN-FD...`,
@@ -363,9 +417,18 @@
 
             setTimeout(() => setProgressUI(false, 100, ''), 2600);
         } catch (err) {
-            setProgressUI(true, 100, `❌ ${err.message}`);
-            if (typeof window.showToast === 'function') window.showToast('❌ Update failed: ' + err.message, 'error');
-            setTimeout(() => setProgressUI(false, 0, ''), 3000);
+            const rawMsg = String(err && err.message || '');
+            const isNetOrParse = err?.name === 'AbortError' || /Failed to fetch|NetworkError|Unexpected token|<!DOCTYPE|JSON/i.test(rawMsg);
+            const friendlyMsg = isNetOrParse
+                ? pick(
+                    'تعذر الاتصال بخادم التحديثات السحابي (بدون إنترنت أو شبكة OBD فقط) — اتصل بالإنترنت وأعد المحاولة.',
+                    'Unable to reach cloud updates server (offline or OBD-only Wi-Fi) — reconnect to internet and retry.',
+                    'Impossible de joindre le serveur de mises à jour (hors ligne) — reconnectez-vous à internet et réessayez.'
+                )
+                : rawMsg;
+            setProgressUI(true, 100, `📡 ${friendlyMsg}`);
+            if (typeof window.showToast === 'function') window.showToast(`📡 ${friendlyMsg}`, 'warning');
+            setTimeout(() => setProgressUI(false, 0, ''), 3800);
         } finally {
             state.downloading = false;
         }

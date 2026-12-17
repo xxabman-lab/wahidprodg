@@ -2389,16 +2389,27 @@ function renderPrintableReportSheet() {
 }
 window.renderPrintableReportSheet = renderPrintableReportSheet;
 
+function getWahidCloudApiBase() {
+    try {
+        const proto = window.location ? window.location.protocol : '';
+        const host = window.location ? window.location.hostname : '';
+        const isNative = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+        if (isNative || proto === 'capacitor:' || proto === 'ionic:' || proto === 'file:' || !proto.startsWith('http') || host === 'localhost' || host === '127.0.0.1' || !host) {
+            return (localStorage.getItem('wahid_cloud_origin') || 'https://wahidprodg-production.up.railway.app').replace(/\/+$/, '');
+        }
+    } catch (_) {}
+    return '';
+}
+window.getWahidCloudApiBase = getWahidCloudApiBase;
+
 async function generateFullReport() {
     const data = buildCurrentReportData();
     if (window.CloudSync) await CloudSync.backupReport(data);
-    if (window.location.protocol.startsWith('http')) {
-        fetch('/api/reports', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(data)
-        }).catch(() => {});
-    }
+    fetch(`${getWahidCloudApiBase()}/api/reports`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+    }).catch(() => {});
     renderPrintableReportSheet();
     renderSavedReportsList();
     showToast(`✅ ${tr('gen_report')}`, 'success');

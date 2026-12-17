@@ -27,9 +27,26 @@
         return fallback || key;
     }
 
+    const CLOUD_BACKEND_URL = 'https://wahidprodg-production.up.railway.app';
+
     function getApiBase() {
-        if (window.location && window.location.protocol.startsWith('http')) return '';
-        return localStorage.getItem('wahid_cloud_origin') || 'https://wahidprodg-production.up.railway.app';
+        try {
+            const proto = window.location ? window.location.protocol : '';
+            const host = window.location ? window.location.hostname : '';
+            const isNative = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+            if (isNative || proto === 'capacitor:' || proto === 'ionic:' || proto === 'file:' || !proto.startsWith('http') || host === 'localhost' || host === '127.0.0.1' || !host) {
+                return (localStorage.getItem('wahid_cloud_origin') || CLOUD_BACKEND_URL).replace(/\/+$/, '');
+            }
+        } catch (_) {}
+        return '';
+    }
+
+    async function safeParseJson(resp) {
+        const ct = String((resp && resp.headers && resp.headers.get('content-type')) || '').toLowerCase();
+        if (!resp || !ct.includes('application/json')) {
+            throw new Error('Cloud server offline or unreachable — check internet connection and retry.');
+        }
+        return await resp.json();
     }
 
     // Salted SHA-256 hash using Web Crypto (with pure-JS fallback for non-HTTPS file://)
@@ -192,7 +209,7 @@
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ email: cfg.email, deviceId: window.WahidOwnerControl?.getDeviceId?.() || '' })
             });
-            const data = await resp.json();
+            const data = await safeParseJson(resp);
             if (!data.ok) throw new Error(data.error || 'OTP error');
             if (info) {
                 info.textContent = data.delivery === 'smtp'
@@ -221,7 +238,7 @@
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ email: cfg.email, code })
             });
-            const data = await resp.json();
+            const data = await safeParseJson(resp);
             if (!data.ok) throw new Error(data.error || 'Verification failed');
 
             if (newPin.length >= 4) {

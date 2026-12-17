@@ -328,7 +328,13 @@ const restSession = new ElmTcpSession();
 const app = express();
 app.disable('x-powered-by');
 app.use(compression());
-app.use(cors());
+app.use(cors({
+    origin: true,
+    methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With'],
+    exposedHeaders: ['X-Wahid-Map-Build', 'Content-Disposition']
+}));
+app.options('*', cors());
 app.use(express.json({ limit: '2mb' }));
 
 // 1. Healthcheck Endpoint (Used by Railway & client connectivity probes)
@@ -461,6 +467,11 @@ const v6LazyWsHelpers = {
     decodeWsFrames: (buf) => decodeWsFrames(buf)
 };
 v6WsHandlers = registerV6CloudServices(app, v6LazyWsHelpers);
+
+// Guarantee unknown /api/* routes ALWAYS return JSON (never <!DOCTYPE html>)
+app.all('/api/*', (req, res) => {
+    res.status(404).json({ ok: false, error: 'API endpoint not found' });
+});
 
 // 7. Static Web / PWA Frontend (`www/`)
 app.use(express.static(WWW_DIR, {

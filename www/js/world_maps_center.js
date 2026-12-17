@@ -74,16 +74,31 @@
         return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     }
 
+    const CLOUD_BACKEND_URL = 'https://wahidprodg-production.up.railway.app';
+
+    function getApiBase() {
+        try {
+            const proto = window.location ? window.location.protocol : '';
+            const host = window.location ? window.location.hostname : '';
+            const isNative = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+            if (isNative || proto === 'capacitor:' || proto === 'ionic:' || proto === 'file:' || !proto.startsWith('http') || host === 'localhost' || host === '127.0.0.1' || !host) {
+                return (localStorage.getItem('wahid_cloud_origin') || CLOUD_BACKEND_URL).replace(/\/+$/, '');
+            }
+        } catch (_) {}
+        return '';
+    }
+
     async function loadCatalog() {
-        if (window.location && window.location.protocol.startsWith('http')) {
-            try {
-                const resp = await fetch('/api/maps/catalog');
+        try {
+            const resp = await fetch(`${getApiBase()}/api/maps/catalog`);
+            const ct = String(resp.headers.get('content-type') || '').toLowerCase();
+            if (resp.ok && ct.includes('application/json')) {
                 const data = await resp.json();
                 if (data && data.ok && Array.isArray(data.regions) && Array.isArray(data.headUnits)) {
                     catalog = data;
                 }
-            } catch (_) {}
-        }
+            }
+        } catch (_) {}
         if (navigator.storage && navigator.storage.estimate) {
             try {
                 const est = await navigator.storage.estimate();
@@ -191,19 +206,18 @@
         });
 
         try {
-            if (window.location && window.location.protocol.startsWith('http')) {
-                const resp = await fetch(`/api/maps/package?${qs.toString()}`);
-                if (!resp.ok) throw new Error('HTTP ' + resp.status);
-                const buildId = resp.headers.get('X-Wahid-Map-Build') || 'WHD-MAP';
-                const blob = await resp.blob();
-                const filename = `WahidProDG_Maps_${unit.id}_${region.id}_${selectedYear.replace(/[^0-9A-Za-z]+/g, '_')}.zip`;
-                triggerBlobDownload(blob, filename);
-                if (statusEl) {
-                    statusEl.innerHTML = `✅ <strong>${esc(filename)}</strong> (${(blob.size / 1024).toFixed(1)} KB) — Build <code dir="ltr">${esc(buildId)}</code>`;
-                }
-                if (typeof showToast === 'function') showToast(`📥 ${filename}`, 'success');
-                return;
+            const resp = await fetch(`${getApiBase()}/api/maps/package?${qs.toString()}`);
+            const ct = String(resp.headers.get('content-type') || '').toLowerCase();
+            if (!resp.ok || !ct.includes('application/zip')) throw new Error('Offline or non-ZIP response');
+            const buildId = resp.headers.get('X-Wahid-Map-Build') || 'WHD-MAP';
+            const blob = await resp.blob();
+            const filename = `WahidProDG_Maps_${unit.id}_${region.id}_${selectedYear.replace(/[^0-9A-Za-z]+/g, '_')}.zip`;
+            triggerBlobDownload(blob, filename);
+            if (statusEl) {
+                statusEl.innerHTML = `✅ <strong>${esc(filename)}</strong> (${(blob.size / 1024).toFixed(1)} KB) — Build <code dir="ltr">${esc(buildId)}</code>`;
             }
+            if (typeof showToast === 'function') showToast(`📥 ${filename}`, 'success');
+            return;
         } catch (_) {}
 
         // Offline / Native Capacitor client-side ZIP fallback

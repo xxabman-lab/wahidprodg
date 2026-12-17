@@ -28,8 +28,17 @@
     function isAr() { return (window.currentLang || document.documentElement.lang || 'ar') === 'ar'; }
     function pick(ar, en, fr) { return window.WorldI18n && WorldI18n.pick ? WorldI18n.pick(ar, en, fr) : (isAr() ? ar : en); }
     function esc(s) { return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
-    function getApiBase() { return (window.location && window.location.protocol.startsWith('http')) ? '' : (localStorage.getItem('wahid_cloud_origin') || 'https://wahidprodg-production.up.railway.app'); }
-    function getOriginUrl() { return (window.location && window.location.protocol.startsWith('http')) ? window.location.origin : 'https://wahidprodg-production.up.railway.app'; }
+    const CLOUD_BACKEND_URL = 'https://wahidprodg-production.up.railway.app';
+    function isLocalOrCapOrigin() {
+        try {
+            const proto = window.location ? window.location.protocol : '';
+            const host = window.location ? window.location.hostname : '';
+            const isNative = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+            return isNative || proto === 'capacitor:' || proto === 'ionic:' || proto === 'file:' || !proto.startsWith('http') || host === 'localhost' || host === '127.0.0.1' || !host;
+        } catch (_) { return true; }
+    }
+    function getApiBase() { return isLocalOrCapOrigin() ? (localStorage.getItem('wahid_cloud_origin') || CLOUD_BACKEND_URL).replace(/\/+$/, '') : ''; }
+    function getOriginUrl() { return isLocalOrCapOrigin() ? (localStorage.getItem('wahid_cloud_origin') || CLOUD_BACKEND_URL).replace(/\/+$/, '') : window.location.origin; }
     async function ensureConn() { if (typeof window.ensureInteractiveConnection === 'function') await window.ensureInteractiveConnection(true); }
 
     // ============================================================
@@ -186,10 +195,13 @@
                     dtcs: dtcs.map(d => d.code)
                 })
             });
-            const data = await resp.json();
-            if (data.ok && data.reportId) {
-                reportId = data.reportId;
-                verifyUrl = `${getOriginUrl()}/verify/${reportId}`;
+            const ct = String(resp.headers.get('content-type') || '').toLowerCase();
+            if (resp.ok && ct.includes('application/json')) {
+                const data = await resp.json();
+                if (data.ok && data.reportId) {
+                    reportId = data.reportId;
+                    verifyUrl = `${getOriginUrl()}/verify/${reportId}`;
+                }
             }
         } catch (_) {}
 
@@ -327,10 +339,9 @@
     // 5. Live Remote Master Mechanic Session (/ws/remote)
     // ============================================================
     function getRemoteWsUrl() {
-        if (window.location && window.location.protocol.startsWith('http')) {
-            return `${window.location.protocol === 'https:' ? 'wss:' : 'ws:'}//${window.location.host}/ws/remote`;
-        }
-        return 'wss://wahidprodg-production.up.railway.app/ws/remote';
+        const base = getApiBase();
+        if (base) return `${base.replace(/^http/i, 'ws')}/ws/remote`;
+        return `${window.location.protocol === 'https:' ? 'wss:' : 'ws:'}//${window.location.host}/ws/remote`;
     }
 
     function startRemoteHostSession() {

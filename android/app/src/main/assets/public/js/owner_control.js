@@ -97,22 +97,52 @@
         return id;
     }
 
+    const CLOUD_BACKEND_URL = 'https://wahidprodg-production.up.railway.app';
+
+    function isLocalOrCapacitorOrigin() {
+        try {
+            const proto = window.location ? window.location.protocol : '';
+            const host = window.location ? window.location.hostname : '';
+            const isNative = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+            return isNative || proto === 'capacitor:' || proto === 'ionic:' || proto === 'file:' || !proto.startsWith('http') || host === 'localhost' || host === '127.0.0.1' || !host;
+        } catch (_) {
+            return true;
+        }
+    }
+
     function getApiBase() {
-        if (window.location && window.location.protocol.startsWith('http')) return '';
-        return localStorage.getItem('wahid_cloud_origin') || 'https://wahidprodg-production.up.railway.app';
+        if (isLocalOrCapacitorOrigin()) {
+            return (localStorage.getItem('wahid_cloud_origin') || CLOUD_BACKEND_URL).replace(/\/+$/, '');
+        }
+        return '';
     }
 
     function getPublicOrigin() {
-        if (window.location && window.location.protocol.startsWith('http')) return window.location.origin;
-        return localStorage.getItem('wahid_cloud_origin') || 'https://wahidprodg-production.up.railway.app';
+        if (isLocalOrCapacitorOrigin()) {
+            return (localStorage.getItem('wahid_cloud_origin') || CLOUD_BACKEND_URL).replace(/\/+$/, '');
+        }
+        return window.location.origin;
     }
 
     function getWsUrl() {
-        if (window.location && window.location.protocol.startsWith('http')) {
-            const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-            return `${proto}//${window.location.host}/ws/control`;
+        const base = getApiBase();
+        if (base) return `${base.replace(/^http/i, 'ws')}/ws/control`;
+        const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+        return `${proto}//${window.location.host}/ws/control`;
+    }
+
+    async function safeJson(resp) {
+        const ct = String((resp && resp.headers && resp.headers.get('content-type')) || '').toLowerCase();
+        if (!resp || !ct.includes('application/json')) {
+            throw new Error(pick(
+                'تعذر الاتصال بخادم السحابة — تحقق من الإنترنت وأعد المحاولة.',
+                'Cloud server offline or unreachable — check internet and retry.',
+                'Serveur cloud hors ligne ou inaccessible — vérifiez votre connexion.'
+            ));
         }
-        return `${getApiBase().replace(/^http/, 'ws')}/ws/control`;
+        const data = await resp.json();
+        if (!resp.ok && data && !data.error) data.error = `HTTP ${resp.status}`;
+        return data;
     }
 
     function getActiveVehicleLabel() {
@@ -258,7 +288,7 @@
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ key, deviceId: getDeviceId() })
             });
-            const data = await resp.json();
+            const data = await safeJson(resp);
             if (!data.ok) throw new Error(data.error || 'Invalid license key');
             localStorage.setItem(CLIENT_LIC_KEY, key);
             hideLicenseGateOverlay();
@@ -439,7 +469,7 @@
     async function checkStatusNow() {
         try {
             const resp = await fetch(`${getApiBase()}/api/control/status?deviceId=${encodeURIComponent(getDeviceId())}`);
-            const data = await resp.json();
+            const data = await safeJson(resp);
             if (data.ok) {
                 if (data.isMaster) {
                     serverSaysMaster = true;
@@ -469,7 +499,7 @@
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ email, pin, deviceId: getDeviceId() })
             });
-            const data = await resp.json();
+            const data = await safeJson(resp);
             if (!data.ok) throw new Error(data.error || 'Authentication failed');
             sessionStorage.setItem(OWNER_TOKEN_KEY, data.token);
             serverSaysMaster = true;
@@ -510,7 +540,7 @@
                 sessionStorage.removeItem(OWNER_TOKEN_KEY);
                 return renderOwnerPanel();
             }
-            const data = await resp.json();
+            const data = await safeJson(resp);
             if (data.ok) {
                 latestSnapshot = data;
                 renderOwnerPanel();
@@ -527,7 +557,7 @@
                 headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${tok}` },
                 body: JSON.stringify({ action, deviceId, ...extra })
             });
-            const data = await resp.json();
+            const data = await safeJson(resp);
             if (!data.ok) throw new Error(data.error || 'Action failed');
             if (typeof showToast === 'function') showToast(`✅ ${action} -> ${deviceId}`, 'success');
             await refreshClientsList();
@@ -548,7 +578,7 @@
                 headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${tok}` },
                 body: JSON.stringify({ holderName, mode, days })
             });
-            const data = await resp.json();
+            const data = await safeJson(resp);
             if (!data.ok) throw new Error(data.error || 'Issue failed');
             const outBox = document.getElementById('newlyIssuedLicenseBox');
             const shareLink = `${getPublicOrigin()}/?license=${encodeURIComponent(data.license.key)}`;
@@ -579,7 +609,7 @@
                 headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${tok}` },
                 body: JSON.stringify({ key, action, ...extra })
             });
-            const data = await resp.json();
+            const data = await safeJson(resp);
             if (!data.ok) throw new Error(data.error || 'Update failed');
             if (typeof showToast === 'function') showToast(`✅ ${action}: ${key}`, 'success');
             await refreshClientsList();
@@ -597,7 +627,7 @@
                 headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${tok}` },
                 body: JSON.stringify({ requireLicenseForClients: !!checked })
             });
-            const data = await resp.json();
+            const data = await safeJson(resp);
             if (!data.ok) throw new Error(data.error || 'Settings failed');
             if (typeof showToast === 'function') {
                 showToast(checked
@@ -622,7 +652,7 @@
                 headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${tok}` },
                 body: JSON.stringify({ title, summary })
             });
-            const data = await resp.json();
+            const data = await safeJson(resp);
             if (!data.ok) throw new Error(data.error || 'Broadcast failed');
             if (typeof showToast === 'function') {
                 const cnt = data.delivered ?? data.notified ?? 0;
