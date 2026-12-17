@@ -120,6 +120,8 @@ function switchPage(pageName) {
         window.LiveUpdatesHub.renderHubPage();
     } else if ((navId === 'background' || navId === 'themes') && window.BgStudio) {
         window.BgStudio.renderAllMounts();
+    } else if (navId === 'bcmkeyless' && window.UniversalBodyKeyless) {
+        window.UniversalBodyKeyless.render();
     } else if (navId === 'gearbox' && window.GearboxProSuite) {
         window.GearboxProSuite.render();
     } else if (navId === 'maps' && window.WorldMapsCenter) {

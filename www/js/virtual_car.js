@@ -188,8 +188,74 @@ const VirtualCarSimulator = (function () {
     let spaces = false;
     let activeTxHeader = '7DF';
     let tcmFaults = ['P0741', 'P0841'];
+    let bcmKeylessFaults = ['B1004', 'B11D8', 'B1422']; // Hidden moisture handle lockout, LF antenna drop, FL window upper stop lost
+    let bcmState = {
+        faultMode: 'moisture_lockout', // 'moisture_lockout' | 'broken_wire' | 'sensor_dead' | 'healthy'
+        selectiveUnlock: false,        // false = All Doors, true = Driver Door Only
+        globalWindowCloseCoded: false,
+        handleComfortCloseCoded: false,
+        autoMirrorFoldCoded: true,
+        doorsLocked: false,
+        handles: {
+            FL: { unlockTouched: false, lockTouched: false, lockedOut: true, lfOk: true, wireOk: true },
+            FR: { unlockTouched: false, lockTouched: false, lockedOut: false, lfOk: true, wireOk: true },
+            RL: { unlockTouched: false, lockTouched: false, lockedOut: false, lfOk: true, wireOk: true },
+            RR: { unlockTouched: false, lockTouched: false, lockedOut: false, lfOk: true, wireOk: true }
+        },
+        trunkLfOk: true,
+        windows: {
+            FL: { openPct: 45, calibrated: false },
+            FR: { openPct: 30, calibrated: true },
+            RL: { openPct: 20, calibrated: true },
+            RR: { openPct: 25, calibrated: true },
+            SR: { openPct: 35, calibrated: true }
+        }
+    };
     let simClutchSlipActive = false;
     const tStart = Date.now();
+
+    const BCM_TX_HEADERS = new Set([
+        '765', '752', '652', '70E', '710', '74A', '74B', '74C', '74D',
+        '6F1', '755', '744', '745', '746', '747', '743', '750',
+        '726', '731', '740', '741', '7A0', '7A5', '241', '760'
+    ]);
+
+    function setBcmFaultMode(mode = 'moisture_lockout') {
+        bcmState.faultMode = mode;
+        if (mode === 'healthy') {
+            bcmKeylessFaults = [];
+            bcmState.handles.FL = { unlockTouched: false, lockTouched: false, lockedOut: false, lfOk: true, wireOk: true };
+            bcmState.windows.FL.calibrated = true;
+        } else if (mode === 'broken_wire') {
+            bcmKeylessFaults = ['B1004', 'B11D8', 'B1110'];
+            bcmState.handles.FL = { unlockTouched: false, lockTouched: false, lockedOut: true, lfOk: false, wireOk: false };
+        } else if (mode === 'sensor_dead') {
+            bcmKeylessFaults = ['B1004'];
+            bcmState.handles.FL = { unlockTouched: false, lockTouched: false, lockedOut: true, lfOk: true, wireOk: true };
+        } else {
+            bcmKeylessFaults = ['B1004', 'B11D8', 'B1422'];
+            bcmState.handles.FL = { unlockTouched: false, lockTouched: false, lockedOut: true, lfOk: true, wireOk: true };
+            bcmState.windows.FL.calibrated = false;
+        }
+        return getBcmSnapshot();
+    }
+
+    function triggerSimulatedHandleTouch(door = 'FL', sensor = 'unlock', active = true) {
+        const h = bcmState.handles[door];
+        if (!h) return getBcmSnapshot();
+        if (door === 'FL' && (bcmState.faultMode === 'broken_wire' || bcmState.faultMode === 'sensor_dead' || h.lockedOut)) {
+            h.unlockTouched = false;
+            h.lockTouched = false;
+        } else {
+            if (sensor === 'lock') h.lockTouched = !!active;
+            else h.unlockTouched = !!active;
+        }
+        return getBcmSnapshot();
+    }
+
+    function getBcmSnapshot() {
+        return JSON.parse(JSON.stringify({ ...bcmState, bcmKeylessFaults }));
+    }
 
     function setScenario(key, preserveCustomCar = false) {
         if (!SCENARIOS[key]) key = 'healthy';
@@ -430,8 +496,11 @@ const VirtualCarSimulator = (function () {
         // UDS Multi-ECU ReadDTCInformation (19 02 FF) & Clear (14 FF FF FF)
         if (cmd === '1902FF' || cmd === '190208') {
             const isTcm = activeTxHeader === '7E1' || activeTxHeader === '02' || activeTxHeader === '18';
-            const list = isTcm ? (activeKey === 'healthy' ? [] : tcmFaults) : confirmed;
-            const canId = isTcm ? '7E9' : '7E8';
+            const isBcm = BCM_TX_HEADERS.has(activeTxHeader);
+            const list = isTcm
+                ? (activeKey === 'healthy' ? [] : tcmFaults)
+                : (isBcm ? bcmKeylessFaults : confirmed);
+            const canId = isTcm ? '7E9' : (isBcm ? '76D' : '7E8');
             if (!list.length) return fmt('5902FF', canId);
             const dtcEntries = list.map(c => encodeDTCBytes(c) + '002F').join('');
             return fmt('5902FF' + dtcEntries, canId);
@@ -441,8 +510,38 @@ const VirtualCarSimulator = (function () {
                 tcmFaults = [];
                 return fmt('54', '7E9');
             }
+            if (BCM_TX_HEADERS.has(activeTxHeader)) {
+                if (bcmState.faultMode === 'moisture_lockout') {
+                    // Clearing hidden moisture/voltage lockout restores driver door handle immediately!
+                    bcmKeylessFaults = [];
+                    bcmState.handles.FL.lockedOut = false;
+                    bcmState.faultMode = 'healthy';
+                } else if (bcmState.faultMode === 'broken_wire') {
+                    // Hardware wire break re-sets B11D8 on next poll
+                    bcmKeylessFaults = ['B11D8'];
+                } else {
+                    bcmKeylessFaults = [];
+                }
+                return fmt('54', '76D');
+            }
             confirmed = []; pending = []; permanent = [];
             return fmt('54', '7E8');
+        }
+
+        // Universal BCM / Keyless Handle & Comfort Window Live Telemetry DIDs (22 B0 10..15)
+        if (cmd === '22B010') { // 4 Door Handle Capacitive Sensors: [FL_bitmask, FR_bitmask, RL_bitmask, RR_bitmask]
+            const encH = (h) => (h.unlockTouched ? 1 : 0) | (h.lockTouched ? 2 : 0) | (h.lockedOut ? 4 : 0) | (h.wireOk ? 8 : 0);
+            return fmt(`62B010${toHex(encH(bcmState.handles.FL))}${toHex(encH(bcmState.handles.FR))}${toHex(encH(bcmState.handles.RL))}${toHex(encH(bcmState.handles.RR))}`, '76D');
+        }
+        if (cmd === '22B011') { // Exterior LF Antennas + Central Locking + Selective Unlock
+            const lfMask = (bcmState.handles.FL.lfOk ? 1 : 0) | (bcmState.handles.FR.lfOk ? 2 : 0) | (bcmState.handles.RL.lfOk ? 4 : 0) | (bcmState.handles.RR.lfOk ? 8 : 0) | (bcmState.trunkLfOk ? 16 : 0);
+            const lockByte = (bcmState.doorsLocked ? 1 : 0) | (bcmState.selectiveUnlock ? 2 : 0) | (bcmState.handles.FL.wireOk ? 4 : 0);
+            return fmt(`62B011${toHex(lfMask)}${toHex(lockByte)}`, '76D');
+        }
+        if (cmd === '22B012') { // 4 Windows + Sunroof Open % + Anti-Pinch Calibrated Bitmask
+            const w = bcmState.windows;
+            const calMask = (w.FL.calibrated ? 1 : 0) | (w.FR.calibrated ? 2 : 0) | (w.RL.calibrated ? 4 : 0) | (w.RR.calibrated ? 8 : 0) | (w.SR.calibrated ? 16 : 0);
+            return fmt(`62B012${toHex(w.FL.openPct)}${toHex(w.FR.openPct)}${toHex(w.RL.openPct)}${toHex(w.RR.openPct)}${toHex(w.SR.openPct)}${toHex(calMask)}`, '76D');
         }
 
         // Gearbox / Transmission Live UDS DIDs (TCM 0x7E1 -> 0x7E9)
@@ -496,10 +595,42 @@ const VirtualCarSimulator = (function () {
             return fmt(`624002${toHex(1850, 2)}${toHex(38 + 40)}`, '7EC');
         }
 
-        if (cmd.startsWith('2E')) return fmt(`6E${cmd.slice(2, 6)}`);
+        if (cmd.startsWith('2E')) {
+            if (cmd.includes('05BB') || cmd.includes('0601') || cmd.includes('3110') || cmd.includes('7261') || cmd.includes('B020')) {
+                bcmState.globalWindowCloseCoded = cmd.endsWith('01');
+            }
+            if (cmd.includes('05BC') || cmd.includes('B021')) {
+                bcmState.handleComfortCloseCoded = cmd.endsWith('01');
+            }
+            if (cmd.includes('05DF') || cmd.includes('B022') || cmd.includes('0602')) {
+                bcmState.selectiveUnlock = cmd.endsWith('01');
+            }
+            return fmt(`6E${cmd.slice(2, 6)}`, BCM_TX_HEADERS.has(activeTxHeader) ? '76D' : '7E8');
+        }
         if (cmd.startsWith('3101')) {
             if (cmd.includes('0F11')) activeActuationBoost.fanOn = !activeActuationBoost.fanOn;
-            return fmt(`7101${cmd.slice(4, 8)}00`, activeTxHeader === '7E1' ? '7E9' : '7E8');
+            if (cmd.includes('B001')) { bcmState.doorsLocked = true; }
+            if (cmd.includes('B002')) { bcmState.doorsLocked = false; }
+            if (cmd.includes('B003')) { bcmState.doorsLocked = false; }
+            if (cmd.includes('0501') || cmd.includes('B020')) {
+                bcmState.doorsLocked = true;
+                Object.keys(bcmState.windows).forEach(k => { bcmState.windows[k].openPct = 0; });
+            }
+            if (cmd.includes('B025')) {
+                bcmState.windows.FL.openPct = 45;
+                bcmState.windows.FR.openPct = 35;
+                bcmState.windows.RL.openPct = 25;
+                bcmState.windows.RR.openPct = 30;
+                bcmState.windows.SR.openPct = 40;
+            }
+            if (cmd.includes('B030')) { Object.keys(bcmState.windows).forEach(k => { bcmState.windows[k].calibrated = true; bcmState.windows[k].openPct = 0; }); }
+            if (cmd.includes('B031')) { bcmState.windows.FL.calibrated = true; bcmState.windows.FL.openPct = 0; }
+            if (cmd.includes('B032')) { bcmState.windows.FR.calibrated = true; bcmState.windows.FR.openPct = 0; }
+            if (cmd.includes('B033')) { bcmState.windows.RL.calibrated = true; bcmState.windows.RL.openPct = 0; }
+            if (cmd.includes('B034')) { bcmState.windows.RR.calibrated = true; bcmState.windows.RR.openPct = 0; }
+            if (cmd.includes('B035')) { bcmState.windows.SR.calibrated = true; bcmState.windows.SR.openPct = 0; }
+            const respCan = activeTxHeader === '7E1' ? '7E9' : (BCM_TX_HEADERS.has(activeTxHeader) ? '76D' : '7E8');
+            return fmt(`7101${cmd.slice(4, 8)}00`, respCan);
         }
 
         return 'NO DATA';
@@ -513,6 +644,9 @@ const VirtualCarSimulator = (function () {
         isTamperSimulated,
         setClutchSlipSimulation: function (v) { simClutchSlipActive = !!v; return simClutchSlipActive; },
         isClutchSlipSimulated: function () { return simClutchSlipActive; },
+        setBcmFaultMode,
+        triggerSimulatedHandleTouch,
+        getBcmSnapshot,
         getActiveScenarioKey: function () { return activeKey; },
         getActiveScenario: getEffectiveVehicle,
         sample,

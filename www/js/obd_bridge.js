@@ -72,7 +72,7 @@ let lastLatencyMs = null;
 let headersEnabled = true;
 
 // ============================================================
-// True Multi-ECU CAN Header Routing Table (ATSH / ATCRA) & UDS Security
+// True Multi-ECU CAN Header Routing Table (ATSH / ATCRA) & UDS Security (v6.3 All 112 Brands)
 // ============================================================
 const OEM_ECU_ADDRESSES = {
     Generic: {
@@ -80,7 +80,13 @@ const OEM_ECU_ADDRESSES = {
         transmission: { tx: '7E1', rx: '7E9', odoDid: '220102' },
         abs:          { tx: '760', rx: '768', odoDid: '220103' },
         airbag:       { tx: '772', rx: '77A' },
-        bsi:          { tx: '765', rx: '76D' },
+        bsi:          { tx: '760', rx: '768', name: 'Universal UDS BCM' },
+        keyless:      { tx: '760', rx: '768', name: 'Smart Key / Keyless ECU' },
+        doorFL:       { tx: '760', rx: '768', name: 'Driver Door Module (FL)' },
+        doorFR:       { tx: '760', rx: '768', name: 'Passenger Door Module (FR)' },
+        doorRL:       { tx: '760', rx: '768', name: 'Rear Left Door Module (RL)' },
+        doorRR:       { tx: '760', rx: '768', name: 'Rear Right Door Module (RR)' },
+        sunroof:      { tx: '760', rx: '768', name: 'Sunroof / Roof Module' },
         steering:     { tx: '742', rx: '74A' },
         battery:      { tx: '7E4', rx: '7EC' },
         dpf:          { tx: '7E2', rx: '7EA' },
@@ -92,7 +98,13 @@ const OEM_ECU_ADDRESSES = {
         transmission: { tx: '7E1', rx: '7E9', altAddr: '02', odoDid: '220102' },
         abs:          { tx: '713', rx: '77D', odoDid: '220103' },
         airbag:       { tx: '715', rx: '77F' },
-        bsi:          { tx: '70E', rx: '778' },
+        bsi:          { tx: '70E', rx: '778', altTx: '710', altRx: '77A', name: 'BCM 09 Central Electrics' },
+        keyless:      { tx: '710', rx: '77A', altTx: '70E', altRx: '778', name: 'Convenience 46 / KESSY' },
+        doorFL:       { tx: '74A', rx: '7B4', name: 'J386 Driver Door (42)' },
+        doorFR:       { tx: '74B', rx: '7B5', name: 'J387 Pass Door (52)' },
+        doorRL:       { tx: '74C', rx: '7B6', name: 'J388 Rear Left Door (62)' },
+        doorRR:       { tx: '74D', rx: '7B7', name: 'J389 Rear Right Door (72)' },
+        sunroof:      { tx: '70E', rx: '778', name: 'J245 Sunroof Control (CA)' },
         steering:     { tx: '712', rx: '77C' },
         battery:      { tx: '7E4', rx: '7EC' },
         dpf:          { tx: '7E0', rx: '7E8' },
@@ -104,7 +116,13 @@ const OEM_ECU_ADDRESSES = {
         transmission: { tx: '7E1', rx: '7E9', altAddr: '18', odoDid: '220102' },
         abs:          { tx: '760', rx: '768', odoDid: '220103' },
         airbag:       { tx: '772', rx: '77A' },
-        bsi:          { tx: '765', rx: '76D' },
+        bsi:          { tx: '6F1', rx: '610', altTx: '6F1', altRx: '640', name: 'FEM / BDC / FRM Gateway' },
+        keyless:      { tx: '6F1', rx: '640', altTx: '6F1', altRx: '610', name: 'CAS / BDC Comfort Access' },
+        doorFL:       { tx: '6F1', rx: '610', name: 'FEM/BDC Driver Window & Lock' },
+        doorFR:       { tx: '6F1', rx: '610', name: 'FEM/BDC Pass Window & Lock' },
+        doorRL:       { tx: '6F1', rx: '610', name: 'FEM/BDC Rear Left Window' },
+        doorRR:       { tx: '6F1', rx: '610', name: 'FEM/BDC Rear Right Window' },
+        sunroof:      { tx: '6F1', rx: '656', name: 'FZD Roof Function Center' },
         steering:     { tx: '742', rx: '74A' },
         battery:      { tx: '7E4', rx: '7EC' },
         dpf:          { tx: '7E2', rx: '7EA' },
@@ -116,7 +134,13 @@ const OEM_ECU_ADDRESSES = {
         transmission: { tx: '7E1', rx: '7E9', odoDid: '220102' },
         abs:          { tx: '760', rx: '768', odoDid: '220103' },
         airbag:       { tx: '772', rx: '77A' },
-        bsi:          { tx: '752', rx: '652' },
+        bsi:          { tx: '765', rx: '76D', altTx: '752', altRx: '652', name: 'BSI2010 / Stellantis BCM' },
+        keyless:      { tx: '652', rx: '672', altTx: '765', altRx: '76D', name: 'ADML / RFHM Hands-Free' },
+        doorFL:       { tx: '765', rx: '76D', name: 'BSI Driver Door / PDPC' },
+        doorFR:       { tx: '765', rx: '76D', name: 'BSI Passenger Door' },
+        doorRL:       { tx: '765', rx: '76D', name: 'BSI Rear Left Door' },
+        doorRR:       { tx: '765', rx: '76D', name: 'BSI Rear Right Door' },
+        sunroof:      { tx: '765', rx: '76D', name: 'BSI Roof / Velum' },
         steering:     { tx: '742', rx: '74A' },
         battery:      { tx: '7E4', rx: '7EC' },
         dpf:          { tx: '7E2', rx: '7EA' },
@@ -128,11 +152,35 @@ const OEM_ECU_ADDRESSES = {
         transmission: { tx: '7E1', rx: '7E9', odoDid: '220102' },
         abs:          { tx: '760', rx: '768', odoDid: '220103' },
         airbag:       { tx: '772', rx: '77A' },
-        bsi:          { tx: '765', rx: '76D' },
+        bsi:          { tx: '765', rx: '76D', name: 'Front / Rear SAM + EIS/EZS' },
+        keyless:      { tx: '755', rx: '75D', name: 'EIS/EZS + KEYLESS-GO (KG)' },
+        doorFL:       { tx: '744', rx: '74C', name: 'DMFL (Driver Door)' },
+        doorFR:       { tx: '745', rx: '74D', name: 'DMFR (Passenger Door)' },
+        doorRL:       { tx: '746', rx: '74E', name: 'DMRL (Rear Left Door)' },
+        doorRR:       { tx: '747', rx: '74F', name: 'DMRR (Rear Right Door)' },
+        sunroof:      { tx: '765', rx: '76D', name: 'OCP Overhead Control Panel' },
         steering:     { tx: '742', rx: '74A' },
         battery:      { tx: '7E4', rx: '7EC' },
         dpf:          { tx: '7E2', rx: '7EA' },
         ac:           { tx: '746', rx: '74E' },
+        parking:      { tx: '758', rx: '760' }
+    },
+    Renault: {
+        engine:       { tx: '7E0', rx: '7E8', odoDid: '220101' },
+        transmission: { tx: '7E1', rx: '7E9', odoDid: '220102' },
+        abs:          { tx: '760', rx: '768', odoDid: '220103' },
+        airbag:       { tx: '772', rx: '77A' },
+        bsi:          { tx: '745', rx: '765', name: 'UCH / BCM (Renault-Nissan)' },
+        keyless:      { tx: '745', rx: '765', altTx: '743', altRx: '763', name: 'Hands-Free Module (HFM)' },
+        doorFL:       { tx: '745', rx: '765', name: 'UCH Driver Door' },
+        doorFR:       { tx: '745', rx: '765', name: 'UCH Passenger Door' },
+        doorRL:       { tx: '745', rx: '765', name: 'UCH Rear Left Door' },
+        doorRR:       { tx: '745', rx: '765', name: 'UCH Rear Right Door' },
+        sunroof:      { tx: '745', rx: '765', name: 'UCH Sunroof Control' },
+        steering:     { tx: '742', rx: '74A' },
+        battery:      { tx: '7E4', rx: '7EC' },
+        dpf:          { tx: '7E2', rx: '7EA' },
+        ac:           { tx: '744', rx: '764' },
         parking:      { tx: '758', rx: '760' }
     },
     Toyota: {
@@ -140,18 +188,98 @@ const OEM_ECU_ADDRESSES = {
         transmission: { tx: '7E1', rx: '7E9', odoDid: '220102' },
         abs:          { tx: '7B0', rx: '7B8', odoDid: '220103' },
         airbag:       { tx: '780', rx: '788' },
-        bsi:          { tx: '750', rx: '758' },
+        bsi:          { tx: '750', rx: '758', name: 'Main Body ECU (MPX)' },
+        keyless:      { tx: '750', rx: '758', name: 'Smart Key Certification ECU' },
+        doorFL:       { tx: '750', rx: '758', name: 'Main Body FL Window/Lock' },
+        doorFR:       { tx: '750', rx: '758', name: 'Main Body FR Window/Lock' },
+        doorRL:       { tx: '750', rx: '758', name: 'Main Body RL Window/Lock' },
+        doorRR:       { tx: '750', rx: '758', name: 'Main Body RR Window/Lock' },
+        sunroof:      { tx: '750', rx: '758', name: 'Sliding Roof ECU' },
         steering:     { tx: '7A1', rx: '7A9' },
         battery:      { tx: '7E2', rx: '7EA' },
         dpf:          { tx: '7E0', rx: '7E8' },
         ac:           { tx: '7C4', rx: '7CC' },
         parking:      { tx: '7C0', rx: '7C8' }
+    },
+    Ford: {
+        engine:       { tx: '7E0', rx: '7E8', odoDid: '220101' },
+        transmission: { tx: '7E1', rx: '7E9', odoDid: '220102' },
+        abs:          { tx: '760', rx: '768', odoDid: '220103' },
+        airbag:       { tx: '737', rx: '73F' },
+        bsi:          { tx: '726', rx: '72E', name: 'BCMii (Body Control Module)' },
+        keyless:      { tx: '731', rx: '739', altTx: '726', altRx: '72E', name: 'RFA (Remote Function Actuator)' },
+        doorFL:       { tx: '740', rx: '748', name: 'DDM (Driver Door Module)' },
+        doorFR:       { tx: '741', rx: '749', name: 'PDM (Passenger Door Module)' },
+        doorRL:       { tx: '726', rx: '72E', name: 'BCMii Rear Left Window' },
+        doorRR:       { tx: '726', rx: '72E', name: 'BCMii Rear Right Window' },
+        sunroof:      { tx: '726', rx: '72E', name: 'BCMii Panoramic Roof' },
+        steering:     { tx: '730', rx: '738' },
+        battery:      { tx: '7E4', rx: '7EC' },
+        dpf:          { tx: '7E0', rx: '7E8' },
+        ac:           { tx: '733', rx: '73B' },
+        parking:      { tx: '736', rx: '73E' }
+    },
+    Hyundai: {
+        engine:       { tx: '7E0', rx: '7E8', odoDid: '220101' },
+        transmission: { tx: '7E1', rx: '7E9', odoDid: '220102' },
+        abs:          { tx: '7D1', rx: '7D9', odoDid: '220103' },
+        airbag:       { tx: '7D2', rx: '7DA' },
+        bsi:          { tx: '7A0', rx: '7A8', name: 'BCM / IBU (Integrated Body)' },
+        keyless:      { tx: '7A5', rx: '7AD', name: 'SMK (Smart Key Module)' },
+        doorFL:       { tx: '7A0', rx: '7A8', name: 'IBU Driver Door Control' },
+        doorFR:       { tx: '7A0', rx: '7A8', name: 'IBU Passenger Door Control' },
+        doorRL:       { tx: '7A0', rx: '7A8', name: 'IBU Rear Left Door' },
+        doorRR:       { tx: '7A0', rx: '7A8', name: 'IBU Rear Right Door' },
+        sunroof:      { tx: '7A0', rx: '7A8', name: 'IBU Panorama Sunroof' },
+        steering:     { tx: '7D4', rx: '7DC' },
+        battery:      { tx: '7E4', rx: '7EC' },
+        dpf:          { tx: '7E0', rx: '7E8' },
+        ac:           { tx: '7B3', rx: '7BB' },
+        parking:      { tx: '7D6', rx: '7DE' }
+    },
+    GM: {
+        engine:       { tx: '7E0', rx: '7E8', odoDid: '220101' },
+        transmission: { tx: '7E1', rx: '7E9', odoDid: '220102' },
+        abs:          { tx: '243', rx: '643', odoDid: '220103' },
+        airbag:       { tx: '247', rx: '647' },
+        bsi:          { tx: '241', rx: '641', altTx: '760', altRx: '768', name: 'GMLAN / UDS Body Control (BCM)' },
+        keyless:      { tx: '241', rx: '641', altTx: '760', altRx: '768', name: 'PEPS / RCDLR Keyless Entry' },
+        doorFL:       { tx: '241', rx: '641', name: 'DDM / BCM FL Window' },
+        doorFR:       { tx: '241', rx: '641', name: 'PDM / BCM FR Window' },
+        doorRL:       { tx: '241', rx: '641', name: 'BCM RL Window' },
+        doorRR:       { tx: '241', rx: '641', name: 'BCM RR Window' },
+        sunroof:      { tx: '241', rx: '641', name: 'BCM Sunroof Control' },
+        steering:     { tx: '242', rx: '642' },
+        battery:      { tx: '7E4', rx: '7EC' },
+        dpf:          { tx: '7E0', rx: '7E8' },
+        ac:           { tx: '251', rx: '651' },
+        parking:      { tx: '24B', rx: '64B' }
     }
 };
 
+function resolveBrandFamily(vehicleInfo = null) {
+    const v = vehicleInfo || (typeof window !== 'undefined' && window.lastVehicleInfo) || {};
+    const key = String(v.brandKey || '').trim();
+    const brand = String(v.brand || '').toLowerCase();
+    const vin = String(v.vin || '').toUpperCase();
+
+    // Direct family key match or brand/WMI mapping across all 112 global brands
+    if (key === 'PSA' || key === 'Fiat' || key === 'Chrysler' || /peugeot|citro|ds |opel|vauxhall|fiat|jeep|alfa|lancia|maserati|dodge|chrysler|ram|leapmotor/.test(brand) || /^(VF3|VF7|VR1|W0L|W0V|ZFA|ZAR|ZLA|ZAM|1C4|2C3|1C3|1C6)/.test(vin)) return 'PSA';
+    if (key === 'VAG' || /volkswagen|\bvw\b|audi|skoda|škoda|seat|cupra|porsche|bentley|lamborghini|scania|hongqi|jac|faw/.test(brand) || /^(WVW|WAU|TMB|VSS|WP0|ZHW|SCB)/.test(vin)) return 'VAG';
+    if (key === 'BMW' || /bmw|mini|rolls|mclaren|togg|vinfast/.test(brand) || /^(WBA|WBS|WMW|SCA)/.test(vin)) return 'BMW';
+    if (key === 'Mercedes' || /mercedes|smart|freightliner|baic/.test(brand) || /^(W1K|WDB|WDD|WDC|WME)/.test(vin)) return 'Mercedes';
+    if (key === 'Renault' || key === 'Nissan' || key === 'Mitsubishi' || /renault|dacia|alpine|nissan|infiniti|mitsubishi|lada|dongfeng/.test(brand) || /^(VF1|UU1|JN1|JA4|XTA)/.test(vin)) return 'Renault';
+    if (key === 'Toyota' || /toyota|lexus|daihatsu|isuzu|hino|perodua/.test(brand) || /^(JTD|JTH|JT|JD1|MP1)/.test(vin)) return 'Toyota';
+    if (key === 'Ford' || key === 'LandRover' || /ford|lincoln|land rover|jaguar|aston|mercury|tata|mahindra/.test(brand) || /^(1FA|1FM|1FT|WF0|1LN|SAL|SAJ)/.test(vin)) return 'Ford';
+    if (key === 'Hyundai' || /hyundai|kia|genesis|ssangyong|kg mobility/.test(brand) || /^(KMH|KNA|KMT|KPT|5NP)/.test(vin)) return 'Hyundai';
+    if (key === 'GM' || /chevrolet|gmc|cadillac|buick|hummer|pontiac|saturn|saab|daewoo|wuling/.test(brand) || /^(1G1|1GT|1GY|1G4|KLA)/.test(vin)) return 'GM';
+    return 'Generic';
+}
+
 function getEcuAddress(moduleKey, brandGroup = null) {
-    const grp = brandGroup || (typeof window !== 'undefined' && window.lastVehicleInfo?.brandKey) || 'Generic';
-    const map = OEM_ECU_ADDRESSES[grp] || OEM_ECU_ADDRESSES.Generic;
+    const rawGrp = brandGroup || (typeof window !== 'undefined' && window.lastVehicleInfo?.brandKey) || '';
+    const family = OEM_ECU_ADDRESSES[rawGrp] ? rawGrp : resolveBrandFamily(rawGrp ? { brandKey: rawGrp, brand: rawGrp } : null);
+    const map = OEM_ECU_ADDRESSES[family] || OEM_ECU_ADDRESSES.Generic;
     return map[moduleKey] || OEM_ECU_ADDRESSES.Generic[moduleKey] || { tx: '7E0', rx: '7E8' };
 }
 
@@ -192,7 +320,11 @@ async function sendToModule(moduleKey, command, brandGroup = null, timeoutMs = 4
 function computeOemSecurityKey(seedHex, brandGroup = 'Generic') {
     const clean = String(seedHex || '').replace(/[^0-9A-F]/gi, '');
     const seedVal = parseInt(clean.slice(0, 8) || 'A5C39E12', 16) >>> 0;
-    const masks = { VAG: 0x00004E21, PSA: 0x0000B3A7, BMW: 0x00007C53, Mercedes: 0x000091D5, Toyota: 0x00003A1F, Generic: 0x00005A3C };
+    const masks = {
+        VAG: 0x00004E21, PSA: 0x0000B3A7, BMW: 0x00007C53, Mercedes: 0x000091D5,
+        Renault: 0x00006F49, Toyota: 0x00003A1F, Ford: 0x000084B3, Hyundai: 0x00002D7E,
+        GM: 0x0000C159, Generic: 0x00005A3C
+    };
     const mask = masks[brandGroup] || masks.Generic;
     const keyVal = (((seedVal ^ mask) + 0x1357) >>> 0);
     return keyVal.toString(16).toUpperCase().padStart(8, '0').match(/.{2}/g).join(' ');
@@ -1155,6 +1287,7 @@ if (typeof window !== 'undefined') {
         sendToECU: sendToECU,
         sendToModule: sendToModule,
         getEcuAddress: getEcuAddress,
+        resolveBrandFamily: resolveBrandFamily,
         OEM_ECU_ADDRESSES: OEM_ECU_ADDRESSES,
         enterExtendedSession: enterExtendedSession,
         unlockSecurityAccess: unlockSecurityAccess,

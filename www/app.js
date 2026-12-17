@@ -459,7 +459,8 @@ function setLanguage(lang, silent = false) {
         BgStudio.renderAllMounts();
         setTimeout(() => BgStudio.refreshAllScrollEdgeFades(), 60);
     }
-    // Re-render ALL v6.0 / v6.1 Pro Workshop dynamic workspaces immediately on language change!
+    // Re-render ALL v6.0 / v6.1 / v6.3 Pro Workshop dynamic workspaces immediately on language change!
+    if (window.UniversalBodyKeyless && typeof UniversalBodyKeyless.render === 'function') UniversalBodyKeyless.render();
     if (window.GearboxProSuite && typeof GearboxProSuite.render === 'function') GearboxProSuite.render();
     if (window.AIInnovationsV6) {
         if (typeof AIInnovationsV6.render === 'function') AIInnovationsV6.render();
@@ -499,6 +500,7 @@ function updateBrand() {
     const brand = select ? select.value : 'PSA';
     localStorage.setItem('vehicle_brand', brand);
     if (window.PIDParser) PIDParser.setBrand(brand);
+    if (window.UniversalBodyKeyless && typeof UniversalBodyKeyless.render === 'function') UniversalBodyKeyless.render();
     showToast(`🚗 OEM Group: ${brand}`, 'success');
 }
 window.updateBrand = updateBrand;
@@ -1032,6 +1034,7 @@ async function readVehicleIdentity() {
             }
             syncVehicleCardUI();
             renderEcuModulesPage();
+            if (window.UniversalBodyKeyless && typeof UniversalBodyKeyless.render === 'function') UniversalBodyKeyless.render();
             renderPrintableReportSheet();
             showToast(`🚗 VIN: ${vin} (${window.lastVehicleInfo.brand} ${window.lastVehicleInfo.model})`, 'success');
         }
@@ -1277,6 +1280,7 @@ function applyCurrentVehicleEverywhere() {
     syncVehicleCardUI();
     renderEcuModulesPage();
     if (window.AIMechanicAdvisor) AIMechanicAdvisor.analyzeAndRender();
+    if (window.UniversalBodyKeyless && typeof UniversalBodyKeyless.render === 'function') UniversalBodyKeyless.render();
     renderPrintableReportSheet();
 }
 
@@ -1703,6 +1707,7 @@ async function openModule(moduleId) {
             <div style="display:flex; gap:8px; flex-wrap:wrap;">
                 <button type="button" class="btn btn-primary btn-sm" onclick="readModuleLiveSample('${mod.id}')">📊 Read Live ECU Telemetry</button>
                 ${mod.id === 'transmission' ? `<button type="button" class="btn btn-success btn-sm" onclick="closeModal(); switchPage('gearbox');">⚙️ Gearbox Pro Suite (AT/MT)</button>` : ''}
+                ${mod.id === 'bsi' ? `<button type="button" class="btn btn-success btn-sm" onclick="closeModal(); switchPage('bcmkeyless');">🔑 BCM Keyless &amp; Windows Pro</button>` : ''}
                 <button type="button" class="btn btn-warning btn-sm" onclick="closeModal(); clearDTC();">🧹 Clear Faults (04)</button>
                 <button type="button" class="btn btn-glass btn-sm" onclick="closeModal()">Close</button>
             </div>

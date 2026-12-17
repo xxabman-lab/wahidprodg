@@ -126,6 +126,10 @@
             </button>
 
             <div class="nav-group-label" data-lang="nav_adv">وظائف الورش المتقدمة</div>
+            <button type="button" class="nav-item" data-page="bcmkeyless" onclick="switchPage('bcmkeyless')">
+                <span class="nav-icon">🔑</span>
+                <span class="nav-text" data-text="bcmkeyless">البصمة والنوافذ (BCM Pro)</span>
+            </button>
             <button type="button" class="nav-item" data-page="gearbox" onclick="switchPage('gearbox')">
                 <span class="nav-icon">⚙️</span>
                 <span class="nav-text" data-text="gearbox">علبة السرعة (بواط فيتاس)</span>
@@ -1212,7 +1216,16 @@
                 </div>
             </section>
 
-            <!-- ==================== 14. COMPLETE GEARBOX / TRANSMISSION PRO SUITE (AT & MT) ==================== -->
+            <!-- ==================== 14. UNIVERSAL MULTI-BRAND BCM, KEYLESS & COMFORT WINDOW PRO (v6.3) ==================== -->
+            <section class="page page-content" id="bcmkeylessPage">
+                <div class="page-title-card pro-panel">
+                    <h2 data-lang="bcm_page_title">🔑 وحدة الهيكل (BCM)، الدخول بالبصمة وإغلاق النوافذ التلقائي (جميع الماركات)</h2>
+                    <p class="panel-helper-text" data-lang="bcm_page_sub">توجيه CAN تلقائي لوحدة BCM والبصمة لجميع الـ 112 ماركة، فحص مقبض باب السائق وحساسات اللمس، معايرة النوافذ Anti-Pinch، والإغلاق التلقائي بضغطة واحدة أو عند الابتعاد.</p>
+                </div>
+                <div id="bcmKeylessWorkspace"></div>
+            </section>
+
+            <!-- ==================== 15. COMPLETE GEARBOX / TRANSMISSION PRO SUITE (AT & MT) ==================== -->
             <section class="page page-content" id="gearboxPage">
                 <div class="page-title-card pro-panel">
                     <h2 data-lang="gearbox_page_title">⚙️ منظومة فحص علبة السرعة الكاملة — بواط فيتاس الأوتوماتيك واليدوي</h2>
@@ -1281,6 +1294,7 @@
             <button type="button" class="dock-btn" data-dock="battery" onclick="switchPage('battery')"><span>🔋</span><small data-lang="dock_battery">البطارية</small></button>
             <button type="button" class="dock-btn" data-dock="aiadvisor" onclick="switchPage('aiadvisor')"><span>🤖</span><small data-lang="dock_aiadvisor">المساعد AI</small></button>
             <button type="button" class="dock-btn" data-dock="reports" onclick="switchPage('reports')"><span>📄</span><small data-lang="dock_reports">تقرير PDF</small></button>
+            <button type="button" class="dock-btn" data-dock="bcmkeyless" onclick="switchPage('bcmkeyless')"><span>🔑</span><small data-lang="dock_bcmkeyless">البصمة BCM</small></button>
             <button type="button" class="dock-btn" data-dock="gearbox" onclick="switchPage('gearbox')"><span>⚙️</span><small data-lang="dock_gearbox">بواط فيتاس</small></button>
             <button type="button" class="dock-btn" data-dock="innovations" onclick="switchPage('innovations')"><span>🚀</span><small data-lang="dock_innovations">ابتكارات AI</small></button>
             <button type="button" class="dock-btn" data-dock="modules" onclick="switchPage('modules')"><span>🔌</span><small data-lang="dock_modules">وحدات ECU</small></button>
@@ -1516,6 +1530,8 @@
     <script src="js/owner_control.js"></script>
     <script src="js/world_maps_center.js"></script>
     <script src="js/gearbox_pro.js"></script>
+    <script src="js/smart_key_proximity.js"></script>
+    <script src="js/universal_body_keyless.js"></script>
     <script src="js/workshop_v6.js"></script>
     <script src="js/ai_innovations_v6.js"></script>
 

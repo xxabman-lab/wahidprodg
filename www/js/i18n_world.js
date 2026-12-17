@@ -1466,8 +1466,100 @@ const COMPACT_WORLD = {
     }
 };
 
+const V63_BCM_KEYLESS_EN = {
+    bcmkeyless: 'BCM, Keyless & Windows Pro',
+    dock_bcmkeyless: 'BCM Keyless',
+    bcm_page_title: '🔑 Universal Body Control (BCM), Keyless Entry & Comfort Window Pro',
+    bcm_page_sub: 'Multi-brand BCM / Keyless CAN Auto-Router (112 Brands), Driver Door Handle Touch Tester, Active Lock Tests, Global Window Roll-Up, Anti-Pinch Calibration & Walk-Away Auto-Close.',
+    bcm_router_title: 'Multi-Brand BCM & Keyless Auto-Router',
+    bcm_tab_handles: 'Keyless Door Handle & Lock Tester',
+    bcm_tab_windows: 'Comfort Windows & Anti-Pinch',
+    bcm_tab_walkaway: 'Walk-Away Auto-Close (Proximity)',
+    bcm_onetap_btn: '1-Tap Lock & Close All 4 Windows',
+    bcm_dtc_section_title: 'Hidden BCM / Keyless Fault Scanner & Reset',
+    bcm_scan_btn: 'Scan BCM / Keyless DTCs',
+    bcm_clear_btn: 'Clear & Reset Lockout (14)',
+    bcm_live_sensors_btn: 'Live Handle Sensors',
+    bcm_handle_matrix_title: 'Live Side-by-Side Door Handle & LF Antenna Comparison',
+    bcm_selective_unlock_lbl: 'Selective Unlocking (Driver Door Only vs All Doors) — UDS 2E',
+    bcm_win_live_title: 'All 4 Windows + Sunroof Live Status & 1-Tap Comfort Roll-Up',
+    bcm_calib_all_btn: 'Calibrate All 4 + Sunroof',
+    bcm_coding_title: 'One-Click OEM BCM Comfort Window Codings (UDS 2E)',
+    bcm_walkaway_title: 'Walk-Away Auto-Close & Smart Key Proximity Trigger',
+    bcm_walkaway_enable: 'Enable Walk-Away Auto-Close'
+};
+
+const V63_BCM_KEYLESS_WORLD = {
+    en: V63_BCM_KEYLESS_EN,
+    ar: {
+        bcmkeyless: 'البصمة والنوافذ (BCM Pro)',
+        dock_bcmkeyless: 'البصمة BCM',
+        bcm_page_title: '🔑 وحدة الهيكل (BCM)، الدخول بالبصمة وإغلاق النوافذ التلقائي (جميع الماركات)',
+        bcm_page_sub: 'توجيه CAN تلقائي لوحدة BCM والبصمة لجميع الـ 112 ماركة، فحص مقبض باب السائق وحساسات اللمس، معايرة النوافذ Anti-Pinch، والإغلاق التلقائي بضغطة واحدة أو عند الابتعاد.',
+        bcm_router_title: 'الموجّه التلقائي لوحدة الهيكل BCM والبصمة',
+        bcm_tab_handles: 'فحص مقبض باب السائق والبصمة',
+        bcm_tab_windows: 'إغلاق النوافذ التلقائي والمعايرة',
+        bcm_tab_walkaway: 'الإغلاق عند الابتعاد (Smart Proximity)',
+        bcm_onetap_btn: 'قفل وإغلاق جميع النوافذ فوراً (1-Tap)',
+        bcm_dtc_section_title: 'فحص ومسح أعطال BCM والبصمة المخفية',
+        bcm_scan_btn: 'فحص أعطال BCM / البصمة',
+        bcm_clear_btn: 'مسح الأعطال وفك قفل المقبض (14)',
+        bcm_live_sensors_btn: 'مراقبة حساسات المقابض حياً',
+        bcm_handle_matrix_title: 'مقارنة حساسات مقابض الأبواب الـ 4 وهوائيات LF جنباً إلى جنب',
+        bcm_selective_unlock_lbl: 'الفتح الانتقائي (باب السائق فقط مقابل جميع الأبواب) — UDS 2E',
+        bcm_win_live_title: 'حالة النوافذ الـ 4 وفتحة السقف والرفع التلقائي بضغطة واحدة',
+        bcm_calib_all_btn: 'معايرة النوافذ الـ 4 + السقف',
+        bcm_coding_title: 'تكويد إغلاق النوافذ التلقائي بضغطة زر (UDS 2E)',
+        bcm_walkaway_title: 'الإغلاق التلقائي عند الابتعاد عن السيارة (Walk-Away Proximity)',
+        bcm_walkaway_enable: 'تفعيل الإغلاق التلقائي عند الابتعاد'
+    },
+    fr: {
+        bcmkeyless: 'BCM, Mains-Libres & Vitres',
+        dock_bcmkeyless: 'BCM Vitres',
+        bcm_page_title: '🔑 Contrôle Carrosserie (BCM), Accès Mains-Libres & Fermeture Vitres Pro',
+        bcm_page_sub: 'Routage CAN automatique BCM/Keyless (112 Marques), Testeur Poignée Conducteur, Actionneurs Portes, Fermeture Globale des Vitres, Calibration Anti-Pincement & Fermeture à l’Éloignement.',
+        bcm_router_title: 'Routeur Automatique BCM & Accès Mains-Libres',
+        bcm_tab_handles: 'Testeur Poignée Conducteur & Serrures',
+        bcm_tab_windows: 'Fermeture Vitres & Anti-Pincement',
+        bcm_tab_walkaway: 'Fermeture Éloignement (Proximité)',
+        bcm_onetap_btn: 'Verrouiller & Fermer les 4 Vitres (1-Tap)',
+        bcm_dtc_section_title: 'Scanner & Réinitialisation Défauts Cachés BCM / Keyless',
+        bcm_scan_btn: 'Scanner Défauts BCM / Keyless',
+        bcm_clear_btn: 'Effacer & Débloquer Poignée (14)',
+        bcm_live_sensors_btn: 'Capteurs Poignées Live',
+        bcm_handle_matrix_title: 'Comparaison Live des 4 Poignées & Antennes Extérieures LF',
+        bcm_selective_unlock_lbl: 'Déverrouillage Sélectif (Porte Conducteur Seule vs Toutes) — UDS 2E',
+        bcm_win_live_title: 'État des 4 Vitres + Toit Ouvrant & Fermeture Confort 1-Tap',
+        bcm_calib_all_btn: 'Calibrer 4 Vitres + Toit',
+        bcm_coding_title: 'Codage OEM Fermeture Globale des Vitres (UDS 2E)',
+        bcm_walkaway_title: 'Fermeture Automatique à l’Éloignement (Smart Proximity)',
+        bcm_walkaway_enable: 'Activer Fermeture à l’Éloignement'
+    },
+    es: { bcmkeyless: 'BCM, Keyless y Ventanas', dock_bcmkeyless: 'BCM Keyless', bcm_page_title: '🔑 Control de Carrocería (BCM), Acceso Sin Llave y Cierre de Ventanas', bcm_onetap_btn: 'Cerrar Puertas y 4 Ventanas (1-Tap)', bcm_tab_handles: 'Test Manija y Sensores Keyless', bcm_tab_windows: 'Cierre Global y Anti-Pellizco', bcm_tab_walkaway: 'Cierre al Alejarse (Proximidad)', bcm_scan_btn: 'Escanear DTCs BCM', bcm_clear_btn: 'Borrar Bloqueo (14)', bcm_calib_all_btn: 'Calibrar 4 Ventanas + Techo', bcm_walkaway_enable: 'Activar Cierre al Alejarse' },
+    de: { bcmkeyless: 'BCM, Keyless & Fenster Pro', dock_bcmkeyless: 'BCM Keyless', bcm_page_title: '🔑 Universal BCM, Keyless-Go Türgriff & Komfortschließen Pro', bcm_onetap_btn: '1-Tap Verriegeln & Alle 4 Fenster Zu', bcm_tab_handles: 'Türgriff- & Keyless-Tester', bcm_tab_windows: 'Komfortfenster & Einklemmschutz', bcm_tab_walkaway: 'Walk-Away Auto-Schließen', bcm_scan_btn: 'BCM/Keyless Fehler lesen', bcm_clear_btn: 'Sperre löschen (14)', bcm_calib_all_btn: 'Alle 4 Fenster + Dach anlernen', bcm_walkaway_enable: 'Walk-Away Automatik aktivieren' },
+    it: { bcmkeyless: 'BCM, Keyless & Vetri Pro', dock_bcmkeyless: 'BCM Vetri', bcm_page_title: '🔑 Modulo BCM, Maniglie Keyless & Chiusura Globale Vetri', bcm_onetap_btn: 'Blocca & Chiudi 4 Vetri (1-Tap)', bcm_tab_handles: 'Tester Maniglia & Sensori Keyless', bcm_tab_windows: 'Chiusura Vetri & Antipizzicamento', bcm_tab_walkaway: 'Chiusura Automatica Allontanamento', bcm_scan_btn: 'Scansione DTC BCM', bcm_clear_btn: 'Cancella Blocco (14)', bcm_calib_all_btn: 'Calibra 4 Vetri + Tetto', bcm_walkaway_enable: 'Attiva Chiusura Automatica' },
+    pt: { bcmkeyless: 'BCM, Keyless e Vidros Pro', dock_bcmkeyless: 'BCM Vidros', bcm_page_title: '🔑 Módulo BCM, Maçanetas Keyless e Fechamento Global de Vidros', bcm_onetap_btn: 'Travar e Subir 4 Vidros (1-Tap)', bcm_tab_handles: 'Testador Maçaneta e Keyless', bcm_tab_windows: 'Vidros Conforto e Antiesmagamento', bcm_tab_walkaway: 'Fechar ao Afastar (Proximidade)', bcm_scan_btn: 'Escanear Falhas BCM', bcm_clear_btn: 'Limpar Bloqueio (14)', bcm_calib_all_btn: 'Calibrar 4 Vidros + Teto', bcm_walkaway_enable: 'Ativar Fechamento Automático' },
+    ru: { bcmkeyless: 'BCM, Бесключевой и Стёкла', dock_bcmkeyless: 'BCM Стёкла', bcm_page_title: '🔑 Универсальный BCM, Бесключевой Доступ и Доводчик Стёкол Pro', bcm_onetap_btn: 'Закрыть Двери и Все 4 Стекла (1-Tap)', bcm_tab_handles: 'Тест Ручки Водителя и Keyless', bcm_tab_windows: 'Доводчик Стёкол и Адаптация', bcm_tab_walkaway: 'Автозакрытие при Уходе', bcm_scan_btn: 'Ошибки BCM / Keyless', bcm_clear_btn: 'Сброс Блокировки (14)', bcm_calib_all_btn: 'Обучить Все 4 Стекла + Люк', bcm_walkaway_enable: 'Включить Автозакрытие при Уходе' },
+    tr: { bcmkeyless: 'BCM, Anahtarsız & Cam Pro', dock_bcmkeyless: 'BCM Cam', bcm_page_title: '🔑 Evrensel BCM, Anahtarsız Giriş (Keyless) ve Otomatik Cam Kapatma', bcm_onetap_btn: 'Tek Dokunuş Kilit & 4 Camı Kapat', bcm_tab_handles: 'Kapı Kolu ve Keyless Testi', bcm_tab_windows: 'Otomatik Cam & Kalibrasyon', bcm_tab_walkaway: 'Uzaklaşınca Otomatik Kapat', bcm_scan_btn: 'BCM / Keyless Arıza Tara', bcm_clear_btn: 'Kilidi Sıfırla (14)', bcm_calib_all_btn: '4 Cam + Sunroof Kalibrasyon', bcm_walkaway_enable: 'Uzaklaşınca Kapatmayı Aç' },
+    zh: { bcmkeyless: 'BCM车身无钥匙与升窗Pro', dock_bcmkeyless: 'BCM升窗', bcm_page_title: '🔑 通用车身控制(BCM)、无钥匙进入与一键自动升窗专家', bcm_onetap_btn: '一键锁车并关闭全部四门车窗', bcm_tab_handles: '门把手触摸与无钥匙检测', bcm_tab_windows: '舒适升窗与防夹标定', bcm_tab_walkaway: '离车自动锁车升窗', bcm_scan_btn: '读取BCM/无钥匙故障码', bcm_clear_btn: '清除故障解锁把手(14)', bcm_calib_all_btn: '标定四门车窗+天窗', bcm_walkaway_enable: '启用离车自动升窗' },
+    ja: { bcmkeyless: 'BCM・キーレス＆窓制御', dock_bcmkeyless: 'BCM 窓', bcm_page_title: '🔑 汎用BCM・スマートキー・パワーウィンドウ自動閉鎖 Pro', bcm_onetap_btn: '1タップ施錠＆全4窓クローズ', bcm_tab_handles: 'ドアハンドル＆キーレス検査', bcm_tab_windows: '自動窓閉鎖＆挟み込み学習', bcm_tab_walkaway: '降車時オートクローズ', bcm_scan_btn: 'BCM故障コード読取', bcm_clear_btn: 'ロック解除・消去 (14)', bcm_calib_all_btn: '全4窓＋サンルーフ学習', bcm_walkaway_enable: '降車オートクローズ有効' },
+    ko: { bcmkeyless: 'BCM·스마트키·오토윈도우', dock_bcmkeyless: 'BCM 윈도우', bcm_page_title: '🔑 범용 BCM, 스마트키 도어핸들 및 원터치 오토 윈도우 Pro', bcm_onetap_btn: '원탭 잠금 & 4창문 자동 닫기', bcm_tab_handles: '도어핸들·스마트키 라이브 테스트', bcm_tab_windows: '컴포트 윈도우 & 세이프티 학습', bcm_tab_walkaway: '워크어웨이 자동 닫힘', bcm_scan_btn: 'BCM/SMK 고장코드 스캔', bcm_clear_btn: '잠금 해제/소거 (14)', bcm_calib_all_btn: '4창문+선루프 상한 학습', bcm_walkaway_enable: '워크어웨이 자동 닫힘 켜기' },
+    nl: { bcmkeyless: 'BCM, Keyless & Ramen Pro', dock_bcmkeyless: 'BCM Ramen', bcm_onetap_btn: '1-Tap Vergrendelen & 4 Ramen Dicht', bcm_walkaway_enable: 'Walk-Away Auto-Sluiten' },
+    pl: { bcmkeyless: 'BCM, Keyless i Szyby Pro', dock_bcmkeyless: 'BCM Szyby', bcm_onetap_btn: 'Zamknij Drzwi i 4 Szyby (1-Tap)', bcm_walkaway_enable: 'Auto-Zamykanie po Odejściu' },
+    hi: { bcmkeyless: 'BCM, कीलेस और ऑटो विंडो', dock_bcmkeyless: 'BCM विंडो', bcm_onetap_btn: '1-टैप लॉक और 4 विंडो बंद करें', bcm_walkaway_enable: 'वॉक-अवे ऑटो-क्लोज़ चालू करें' },
+    uk: { bcmkeyless: 'BCM, Keyless та Скло Pro', dock_bcmkeyless: 'BCM Скло', bcm_onetap_btn: 'Замкнути Двері та 4 Вікна (1-Tap)', bcm_walkaway_enable: 'Автозакриття при Відході' },
+    sv: { bcmkeyless: 'BCM, Keyless & Fönster Pro', dock_bcmkeyless: 'BCM Fönster', bcm_onetap_btn: '1-Tap Lås & Stäng Alla 4 Fönster', bcm_walkaway_enable: 'Aktivera Walk-Away Stängning' },
+    ro: { bcmkeyless: 'BCM, Keyless & Geamuri Pro', dock_bcmkeyless: 'BCM Geamuri', bcm_onetap_btn: 'Încuie & Închide 4 Geamuri (1-Tap)', bcm_walkaway_enable: 'Activează Închidere la Îndepărtare' },
+    el: { bcmkeyless: 'BCM, Keyless & Παράθυρα', dock_bcmkeyless: 'BCM Keyless', bcm_onetap_btn: 'Κλείδωμα & Κλείσιμο 4 Παραθύρων', bcm_walkaway_enable: 'Αυτόματο Κλείσιμο Απομάκρυνσης' },
+    id: { bcmkeyless: 'BCM, Keyless & Jendela Pro', dock_bcmkeyless: 'BCM Jendela', bcm_onetap_btn: '1-Tap Kunci & Tutup 4 Jendela', bcm_walkaway_enable: 'Aktifkan Tutup Otomatis Menjauh' }
+};
+
+Object.assign(BASE_EN, V63_BCM_KEYLESS_EN);
+LANG_PACKS.en = { ...BASE_EN };
+LANG_PACKS.ar = { ...LANG_PACKS.ar, ...V63_BCM_KEYLESS_WORLD.ar };
+LANG_PACKS.fr = { ...LANG_PACKS.fr, ...V63_BCM_KEYLESS_WORLD.fr };
 for (const [code, overrides] of Object.entries(COMPACT_WORLD)) {
-    LANG_PACKS[code] = { ...BASE_EN, ...overrides };
+    LANG_PACKS[code] = { ...BASE_EN, ...overrides, ...(V63_BCM_KEYLESS_WORLD[code] || {}) };
 }
 
 const WorldI18n = {

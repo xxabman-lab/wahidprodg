@@ -1,4 +1,4 @@
-const CACHE_NAME = 'wahidprodg-v6.1.0';
+const CACHE_NAME = 'wahidprodg-v6.3.0';
 const urlsToCache = [
     './',
     './index.html',
@@ -37,6 +37,8 @@ const urlsToCache = [
     './js/owner_control.js',
     './js/world_maps_center.js',
     './js/gearbox_pro.js',
+    './js/smart_key_proximity.js',
+    './js/universal_body_keyless.js',
     './js/workshop_v6.js',
     './js/ai_innovations_v6.js'
 ];
