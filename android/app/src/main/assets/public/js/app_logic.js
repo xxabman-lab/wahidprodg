@@ -128,6 +128,8 @@ function switchPage(pageName) {
         window.WorldMapsCenter.render();
     } else if (navId === 'innovations' && window.AIInnovationsV6) {
         window.AIInnovationsV6.render();
+    } else if (navId === 'enterprise' && window.EnterpriseProHub) {
+        window.EnterpriseProHub.render();
     } else if (navId === 'security') {
         if (window.WahidSecurityLock) window.WahidSecurityLock.renderAllMounts();
         if (window.WahidOwnerControl) window.WahidOwnerControl.renderOwnerPanel();

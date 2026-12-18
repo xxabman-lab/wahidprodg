@@ -1645,12 +1645,52 @@ const V70_MASTER_WORLD = {
     id: { btn_pretrip_quick: 'Cek Perjalanan (15d)', btn_hud_quick: 'HUD Malam', btn_garage_quick: 'Garasi CRM', btn_oil_quick: 'Oli Mesin Pro' }
 };
 
-Object.assign(BASE_EN, V63_BCM_KEYLESS_EN, V70_MASTER_EN);
+const V80_ENTERPRISE_EN = {
+    enterprise: 'Enterprise Pro Suite (30 Tools)',
+    dock_enterprise: 'Enterprise v8',
+    enterprise_page_title: '🏢 Enterprise Pro Suite — 30 Workshop & Cloud Tools (WAHID PRO DG v8.0)',
+    enterprise_page_sub: 'Mechanical Lab (Turbo, Injectors, Cooling, MAF, Cranking, O2, EGR), AI Vision/Voice/Cost, Virtual Dyno & Braking, Security Vault (SHA-256, Coding Vault), Invoices PDF, SaaS Keys & Offline Sync.'
+};
+
+const V80_ENTERPRISE_WORLD = {
+    en: V80_ENTERPRISE_EN,
+    ar: {
+        enterprise: 'جناح المؤسسات (30 أداة v8.0)',
+        dock_enterprise: 'المؤسسات v8',
+        enterprise_page_title: '🏢 جناح المؤسسات والورش المتقدم — 30 أداة احترافية (WAHID PRO DG v8.0)',
+        enterprise_page_sub: 'مختبر الميكانيك (التيربو، البخاخات، التبريد، MAF، السلف، O2، EGR)، ماسح الطبلون والأوامر الصوتية والفواتير PDF، الداينو والفرملة، خزنة الأمان SHA-256 و ECU Vault، وتراخيص SaaS والمزامنة الأوفلاين.'
+    },
+    fr: {
+        enterprise: 'Suite Entreprise (30 Outils v8)',
+        dock_enterprise: 'Entreprise v8',
+        enterprise_page_title: '🏢 Suite Entreprise & Atelier — 30 Outils Pro (WAHID PRO DG v8.0)',
+        enterprise_page_sub: 'Labo Mécanique (Turbo, Injecteurs, MAF, Démarrage, O2, EGR), Vision IA & Voix, Banc Dyno & Freinage, Coffre Sécurité SHA-256 & Codage ECU, Devis PDF, Licences SaaS & Synchro Hors-Ligne.'
+    },
+    es: { enterprise: 'Suite Enterprise (30 Herramientas)', dock_enterprise: 'Enterprise v8' },
+    de: { enterprise: 'Enterprise Suite (30 Profi-Tools)', dock_enterprise: 'Enterprise v8' },
+    it: { enterprise: 'Suite Enterprise (30 Strumenti)', dock_enterprise: 'Enterprise v8' },
+    pt: { enterprise: 'Suite Enterprise (30 Ferramentas)', dock_enterprise: 'Enterprise v8' },
+    ru: { enterprise: 'Enterprise Пакет (30 инструментов)', dock_enterprise: 'Enterprise v8' },
+    tr: { enterprise: 'Enterprise Paket (30 Araç v8)', dock_enterprise: 'Enterprise v8' },
+    zh: { enterprise: '企业专业套件 (30项工具 v8.0)', dock_enterprise: '企业套件 v8' },
+    ja: { enterprise: 'エンタープライズ (30機能 v8.0)', dock_enterprise: '企業版 v8' },
+    ko: { enterprise: '엔터프라이즈 스위트 (30기능)', dock_enterprise: '엔터프라이즈' },
+    nl: { enterprise: 'Enterprise Suite (30 Tools)', dock_enterprise: 'Enterprise v8' },
+    pl: { enterprise: 'Pakiet Enterprise (30 Narzędzi)', dock_enterprise: 'Enterprise v8' },
+    hi: { enterprise: 'एंटरप्राइज़ सुइट (30 टूल्स)', dock_enterprise: 'एंटरप्राइज़' },
+    uk: { enterprise: 'Enterprise Пакет (30 функцій)', dock_enterprise: 'Enterprise v8' },
+    sv: { enterprise: 'Enterprise Suite (30 Verktyg)', dock_enterprise: 'Enterprise v8' },
+    ro: { enterprise: 'Suită Enterprise (30 Unelte)', dock_enterprise: 'Enterprise v8' },
+    el: { enterprise: 'Σουίτα Enterprise (30 Εργαλεία)', dock_enterprise: 'Enterprise v8' },
+    id: { enterprise: 'Suite Enterprise (30 Alat v8)', dock_enterprise: 'Enterprise v8' }
+};
+
+Object.assign(BASE_EN, V63_BCM_KEYLESS_EN, V70_MASTER_EN, V80_ENTERPRISE_EN);
 LANG_PACKS.en = { ...BASE_EN };
-LANG_PACKS.ar = { ...LANG_PACKS.ar, ...V63_BCM_KEYLESS_WORLD.ar, ...V70_MASTER_WORLD.ar };
-LANG_PACKS.fr = { ...LANG_PACKS.fr, ...V63_BCM_KEYLESS_WORLD.fr, ...V70_MASTER_WORLD.fr };
+LANG_PACKS.ar = { ...LANG_PACKS.ar, ...V63_BCM_KEYLESS_WORLD.ar, ...V70_MASTER_WORLD.ar, ...V80_ENTERPRISE_WORLD.ar };
+LANG_PACKS.fr = { ...LANG_PACKS.fr, ...V63_BCM_KEYLESS_WORLD.fr, ...V70_MASTER_WORLD.fr, ...V80_ENTERPRISE_WORLD.fr };
 for (const [code, overrides] of Object.entries(COMPACT_WORLD)) {
-    LANG_PACKS[code] = { ...BASE_EN, ...overrides, ...(V63_BCM_KEYLESS_WORLD[code] || {}), ...(V70_MASTER_WORLD[code] || {}) };
+    LANG_PACKS[code] = { ...BASE_EN, ...overrides, ...(V63_BCM_KEYLESS_WORLD[code] || {}), ...(V70_MASTER_WORLD[code] || {}), ...(V80_ENTERPRISE_WORLD[code] || {}) };
 }
 
 const WorldI18n = {

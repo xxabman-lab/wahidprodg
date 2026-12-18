@@ -33,10 +33,12 @@ let store = {
     passports: {},
     vidangeHistory: [],
     garageVehicles: [],
+    securityAuditLogs: [],
+    enterpriseSyncLog: [],
     masterDeviceIds: [],
     licenses: {},
     requireLicenseForClients: false,
-    ownerEmail: process.env.OWNER_EMAIL || '',
+    ownerEmail: process.env.OWNER_EMAIL || 'xxabman@gmail.com',
     ownerPinHash: ''
 };
 
@@ -57,10 +59,12 @@ function loadStore() {
                 passports: parsed.passports || {},
                 vidangeHistory: Array.isArray(parsed.vidangeHistory) ? parsed.vidangeHistory : [],
                 garageVehicles: Array.isArray(parsed.garageVehicles) ? parsed.garageVehicles : [],
+                securityAuditLogs: Array.isArray(parsed.securityAuditLogs) ? parsed.securityAuditLogs : [],
+                enterpriseSyncLog: Array.isArray(parsed.enterpriseSyncLog) ? parsed.enterpriseSyncLog : [],
                 masterDeviceIds: Array.isArray(parsed.masterDeviceIds) ? parsed.masterDeviceIds : [],
                 licenses: parsed.licenses || {},
                 requireLicenseForClients: !!parsed.requireLicenseForClients,
-                ownerEmail: parsed.ownerEmail || process.env.OWNER_EMAIL || '',
+                ownerEmail: parsed.ownerEmail || process.env.OWNER_EMAIL || 'xxabman@gmail.com',
                 ownerPinHash: parsed.ownerPinHash || ''
             };
         }
@@ -805,18 +809,22 @@ function registerV6CloudServices(app, wsHelpers) {
         });
     });
 
-    // Master Client-Copy Licensing Endpoints (Issue, Monitor, Revoke, Extend, Enforce)
+    // Master Client-Copy Licensing Endpoints (SaaS Plans: free / driver_pro / workshop_enterprise + Reseller Batch)
     app.post('/api/control/licenses/issue', requireOwner, (req, res) => {
         const holderName = String(req.body?.holderName || 'Client Copy').trim().slice(0, 60);
         const mode = req.body?.mode === 'demo_only' ? 'demo_only' : 'full';
+        const plan = ['free', 'driver_pro', 'workshop_enterprise'].includes(req.body?.plan) ? req.body.plan : 'workshop_enterprise';
+        const role = req.body?.role === 'technician' ? 'technician' : 'owner';
         const days = parseInt(req.body?.days || '0', 10) || 0;
         const p1 = crypto.randomBytes(2).toString('hex').toUpperCase();
         const p2 = crypto.randomBytes(2).toString('hex').toUpperCase();
-        const key = `WHD-LIC-${p1}-${p2}`;
+        const key = `WHD-${plan === 'driver_pro' ? 'DRV' : (plan === 'free' ? 'FREE' : 'ENT')}-${p1}-${p2}`;
         const expiresAt = days > 0 ? new Date(Date.now() + days * 24 * 3600 * 1000).toISOString() : null;
         store.licenses[key] = {
             key,
             holderName,
+            plan,
+            role,
             mode,
             status: 'active',
             boundDeviceId: '',
@@ -827,6 +835,36 @@ function registerV6CloudServices(app, wsHelpers) {
         persistStoreSoon();
         broadcastSnapshotToOwners(encodeWsFrame);
         res.json({ ok: true, license: store.licenses[key] });
+    });
+
+    app.post('/api/control/licenses/batch', requireOwner, (req, res) => {
+        const count = Math.max(1, Math.min(25, parseInt(req.body?.count || '5', 10) || 5));
+        const reseller = String(req.body?.reseller || 'Reseller Batch').trim().slice(0, 48);
+        const plan = ['free', 'driver_pro', 'workshop_enterprise'].includes(req.body?.plan) ? req.body.plan : 'driver_pro';
+        const days = parseInt(req.body?.days || '365', 10) || 365;
+        const created = [];
+        for (let i = 1; i <= count; i++) {
+            const p1 = crypto.randomBytes(2).toString('hex').toUpperCase();
+            const p2 = crypto.randomBytes(2).toString('hex').toUpperCase();
+            const key = `WHD-${plan === 'driver_pro' ? 'DRV' : (plan === 'free' ? 'FREE' : 'ENT')}-${p1}-${p2}`;
+            const rec = {
+                key,
+                holderName: `${reseller} #${i}`,
+                plan,
+                role: 'owner',
+                mode: 'full',
+                status: 'active',
+                boundDeviceId: '',
+                expiresAt: days > 0 ? new Date(Date.now() + days * 24 * 3600 * 1000).toISOString() : null,
+                createdTs: Date.now(),
+                createdAt: new Date().toISOString()
+            };
+            store.licenses[key] = rec;
+            created.push(rec);
+        }
+        persistStoreSoon();
+        broadcastSnapshotToOwners(encodeWsFrame);
+        res.json({ ok: true, count: created.length, licenses: created });
     });
 
     app.post('/api/control/licenses/update', requireOwner, (req, res) => {
@@ -918,7 +956,7 @@ function registerV6CloudServices(app, wsHelpers) {
             if (isMasterDevice(deviceId)) {
                 return res.status(403).json({ ok: false, error: 'Cannot block the Original Master Device!' });
             }
-            const reason = message || 'تم إيقاف صلاحية استخدام التطبيق من طرف المالك — WAHID PRO DG';
+            const reason = message || 'تم إيقاف صلاحية استخدام التطبيق من طرف الإدارة — WAHID PRO DG';
             store.blockedDevices[deviceId] = { blockedAt: new Date().toISOString(), reason, ip: rec.ip || '' };
             if (blockIp && rec.ip && rec.ip !== '127.0.0.1' && rec.ip !== '::1') {
                 store.blockedIps[rec.ip] = { blockedAt: new Date().toISOString(), reason };
@@ -1028,7 +1066,7 @@ function registerV6CloudServices(app, wsHelpers) {
         }
         const scoreColor = rec.trustScore >= 80 ? '#10b981' : (rec.trustScore >= 55 ? '#f59e0b' : '#ef4444');
         const checksHtml = (rec.checks || []).map(c => `<div style="display:flex;justify-content:space-between;padding:10px 12px;background:#0b1324;border:1px solid #1e293b;border-radius:8px;margin-bottom:8px;"><span>${esc(c.label)}</span><strong style="color:${c.ok ? '#34d399' : '#f87171'};">${esc(c.value)}</strong></div>`).join('');
-        res.send(`<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>WAHID PRO DG v7.0 — Verified Used Car Passport (${esc(id)})</title></head><body style="background:#050914;color:#f8fafc;font-family:Segoe UI,Tahoma,sans-serif;margin:0;padding:24px 14px;"><div style="max-width:680px;margin:0 auto;background:#0f172a;border:1.5px solid #0284c7;border-radius:16px;padding:24px;box-shadow:0 20px 50px rgba(0,0,0,0.5);"><div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;border-bottom:1px solid #1e293b;padding-bottom:16px;"><div style="display:flex;align-items:center;gap:12px;"><img src="/logo.png?v=7.0" alt="WahidProDG" style="width:58px;height:58px;object-fit:cover;border-radius:12px;border:2px solid #ef4444;box-shadow:0 0 12px rgba(239,68,68,0.45);"><div><h2 style="margin:0;color:#38bdf8;">WAHID PRO DG v7.0 — جواز فحص موثّق</h2><small style="color:#94a3b8;" dir="ltr">ID: ${esc(rec.reportId)} • ${esc(rec.createdAt)}</small></div></div><div style="text-align:center;background:#070d19;border:2px solid ${scoreColor};border-radius:12px;padding:8px 16px;"><div style="font-size:26px;font-weight:800;color:${scoreColor};" dir="ltr">${esc(rec.trustScore)}/100</div><small style="color:#cbd5e1;">درجة الثقة / Trust Score</small></div></div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin:16px 0;"><div style="background:#0b1324;padding:10px 12px;border-radius:8px;border:1px solid #1e293b;"><small style="color:#94a3b8;display:block;">السيارة / Vehicle</small><strong>${esc(rec.vehicle.brand || '--')} ${esc(rec.vehicle.model || '')} (${esc(rec.vehicle.year || '--')})</strong></div><div style="background:#0b1324;padding:10px 12px;border-radius:8px;border:1px solid #1e293b;"><small style="color:#94a3b8;display:block;">رقم الهيكل VIN</small><strong dir="ltr">${esc(rec.vehicle.vin || '--')}</strong></div><div style="background:#0b1324;padding:10px 12px;border-radius:8px;border:1px solid #1e293b;"><small style="color:#94a3b8;display:block;">المسافة منذ مسح الأعطال (PID 0131)</small><strong dir="ltr">${rec.pid0131Km !== null ? esc(rec.pid0131Km) + ' km' : 'N/A'}</strong></div><div style="background:#0b1324;padding:10px 12px;border-radius:8px;border:1px solid #1e293b;"><small style="color:#94a3b8;display:block;">خصم التفاوض المقترح</small><strong style="color:#fbbf24;" dir="ltr">$${esc(rec.repairDeductionUsd)}</strong></div></div><h3 style="color:#38bdf8;margin:14px 0 8px;">نتائج الفحص الأمني (6 نقاط)</h3>${checksHtml}<div style="margin-top:18px;text-align:center;"><a href="/" style="display:inline-block;padding:10px 22px;background:#0ea5e9;color:#fff;border-radius:10px;text-decoration:none;font-weight:700;">فتح منصة WahidProDG v7.0</a></div></div></body></html>`);
+        res.send(`<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>WAHID PRO DG v8.0 — Verified Used Car Passport (${esc(id)})</title></head><body style="background:#050914;color:#f8fafc;font-family:Segoe UI,Tahoma,sans-serif;margin:0;padding:24px 14px;"><div style="max-width:680px;margin:0 auto;background:#0f172a;border:1.5px solid #0284c7;border-radius:16px;padding:24px;box-shadow:0 20px 50px rgba(0,0,0,0.5);"><div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;border-bottom:1px solid #1e293b;padding-bottom:16px;"><div style="display:flex;align-items:center;gap:12px;"><img src="/logo.png?v=8.0" alt="WahidProDG" style="width:58px;height:58px;object-fit:cover;border-radius:12px;border:2px solid #ef4444;box-shadow:0 0 12px rgba(239,68,68,0.45);"><div><h2 style="margin:0;color:#38bdf8;">WAHID PRO DG v8.0 — جواز فحص موثّق</h2><small style="color:#94a3b8;" dir="ltr">ID: ${esc(rec.reportId)} • ${esc(rec.createdAt)}</small></div></div><div style="text-align:center;background:#070d19;border:2px solid ${scoreColor};border-radius:12px;padding:8px 16px;"><div style="font-size:26px;font-weight:800;color:${scoreColor};" dir="ltr">${esc(rec.trustScore)}/100</div><small style="color:#cbd5e1;">درجة الثقة / Trust Score</small></div></div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin:16px 0;"><div style="background:#0b1324;padding:10px 12px;border-radius:8px;border:1px solid #1e293b;"><small style="color:#94a3b8;display:block;">السيارة / Vehicle</small><strong>${esc(rec.vehicle.brand || '--')} ${esc(rec.vehicle.model || '')} (${esc(rec.vehicle.year || '--')})</strong></div><div style="background:#0b1324;padding:10px 12px;border-radius:8px;border:1px solid #1e293b;"><small style="color:#94a3b8;display:block;">رقم الهيكل VIN</small><strong dir="ltr">${esc(rec.vehicle.vin || '--')}</strong></div><div style="background:#0b1324;padding:10px 12px;border-radius:8px;border:1px solid #1e293b;"><small style="color:#94a3b8;display:block;">المسافة منذ مسح الأعطال (PID 0131)</small><strong dir="ltr">${rec.pid0131Km !== null ? esc(rec.pid0131Km) + ' km' : 'N/A'}</strong></div><div style="background:#0b1324;padding:10px 12px;border-radius:8px;border:1px solid #1e293b;"><small style="color:#94a3b8;display:block;">خصم التفاوض المقترح</small><strong style="color:#fbbf24;" dir="ltr">$${esc(rec.repairDeductionUsd)}</strong></div></div><h3 style="color:#38bdf8;margin:14px 0 8px;">نتائج الفحص الأمني (6 نقاط)</h3>${checksHtml}<div style="margin-top:18px;text-align:center;"><a href="/" style="display:inline-block;padding:10px 22px;background:#0ea5e9;color:#fff;border-radius:10px;text-decoration:none;font-weight:700;">فتح منصة WahidProDG v7.0</a></div></div></body></html>`);
     }
 
     app.get('/verify/:reportId', renderPassportVerifyPage);
@@ -1129,6 +1167,53 @@ function registerV6CloudServices(app, wsHelpers) {
         store.garageVehicles = store.garageVehicles.filter(x => x.id !== id);
         if (store.garageVehicles.length !== before) persistStoreSoon();
         res.json({ ok: true, deleted: before - store.garageVehicles.length });
+    });
+
+    // --------------------------------------------------------
+    // 4D. Enterprise Security Audit (OBD Tamper) & Offline-First Sync (/api/security/audit, /api/enterprise/sync)
+    // --------------------------------------------------------
+    app.get('/api/security/audit', (req, res) => {
+        const list = Array.isArray(store.securityAuditLogs) ? store.securityAuditLogs : [];
+        res.json({ ok: true, count: list.length, logs: list.slice(0, 100) });
+    });
+
+    app.post('/api/security/audit', (req, res) => {
+        const b = req.body || {};
+        const entry = {
+            id: 'AUD-' + crypto.randomBytes(4).toString('hex').toUpperCase(),
+            ts: Date.now(),
+            time: new Date().toISOString(),
+            ip: extractClientIp(req),
+            deviceId: String(b.deviceId || 'unknown').slice(0, 64),
+            eventType: String(b.eventType || 'OBD_SESSION').slice(0, 40),
+            vehicle: String(b.vehicle || '--').slice(0, 80),
+            severity: String(b.severity || 'warning').slice(0, 20),
+            detail: String(b.detail || '').slice(0, 240)
+        };
+        if (!Array.isArray(store.securityAuditLogs)) store.securityAuditLogs = [];
+        store.securityAuditLogs = [entry, ...store.securityAuditLogs].slice(0, 200);
+        persistStoreSoon();
+        res.json({ ok: true, entry });
+    });
+
+    app.post('/api/enterprise/sync', (req, res) => {
+        const items = Array.isArray(req.body?.items) ? req.body.items : [];
+        let synced = 0;
+        if (!Array.isArray(store.enterpriseSyncLog)) store.enterpriseSyncLog = [];
+        for (const it of items.slice(0, 50)) {
+            if (it && it.type === 'vidange' && it.payload) {
+                store.vidangeHistory = [it.payload, ...(store.vidangeHistory || []).filter(x => x.id !== it.payload.id)].slice(0, 300);
+                synced++;
+            } else if (it && it.type === 'garage' && it.payload) {
+                store.garageVehicles = [it.payload, ...(store.garageVehicles || []).filter(x => x.id !== it.payload.id)].slice(0, 300);
+                synced++;
+            } else if (it) {
+                store.enterpriseSyncLog = [{ id: it.id || ('SYN-' + Date.now()), type: it.type || 'record', ts: Date.now(), payload: it.payload || {} }, ...store.enterpriseSyncLog].slice(0, 200);
+                synced++;
+            }
+        }
+        persistStoreSoon();
+        res.json({ ok: true, synced, serverTime: new Date().toISOString() });
     });
 
     // --------------------------------------------------------

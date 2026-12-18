@@ -473,6 +473,7 @@ function setLanguage(lang, silent = false) {
         if (typeof WorkshopProV6.renderOscilloscopePanel === 'function') WorkshopProV6.renderOscilloscopePanel();
     }
     if (window.EngineOilPro && typeof EngineOilPro.renderAllMounts === 'function') EngineOilPro.renderAllMounts();
+    if (window.EnterpriseProHub && typeof EnterpriseProHub.render === 'function') EnterpriseProHub.render();
     if (window.HybridPro && typeof HybridPro.renderEvBmsPanel === 'function') HybridPro.renderEvBmsPanel();
     if (window.WahidSecurityLock && typeof WahidSecurityLock.renderAllMounts === 'function') WahidSecurityLock.renderAllMounts();
     if (window.WahidOwnerControl) {
@@ -504,6 +505,7 @@ function updateBrand() {
     if (window.PIDParser) PIDParser.setBrand(brand);
     if (window.UniversalBodyKeyless && typeof UniversalBodyKeyless.render === 'function') UniversalBodyKeyless.render();
     if (window.EngineOilPro && typeof EngineOilPro.renderAllMounts === 'function') EngineOilPro.renderAllMounts();
+    if (window.EnterpriseProHub && typeof EnterpriseProHub.render === 'function') EnterpriseProHub.render();
     showToast(`🚗 OEM Group: ${brand}`, 'success');
 }
 window.updateBrand = updateBrand;
@@ -1285,6 +1287,7 @@ function applyCurrentVehicleEverywhere() {
     if (window.AIMechanicAdvisor) AIMechanicAdvisor.analyzeAndRender();
     if (window.UniversalBodyKeyless && typeof UniversalBodyKeyless.render === 'function') UniversalBodyKeyless.render();
     if (window.EngineOilPro && typeof EngineOilPro.renderAllMounts === 'function') EngineOilPro.renderAllMounts();
+    if (window.EnterpriseProHub && typeof EnterpriseProHub.render === 'function') EnterpriseProHub.render();
     renderPrintableReportSheet();
 }
 
@@ -1843,6 +1846,9 @@ window.executeServiceProcedure = executeServiceProcedure;
 
 async function setCoding(feature) {
     await ensureInteractiveConnection(true);
+    if (window.SecurityVaultPro && typeof SecurityVaultPro.captureCodingSnapshot === 'function') {
+        SecurityVaultPro.captureCodingSnapshot(`Auto Pre-Coding (${feature})`);
+    }
     const checkbox = document.getElementById(feature);
     const enabled = checkbox ? checkbox.checked : false;
     await sendELM327Command(`2E 05 ${enabled ? '01' : '00'}`, 3000);
@@ -2353,10 +2359,10 @@ function renderPrintableReportSheet() {
         <div class="pdf-header">
             <div style="display:flex; align-items:center; gap:12px;">
                 <div class="pdf-masked-logo" style="width:58px; height:58px; flex-shrink:0;">
-                    <img src="logo.png?v=7.0" alt="WahidProDG Official" style="width:58px; height:58px; object-fit:cover; border-radius:12px; border:2px solid #ef4444; box-shadow:0 0 12px rgba(239,68,68,0.4);">
+                    <img src="logo.png?v=8.0" alt="WahidProDG Official" style="width:58px; height:58px; object-fit:cover; border-radius:12px; border:2px solid #ef4444; box-shadow:0 0 12px rgba(239,68,68,0.4);">
                 </div>
                 <div>
-                    <h3 style="font-size:1.14rem;">WAHID PRO DG v7.0 — ${escapeHtmlSimple(tr('pdf_report_title'))}</h3>
+                    <h3 style="font-size:1.14rem;">WAHID PRO DG v8.0 — ${escapeHtmlSimple(tr('pdf_report_title'))}</h3>
                     <small style="color:var(--text-gray);" dir="ltr">ID: ${d.reportNo} • ${escapeHtmlSimple(d.date)}</small>
                 </div>
             </div>
@@ -2392,6 +2398,10 @@ function renderPrintableReportSheet() {
             </table>
         </div>
         ${ffHtml}
+        <div style="margin-top:16px; padding:10px 12px; border-radius:10px; background:rgba(6,12,24,0.75); border:1px solid rgba(56,189,248,0.3);">
+            <div style="font-size:0.76rem; color:#38bdf8; font-weight:700;">🔐 SHA-256 Tamper-Proof Digital Signature Stamp (WAHID PRO DG v8.0)</div>
+            <code id="pdfSha256StampValue" class="mono-text" dir="ltr" style="font-size:0.7rem; color:#cbd5e1; word-break:break-all;">${escapeHtmlSimple(window.SecurityVaultPro ? SecurityVaultPro.computeReportSha256Sync(d) : ('SHA256-' + d.reportNo))}</code>
+        </div>
     `;
 }
 window.renderPrintableReportSheet = renderPrintableReportSheet;

@@ -204,15 +204,20 @@
 
         const winEl = document.getElementById('gbxAtfWindow');
         if (winEl) {
-            if (t.atfTemp >= 35 && t.atfTemp <= 45) {
+            const fam = (window.OBDBridge && OBDBridge.resolveBrandFamily) ? OBDBridge.resolveBrandFamily() : 'PSA';
+            const isPsaAm6 = fam === 'PSA';
+            const lo = isPsaAm6 ? 58 : 35;
+            const hi = isPsaAm6 ? 68 : 45;
+            const winLabel = isPsaAm6 ? 'PSA Aisin AM6 (58–68°C)' : 'VAG/ZF (35–45°C)';
+            if (t.atfTemp >= lo && t.atfTemp <= hi) {
                 winEl.className = 'sev-badge sev-low';
-                winEl.textContent = isAr() ? '✅ نافذة ضبط مستوى الزيت (35–45°C)' : '✅ Oil Level Check Window (35–45°C)';
+                winEl.textContent = isAr() ? `✅ نافذة ضبط مستوى الزيت المثالية — ${winLabel}` : `✅ Oil Level Check Window — ${winLabel}`;
             } else if (t.atfTemp > 105) {
                 winEl.className = 'sev-badge sev-critical';
                 winEl.textContent = isAr() ? '🔥 حرارة زيت القير مرتفعة!' : '🔥 ATF Overheating!';
             } else {
                 winEl.className = 'sev-badge sev-medium';
-                winEl.textContent = isAr() ? '🌡️ التشغيل الطبيعي (انتظر 35–45°C للقياس)' : '🌡️ Normal Operating Temp';
+                winEl.textContent = isAr() ? `🌡️ التشغيل الطبيعي (انتظر ${lo}–${hi}°C لضبط مستوى ${isPsaAm6 ? 'AM6' : 'ATF'})` : `🌡️ Target Check Window: ${winLabel}`;
             }
         }
 
@@ -246,24 +251,24 @@
         },
         kiss_point: {
             cmd: '31 01 1E 02',
-            nameAr: 'معايرة نقطة تعشيق الكلتش (DSG / DCT / EDC / ETG6 / Easytronic)',
-            nameEn: 'DSG / DCT / EDC / ETG6 Clutch Kiss-Point Learning',
-            descAr: 'تمت معايرة نقاط التماس للكلتش K1 (14.2mm) والكلتش K2 (14.6mm) وتوازن شوكات التعشيق بنجاح.',
-            descEn: 'Clutch K1 (14.2mm) & K2 (14.6mm) kiss-points and selector forks calibrated cleanly.'
+            nameAr: 'معايرة نقطة تعشيق الكلتش (BMP6 / ETG6 / DSG / DCT / EDC)',
+            nameEn: 'BMP6 / ETG6 / DSG / DCT / EDC Clutch Kiss-Point Learning',
+            descAr: 'تمت معايرة نقاط التماس للكلتش BMP6/ETG6 و K1 (14.2mm) / K2 (14.6mm) وتوازن شوكات التعشيق بنجاح.',
+            descEn: 'Clutch BMP6/ETG6 & K1 (14.2mm) / K2 (14.6mm) kiss-points and selector forks calibrated cleanly.'
         },
         atf_counter: {
             cmd: '31 01 1E 03',
-            nameAr: 'تصفير عداد عمر وتدهور زيت القير (ATF Oil Life Counter Reset)',
-            nameEn: 'ATF / CVT Oil Deterioration Counter Reset',
-            descAr: 'تم تصفير عداد تدهور زيت القير إلى 0% وضبط ضغط الخط للزيت الجديد.',
-            descEn: 'Transmission oil deterioration counter reset to 0% and line pressure map refreshed.'
+            nameAr: 'تصفير عداد عمر وتدهور زيت القير (PSA Aisin AM6 / ATF Wear Counter Reset)',
+            nameEn: 'PSA Aisin AM6 / ATF Oil Wear Counter Reset',
+            descAr: 'تم تصفير عداد تدهور زيت قير Aisin AM6 / ATF إلى 0% وضبط ضغط الخط للزيت الجديد.',
+            descEn: 'Aisin AM6 / Transmission oil wear counter reset to 0% and line pressure map refreshed.'
         },
         robot_bleed: {
             cmd: '31 01 1E 04',
-            nameAr: 'تنفيس هواء مضخة القير الروبوتيزي (Robotized Pump Bleed)',
-            nameEn: 'Robotized Gearbox Hydraulic Actuator Bleed',
-            descAr: 'اكتملت دورة تنفيس الهواء الهيدروليكي لمضخة القير الروبوتيزي (ضغط الخزان 48.2 bar مستقر).',
-            descEn: 'Robotized actuator hydraulic bleed cycle completed (accumulator stable at 48.2 bar).'
+            nameAr: 'تنفيس هواء مضخة القير الروبوتيزي (BMP6 / ETG6 Actuator Bleed)',
+            nameEn: 'BMP6 / ETG6 Robotized Gearbox Hydraulic Actuator Bleed',
+            descAr: 'اكتملت دورة تنفيس الهواء الهيدروليكي لمضخة BMP6/ETG6 الروبوتيزي (ضغط الخزان 48.2 bar مستقر).',
+            descEn: 'BMP6/ETG6 robotized actuator hydraulic bleed cycle completed (accumulator stable at 48.2 bar).'
         },
         solenoids: {
             cmd: '31 01 1E 05',

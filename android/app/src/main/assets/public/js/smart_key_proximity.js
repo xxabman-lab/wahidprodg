@@ -79,6 +79,18 @@
             return { ok: false, error: 'OBD not connected' };
         }
 
+        // v8.0 12.1V Battery Guard: Protect vehicle battery from deep discharge during Walk-Away Auto-Close
+        const lastVolt = Number(OBDBridge.getLastVoltage ? OBDBridge.getLastVoltage() : 0);
+        if (source === 'walkaway' && lastVolt > 5 && lastVolt < 12.1) {
+            const msg = pick(
+                `🛡️ حماية البطارية (12.1V Guard): تم إيقاف الإغلاق التلقائي لأن جهد البطارية منخفض (${lastVolt.toFixed(2)}V < 12.1V).`,
+                `🛡️ 12.1V Battery Guard: Walk-Away auto-close paused because battery voltage is low (${lastVolt.toFixed(2)}V < 12.1V).`,
+                `🛡️ Protection Batterie 12.1V : Fermeture auto suspendue (tension faible ${lastVolt.toFixed(2)}V < 12.1V).`
+            );
+            if (typeof window.showToast === 'function') window.showToast(msg, 'warning');
+            return { ok: false, batteryGuardTriggered: true, voltage: lastVolt, error: msg };
+        }
+
         const profile = (typeof window.getUniversalCodingProfile === 'function')
             ? window.getUniversalCodingProfile(brandOverride)
             : {

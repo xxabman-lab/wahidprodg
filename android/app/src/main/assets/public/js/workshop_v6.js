@@ -83,6 +83,9 @@
 
     async function toggleExtraCoding(featureKey, enabled) {
         await ensureConn();
+        if (window.SecurityVaultPro && typeof SecurityVaultPro.captureCodingSnapshot === 'function') {
+            SecurityVaultPro.captureCodingSnapshot(`Auto Pre-Coding (${featureKey})`);
+        }
         const didMap = {
             needleSweep: '21 B0',
             corneringLights: '1D 02',

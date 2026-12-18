@@ -806,6 +806,24 @@
         `;
 
         root.innerHTML = `
+            <div class="glass-card" style="padding:16px; margin-bottom:16px; border:1.5px solid rgba(56,189,248,0.45); background:linear-gradient(135deg, rgba(14,165,233,0.12), rgba(16,185,129,0.08));">
+                <div class="flex-between" style="flex-wrap:wrap; gap:12px;">
+                    <div style="flex:1; min-width:240px;">
+                        <h3 style="margin:0 0 4px; color:#38bdf8;">📲 ${pick('التثبيت والتحديثات (تطبيق Android APK و iPhone IPA)', 'Mobile App Install & Updates (Android APK & iOS IPA)', 'Installation Application Mobile (Android APK & iOS IPA)')}</h3>
+                        <p style="margin:0; font-size:0.84rem; color:#cbd5e1; line-height:1.55;">
+                            ${pick(
+                                'التثبيت: أرسل ملف <strong>app-debug.apk</strong> الجديد إلى هاتفك الأندرويد وثبّته فوق النسخة السابقة، أو نزّل نسخة الآيفون (<strong>IPA</strong>) مباشرة من تبويب Actions في GitHub.',
+                                'Install: Send the latest <strong>app-debug.apk</strong> to your Android phone and install over the previous version, or download the iOS <strong>IPA</strong> build from GitHub Actions.',
+                                'Installation : Envoyez <strong>app-debug.apk</strong> sur Android et installez-le par-dessus la version précédente, ou téléchargez l’<strong>IPA</strong> iPhone via GitHub Actions.'
+                            )}
+                        </p>
+                    </div>
+                    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                        <a href="https://github.com/xxabman-lab/wahidprodg/actions" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm">🍎 ${pick('تحميل نسخة الآيفون (GitHub Actions IPA)', 'Download iOS IPA (GitHub Actions)', 'Télécharger IPA iPhone (GitHub)')}</a>
+                        <a href="https://wahidprodg-production.up.railway.app/" target="_blank" rel="noopener noreferrer" class="btn btn-success btn-sm">🌐 ${pick('فتح منصة السحابة Railway', 'Open Railway Web PWA', 'Ouvrir Web PWA Railway')}</a>
+                    </div>
+                </div>
+            </div>
             <div class="upd-kpi-strip">
                 <div class="pro-stat-box">
                     <span>${pick('إصدار قاعدة البيانات', 'Release Version', 'Version Base')}</span>
