@@ -1405,12 +1405,19 @@
                 <div class="conn-input-group">
                     <label class="conn-label" data-lang="conn_type">وسيلة الاتصال</label>
                     <select id="modalConnType" class="conn-input" onchange="onConnTypeChange()">
-                        <option value="virtual" data-lang="opt_virtual_sim">🎮 Cloud Smart Simulator (أونلاين بدون سيارة)</option>
-                        <option value="ble">📡 Bluetooth BLE 4.0+ (WebBluetooth — Chrome / Android / Mac)</option>
-                        <option value="webserial">🔌 USB Cable OBD-II (WebSerial — Chrome / Edge Desktop)</option>
-                        <option value="wifi">📶 WiFi / TCP Bridge (ELM327 / STN1110 / 127.0.0.1)</option>
-                        <option value="bluetooth">🔵 Bluetooth Classic SPP (Android Native App)</option>
+                        <option value="wifi">📶 WiFi ELM327 / STN1110 (192.168.0.10:35000 — Android/iOS APK)</option>
+                        <option value="bluetooth">🔵 Bluetooth Classic SPP + Auto BLE (Android APK — ELM327 / OBDII)</option>
+                        <option value="ble">📡 Bluetooth BLE 4.0 / 5.0 (Vgate / Veepeak / Chrome / Android / iOS)</option>
+                        <option value="webserial">🔌 USB Cable OBD-II (WebSerial — Chrome / Edge)</option>
+                        <option value="virtual" data-lang="opt_virtual_sim">🎮 Cloud Smart Simulator (محاكي أونلاين بدون سيارة)</option>
                     </select>
+                </div>
+
+                <!-- Helpful Notice when WiFi is picked inside HTTPS Cloud Browser -->
+                <div id="cloudWifiBrowserNotice" style="display:none; background:rgba(245,158,11,0.14); border:1px solid rgba(245,158,11,0.5); border-radius:10px; padding:10px 12px; margin-bottom:10px; font-size:0.82rem; color:#fde68a; line-height:1.55;">
+                    ⚠️ <strong>ملاحظة هامة للاتصال بالواي فاي:</strong> المتصفح على موقع Railway HTTPS يمنع الاتصال المباشر بعنوان <code>192.168.0.10</code>.<br>
+                    • لقطعة <strong>WiFi</strong> أو <strong>Bluetooth Classic</strong>: افتح <strong>تطبيق الأندرويد المثبت (app-debug.apk)</strong> أو تطبيق الآيفون.<br>
+                    • من المتصفح مباشرة: اختر <strong>Bluetooth BLE 4.0</strong> أو <strong>كابل USB</strong>.
                 </div>
 
                 <!-- WiFi / TCP Section -->
@@ -1462,12 +1469,15 @@
                 <!-- Bluetooth / WebBluetooth Section -->
                 <div id="btSettings" style="display:none;">
                     <div class="conn-input-group">
-                        <label class="conn-label">Bluetooth / BLE OBD-II Adapter (ELM327 / Vgate / OBDLink)</label>
+                        <label class="conn-label">Bluetooth Classic SPP &amp; BLE 4.0 OBD-II Adapter (ELM327 / Vgate / OBDLink)</label>
                         <select id="btDeviceList" class="conn-input">
-                            <option value="">🔍 Auto-Discover BLE / ELM327 Adapter</option>
+                            <option value="">🔍 Auto-Discover ELM327 (Classic + BLE 4.0)</option>
                         </select>
                     </div>
-                    <button type="button" class="btn btn-glass btn-sm" style="width:100%; margin-top:8px;" onclick="refreshBtDevices()">🔄 Scan Bluetooth Adapters</button>
+                    <div style="display:flex; gap:6px; margin-top:8px;">
+                        <button type="button" class="btn btn-primary btn-sm" style="flex:1;" onclick="refreshBtDevices(true)">📡 بحث حي (Classic + BLE 4.0)</button>
+                        <button type="button" class="btn btn-glass btn-sm" onclick="refreshBtDevices(false)">🔄 المقترنة</button>
+                    </div>
                 </div>
 
                 <!-- USB WebSerial Section -->
@@ -1494,6 +1504,14 @@
                             <option value="battery_abs">🔋 Weak Battery &amp; ABS Sensor (C0035 / P0562)</option>
                         </select>
                     </div>
+                </div>
+
+                <!-- Live Hardware & Adapter LED Verification Tool (v8.1) -->
+                <div style="margin-top:10px; padding:10px; border-radius:10px; background:rgba(14,165,233,0.08); border:1px solid rgba(56,189,248,0.3);">
+                    <button type="button" class="btn btn-info btn-sm" style="width:100%;" onclick="runLiveHardwareLedTest()">
+                        ⚡ اختبار القطعة الحقيقية ومصابيح الاتصال الآن (ATZ / ATI / AT RV / 0100)
+                    </button>
+                    <div id="hwLedTestOutput" style="display:none; margin-top:8px; padding:8px; border-radius:8px; background:#060c18; border:1px solid #1e293b; font-size:0.78rem;"></div>
                 </div>
 
                 <!-- Protocol Selector -->

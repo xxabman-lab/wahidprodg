@@ -133,6 +133,9 @@ public class ELM327Plugin: CAPPlugin, CAPBridgedPlugin {
             }
 
             let params = NWParameters.tcp
+            if host != "127.0.0.1" && host != "localhost" {
+                params.requiredInterfaceType = .wifi
+            }
             if let tcpOpts = params.defaultProtocolStack.transportProtocol as? NWProtocolTCP.Options {
                 tcpOpts.noDelay = true
             }

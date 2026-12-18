@@ -236,6 +236,20 @@ async function ensureInteractiveConnection(silent = true) {
     if (isConnected && window.OBDBridge && OBDBridge.isConnected()) {
         return true;
     }
+    // On Native Android/iOS APK, NEVER silently hijack a real-car scan into the Fake Simulator!
+    // Open the Connection Manager so the user connects to their real WiFi / Bluetooth ELM327 adapter
+    // (they can still click any Simulator scenario button explicitly whenever they want Demo Mode).
+    const isNativeApp = !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform());
+    if (isNativeApp) {
+        openConnModal();
+        showToast(
+            isAr()
+                ? '🔌 اختر وسيلة الاتصال الحقيقية بقطعة OBD-II (WiFi أو Bluetooth) ثم اضغط اتصال'
+                : '🔌 Select your real OBD-II adapter (WiFi or Bluetooth) and tap Connect',
+            'warning'
+        );
+        return false;
+    }
     if (window.VirtualCarSimulator && window.lastVehicleInfo) {
         VirtualCarSimulator.setCustomVehicle(window.lastVehicleInfo);
     }
@@ -306,9 +320,17 @@ document.addEventListener('DOMContentLoaded', () => {
     if (brandSel) brandSel.value = savedBrand;
     if (window.PIDParser) PIDParser.setBrand(savedBrand);
 
-    const defaultTransport = (window.location.hostname.endsWith('.railway.app') || window.location.protocol === 'https:')
-        ? 'virtual'
-        : (localStorage.getItem('obd_transport') || 'virtual');
+    const isNativeMobile = !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform());
+    const savedTr = localStorage.getItem('obd_transport');
+    let defaultTransport;
+    if (isNativeMobile) {
+        // On Android/iOS APK, ALWAYS default to real OBD hardware (WiFi / Bluetooth / BLE), never silently Virtual!
+        defaultTransport = (savedTr && savedTr !== 'virtual') ? savedTr : 'wifi';
+    } else if (window.location.hostname.endsWith('.railway.app') || window.location.protocol === 'https:') {
+        defaultTransport = savedTr || 'ble';
+    } else {
+        defaultTransport = savedTr || 'wifi';
+    }
     const savedProto = localStorage.getItem('obd_protocol') || 'auto';
     setConnTypeSelectors(defaultTransport);
     setProtocolSelectors(savedProto);
@@ -693,6 +715,13 @@ function onConnTypeChange() {
     if (btBox) btBox.style.display = (type === 'bluetooth' || type === 'ble') ? 'block' : 'none';
     if (serialBox) serialBox.style.display = type === 'webserial' ? 'block' : 'none';
     if (virtBox) virtBox.style.display = type === 'virtual' ? 'block' : 'none';
+
+    const cloudWifiWarn = document.getElementById('cloudWifiBrowserNotice');
+    if (cloudWifiWarn) {
+        const isNativeMobile = !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform());
+        const isCloudBrowser = !isNativeMobile && (window.location.hostname.endsWith('.railway.app') || window.location.protocol === 'https:');
+        cloudWifiWarn.style.display = (type === 'wifi' && isCloudBrowser) ? 'block' : 'none';
+    }
 }
 window.onConnTypeChange = onConnTypeChange;
 
@@ -754,10 +783,10 @@ async function connectDirectWifiNow() {
     }
 }
 
-async function refreshBtDevices() {
+async function refreshBtDevices(forceLiveScan = false) {
     const sel = document.getElementById('btDeviceList');
     if (!sel) return;
-    sel.innerHTML = `<option value="">🔍 Auto-Discover BLE / ELM327 Adapter</option>`;
+    sel.innerHTML = `<option value="">🔍 ${isAr() ? 'بحث تلقائي عن قطعة OBD-II (Classic + BLE 4.0)' : 'Auto-Discover ELM327 (Classic + BLE 4.0)'}</option>`;
     try {
         if (window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.ELM327Bluetooth && Capacitor.isNativePlatform()) {
             const bt = Capacitor.Plugins.ELM327Bluetooth;
@@ -765,16 +794,77 @@ async function refreshBtDevices() {
             if ((perms.scan && perms.scan !== 'granted') || (perms.connect && perms.connect !== 'granted')) {
                 await bt.requestPermissions();
             }
-            const res = Capacitor.getPlatform() === 'ios' ? await bt.scanForDevices() : await bt.listPairedDevices();
-            (res.devices || []).forEach(d => {
-                sel.innerHTML += `<option value="${d.address}">🔵 ${escapeHtmlSimple(d.name)} (${escapeHtmlSimple(d.address)})</option>`;
+            const wantScan = forceLiveScan || Capacitor.getPlatform() === 'ios' || document.getElementById('modalConnType')?.value === 'ble';
+            const res = (wantScan && bt.scanForDevices) ? await bt.scanForDevices() : await bt.listPairedDevices();
+            const list = res.devices || [];
+            list.forEach(d => {
+                const tag = d.isOBD ? '✅ ' : '🔵 ';
+                const modeAttr = d.mode || 'auto';
+                sel.innerHTML += `<option value="${escapeHtmlSimple(d.address)}" data-mode="${escapeHtmlSimple(modeAttr)}">${tag}${escapeHtmlSimple(d.name)} (${escapeHtmlSimple(d.address)})</option>`;
             });
+            if (forceLiveScan) {
+                showToast(
+                    list.length
+                        ? `🔵 ${isAr() ? `تم العثور على ${list.length} جهاز بلوتوث` : `Found ${list.length} Bluetooth device(s)`}`
+                        : (isAr() ? '⚠️ لم يتم العثور على قطعة — تأكد من تركيبها بالسيارة وتفعيل البلوتوث' : '⚠️ No Bluetooth adapter found — check power & Bluetooth ON'),
+                    list.length ? 'success' : 'warning'
+                );
+            }
         }
-    } catch (_) {}
+    } catch (e) {
+        if (forceLiveScan) showToast(`⚠️ ${e.message || e}`, 'warning');
+    }
 }
+window.refreshBtDevices = refreshBtDevices;
+
+async function runLiveHardwareLedTest() {
+    const out = document.getElementById('hwLedTestOutput');
+    if (out) {
+        out.style.display = 'block';
+        out.innerHTML = `<div style="color:#38bdf8;">⏳ ${isAr() ? 'جاري إرسال أوامر حقيقية (ATZ / ATI / AT RV / ATDP / 0100) — راقب وميض المصابيح الخضراء والزرقاء على القطعة...' : 'Sending live ATZ / ATI / AT RV / ATDP / 0100 — watch adapter Green/Blue LEDs blink...'}</div>`;
+    }
+    try {
+        if (!window.OBDBridge || !OBDBridge.isConnected() || OBDBridge.isVirtual()) {
+            const type = document.getElementById('modalConnType')?.value || 'wifi';
+            if (type === 'virtual') {
+                throw new Error(isAr() ? 'أنت على وضع المحاكي — اختر WiFi أو Bluetooth Classic أو BLE 4.0 من القائمة أعلاه لاختبار القطعة الحقيقية.' : 'Select WiFi, Bluetooth Classic, or BLE 4.0 above to test a real adapter.');
+            }
+            const proto = document.getElementById('modalProtocolSelect')?.value || 'auto';
+            if (type === 'wifi') {
+                const ip = document.getElementById('manualIp')?.value.trim() || null;
+                const port = parseInt(document.getElementById('manualPort')?.value, 10) || 35000;
+                await window.connectOBD(ip, port, proto);
+            } else if (type === 'bluetooth' || type === 'ble') {
+                const sel = document.getElementById('btDeviceList');
+                const addr = sel?.value || null;
+                const optMode = sel?.selectedOptions?.[0]?.dataset?.mode || (type === 'ble' ? 'ble' : 'auto');
+                await window.connectOBDBluetooth(addr, proto, optMode);
+            } else if (type === 'webserial') {
+                const baud = parseInt(document.getElementById('serialBaudSelect')?.value || '38400', 10);
+                await OBDBridge.connectWebSerial(baud, proto);
+            }
+            isConnected = true;
+            isDemoMode = false;
+            updateConnectionStatus(true);
+        }
+        const rep = await OBDBridge.runHardwareSelfTest();
+        if (out) {
+            const lines = rep.log.map(item => `<div><strong style="color:#38bdf8;">TX:</strong> ${escapeHtmlSimple(item.cmd)} → <strong style="color:${item.resp.includes('NO REPLY') || item.resp.includes('NO DATA') ? '#fbbf24' : '#34d399'};">RX:</strong> ${escapeHtmlSimple(item.resp)} <small style="color:#94a3b8;">(${item.ms}ms)</small></div>`).join('');
+            out.innerHTML = `
+                <div style="color:#6ee7b7; font-weight:700; margin-bottom:4px;">✅ ${isAr() ? 'نجح التواصل المباشر مع القطعة!' : 'Real Adapter Link Verified!'} (${escapeHtmlSimple(String(rep.transport || '').toUpperCase())})</div>
+                <div dir="ltr" class="mono-text" style="font-size:0.76rem; line-height:1.55;">${lines}</div>
+            `;
+        }
+    } catch (e) {
+        if (out) {
+            out.innerHTML = `<div style="color:#fca5a5; font-weight:700;">❌ ${escapeHtmlSimple(e.message || String(e))}</div>`;
+        }
+    }
+}
+window.runLiveHardwareLedTest = runLiveHardwareLedTest;
 
 function autoScanAndConnect() {
-    const type = document.getElementById('modalConnType')?.value || 'virtual';
+    const type = document.getElementById('modalConnType')?.value || 'wifi';
     const proto = document.getElementById('modalProtocolSelect')?.value || 'auto';
     closeConnModal();
     if (type === 'virtual') {
@@ -782,7 +872,9 @@ function autoScanAndConnect() {
         activateVirtualScenario(sc);
     } else if (type === 'webserial') {
         connectToOBD('webserial', null, null, proto);
-    } else if (type === 'bluetooth' || type === 'ble') {
+    } else if (type === 'ble') {
+        connectToOBD('ble', null, proto);
+    } else if (type === 'bluetooth') {
         connectToOBD('bluetooth', null, proto);
     } else {
         connectToOBD('wifi', null, null, proto);
@@ -790,7 +882,7 @@ function autoScanAndConnect() {
 }
 
 function saveAndConnect() {
-    const type = document.getElementById('modalConnType')?.value || 'virtual';
+    const type = document.getElementById('modalConnType')?.value || 'wifi';
     const proto = document.getElementById('modalProtocolSelect')?.value || 'auto';
     localStorage.setItem('obd_transport', type);
     localStorage.setItem('obd_protocol', proto);
@@ -803,8 +895,10 @@ function saveAndConnect() {
         const baud = parseInt(document.getElementById('serialBaudSelect')?.value || '38400', 10);
         connectToOBD('webserial', baud, null, proto);
     } else if (type === 'bluetooth' || type === 'ble') {
-        const addr = document.getElementById('btDeviceList')?.value || null;
-        connectToOBD('bluetooth', addr, proto);
+        const sel = document.getElementById('btDeviceList');
+        const addr = sel?.value || null;
+        const optMode = sel?.selectedOptions?.[0]?.dataset?.mode || (type === 'ble' ? 'ble' : 'auto');
+        connectToOBD(type, addr, proto, optMode);
     } else {
         const ip = document.getElementById('manualIp')?.value.trim() || null;
         const port = parseInt(document.getElementById('manualPort')?.value, 10) || 35000;
@@ -818,8 +912,8 @@ async function connectToOBD(arg1, arg2, arg3, arg4) {
         return;
     }
 
-    let transport = arg1 || localStorage.getItem('obd_transport') || 'virtual';
-    let ip = null, port = null, btAddress = null, proto = null, baudRate = 38400;
+    let transport = arg1 || localStorage.getItem('obd_transport') || 'wifi';
+    let ip = null, port = null, btAddress = null, proto = null, baudRate = 38400, btMode = 'auto';
 
     if (transport === 'virtual') {
         await activateVirtualScenario(arg2 || 'misfire_lean');
@@ -828,6 +922,7 @@ async function connectToOBD(arg1, arg2, arg3, arg4) {
         baudRate = Number(arg2) || 38400;
         proto = arg4 || null;
     } else if (transport === 'bluetooth' || transport === 'ble') {
+        btMode = arg4 || (transport === 'ble' ? 'ble' : 'auto');
         transport = 'bluetooth';
         btAddress = arg2 || null;
         proto = arg3 || null;
@@ -839,15 +934,15 @@ async function connectToOBD(arg1, arg2, arg3, arg4) {
 
     showLoading(
         transport === 'webserial' ? '🔌 Connecting USB WebSerial OBD-II...' :
-        transport === 'bluetooth' ? '📡 Connecting Bluetooth / BLE OBD-II...' :
+        transport === 'bluetooth' ? `📡 Connecting Bluetooth ${btMode === 'ble' ? 'BLE 4.0' : 'OBD-II'}...` :
         '📶 Connecting WiFi / TCP OBD-II...'
     );
 
     try {
         if (transport === 'webserial') {
-            await OBDBridge.connectWebSerial({ baudRate, protocol: proto });
+            await OBDBridge.connectWebSerial(baudRate, proto);
         } else if (transport === 'bluetooth') {
-            await window.connectOBDBluetooth(btAddress, proto);
+            await window.connectOBDBluetooth(btAddress, proto, btMode);
         } else {
             await window.connectOBD(ip, port, proto);
         }
@@ -1341,12 +1436,19 @@ function decodeDTC(b1, b2) {
 
 function parseDTCFrames(response, expectedServiceHex, statusType) {
     if (!response || (window.PIDParser && PIDParser.isErrorResponse(response))) return [];
-    const lines = String(response).split(/[\r\n]+/).map(l => l.trim()).filter(Boolean);
     const dtcs = [];
     const seen = new Set();
 
-    for (const line of lines) {
-        const bytes = window.PIDParser ? PIDParser.stripHeaderBytes(line) : (line.toUpperCase().replace(/[^0-9A-F]/g, '').match(/.{2}/g) || []);
+    // Use real-car ISO-TP multi-frame & padded CAN reassembler!
+    const messages = (window.PIDParser && typeof PIDParser.reassembleIsoTpMessages === 'function')
+        ? PIDParser.reassembleIsoTpMessages(response)
+        : String(response).split(/[\r\n]+/).map(l => ({
+            bytes: l.toUpperCase().replace(/[^0-9A-F]/g, '').match(/.{2}/g) || [],
+            isCan: true
+        }));
+
+    for (const msg of messages) {
+        const bytes = msg.bytes || [];
         const idx = bytes.indexOf(expectedServiceHex);
         if (idx === -1) continue;
 
@@ -1354,11 +1456,21 @@ function parseDTCFrames(response, expectedServiceHex, statusType) {
         if (after.length === 0) continue;
         if (after.length === 1 && after[0] === '00') continue;
 
-        let dataStart = after.length % 2 === 1 ? 1 : 0;
+        // ISO 15765-4 CAN includes a 1-byte DTC count right after 43/47/4A;
+        // Legacy ISO 9141-2 / KWP2000 does NOT include a count byte (starts directly with DTC pairs).
+        let dataStart = 0;
+        if (msg.isCan) {
+            const possibleCount = parseInt(after[0], 16);
+            if (!isNaN(possibleCount) && after.length >= 1 + possibleCount * 2 && (after.length % 2 === 1 || possibleCount * 2 <= after.length - 1)) {
+                dataStart = 1;
+            }
+        }
+
         for (let i = dataStart; i + 1 < after.length; i += 2) {
             const b1 = after[i];
             const b2 = after[i + 1];
             if (b1 === '00' && b2 === '00') continue;
+            if ((b1 === '55' && b2 === '55') || (b1 === 'AA' && b2 === 'AA') || (b1 === 'FF' && b2 === 'FF')) continue;
             const code = decodeDTC(b1, b2);
             if (!code || seen.has(code)) continue;
             seen.add(code);
@@ -1440,7 +1552,7 @@ async function readRealDTCs() {
 }
 
 async function autoFullScan(silentLoading = false) {
-    await ensureInteractiveConnection(true);
+    if (!(await ensureInteractiveConnection(true))) return;
 
     if (!silentLoading) {
         for (let i = 0; i < EIGHT_CORE_SYSTEMS.length; i++) {
@@ -1557,7 +1669,7 @@ function showRepairSuggestions(dtcs) {
 }
 
 async function clearDTC() {
-    await ensureInteractiveConnection(true);
+    if (!(await ensureInteractiveConnection(true))) return;
     showLoading('🧹 Sending Mode 04 Clear DTCs & Resetting MIL...');
     try {
         const resp = await sendELM327Command('04', 6000);
@@ -1810,7 +1922,7 @@ const SERVICE_PROCEDURES = {
 };
 
 async function executeServiceProcedure(procId) {
-    await ensureInteractiveConnection(true);
+    if (!(await ensureInteractiveConnection(true))) return;
     const proc = SERVICE_PROCEDURES[procId];
     if (!proc) return;
     const procModMap = { oil_reset: 'engine', throttle_adapt: 'engine', battery_reg: 'battery', sas_reset: 'steering', dpf_regen: 'dpf', injector_coding: 'engine' };
@@ -2028,7 +2140,7 @@ function resetPerfTimer() {
 window.resetPerfTimer = resetPerfTimer;
 
 async function startLiveData(silent = false) {
-    await ensureInteractiveConnection(true);
+    if (!(await ensureInteractiveConnection(true))) return;
     if (liveDataInterval) clearInterval(liveDataInterval);
     liveDataInFlight = false;
 

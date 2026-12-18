@@ -31,6 +31,7 @@ public class ELM327BluetoothPlugin: CAPPlugin, CAPBridgedPlugin, CBCentralManage
     private let serviceUUIDs = [
         CBUUID(string: "0000FFF0-0000-1000-8000-00805F9B34FB"),
         CBUUID(string: "0000FFE0-0000-1000-8000-00805F9B34FB"),
+        CBUUID(string: "000018F0-0000-1000-8000-00805F9B34FB"),
         CBUUID(string: "E7810A71-73AE-499D-8C15-FAA9AEF0C3F2"),
         CBUUID(string: "6E400001-B5A3-F393-E0A9-E50E24DCCA9E")
     ]
@@ -39,6 +40,7 @@ public class ELM327BluetoothPlugin: CAPPlugin, CAPBridgedPlugin, CBCentralManage
         CBUUID(string: "0000FFF2-0000-1000-8000-00805F9B34FB"),
         CBUUID(string: "0000FFF3-0000-1000-8000-00805F9B34FB"),
         CBUUID(string: "0000FFE1-0000-1000-8000-00805F9B34FB"),
+        CBUUID(string: "00002AF1-0000-1000-8000-00805F9B34FB"),
         CBUUID(string: "BEF8D6C9-9C21-4C9E-B632-BD58C1009F9F"),
         CBUUID(string: "6E400002-B5A3-F393-E0A9-E50E24DCCA9E")
     ])
@@ -46,6 +48,7 @@ public class ELM327BluetoothPlugin: CAPPlugin, CAPBridgedPlugin, CBCentralManage
     private let notifyUUIDs = Set([
         CBUUID(string: "0000FFF1-0000-1000-8000-00805F9B34FB"),
         CBUUID(string: "0000FFE1-0000-1000-8000-00805F9B34FB"),
+        CBUUID(string: "00002AF0-0000-1000-8000-00805F9B34FB"),
         CBUUID(string: "BEF8D6C9-9C21-4C9E-B632-BD58C1009F9F"),
         CBUUID(string: "6E400003-B5A3-F393-E0A9-E50E24DCCA9E")
     ])

@@ -29,6 +29,7 @@ import java.net.Inet4Address;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.net.Socket;
+import java.net.SocketTimeoutException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -42,14 +43,17 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * WahidProDG - ELM327 WiFi (raw TCP) plugin for Android.
+ * WahidProDG v8.1 - Hardened ELM327 WiFi (raw TCP) plugin for Android 8-15+.
  *
- * Handles Android WiFi networks without Internet access (typical ELM327 hotspots):
- *  - Requests the WiFi transport without NET_CAPABILITY_INTERNET so Android keeps it active.
- *  - Binds only OBD TCP sockets to the WiFi Network (preserving 4G/5G for AI & online lookups).
- *  - Provides live WiFi diagnostics (phone IP, gateway, VPN state, binding state).
- *  - Supports fast parallel auto-discovery + ELM327 ATI verification + Android 10+ WifiNetworkSpecifier.
- *  - Uses raw ASCII InputStream/OutputStream with pre-drain and adaptive SEARCHING... extension.
+ * Critical hardware fixes for real OBD-II WiFi adapters (ELM327 / STN1110 / Vgate / Konnwei):
+ *  1. Always registers passive registerNetworkCallback(TRANSPORT_WIFI) without requiring
+ *     NET_CAPABILITY_INTERNET so Android 10-15 tracks WiFi_OBDII reliably even when 4G/5G is ON.
+ *  2. Prefers Network.getSocketFactory().createSocket() -> falls back to bindSocket() ->
+ *     falls back to temporary bindProcessToNetwork(wifiNet) when OEM kernels block LAN sockets.
+ *  3. Keeps the verified autoConnect TCP socket OPEN (reused) instead of closing and reopening
+ *     0ms later, which prevents single-client Chinese ELM327 WiFi chips from refusing connections.
+ *  4. Uses SO_TIMEOUT blocking reads (instead of unreliable InputStream.available() polling)
+ *     so TX/RX data always flows cleanly and adapter Green/Blue LEDs blink immediately.
  */
 @CapacitorPlugin(name = "ELM327")
 public class ELM327Plugin extends Plugin {
@@ -61,6 +65,7 @@ public class ELM327Plugin extends Plugin {
     private InputStream in;
     private OutputStream out;
     private volatile boolean isConnected = false;
+    private volatile boolean processBoundForObd = false;
     private volatile String activeHost = null;
     private volatile int activePort = 0;
     private volatile Network wifiNetwork = null;
@@ -72,7 +77,7 @@ public class ELM327Plugin extends Plugin {
     @Override
     public void load() {
         super.load();
-        requestWifiNetwork();
+        registerWifiTracker();
     }
 
     @Override
@@ -99,15 +104,15 @@ public class ELM327Plugin extends Plugin {
     }
 
     /**
-     * Request/track any WiFi network even without Internet access so Android does not
-     * tear down or ignore the ELM327 WiFi hotspot, and so we can bind TCP sockets to it.
+     * Passively tracks EVERY WiFi network (including hotspots with NO Internet like WiFi_OBDII)
+     * across Android 8-15 without throwing IllegalArgumentException on API 31+.
      */
-    private void requestWifiNetwork() {
+    private void registerWifiTracker() {
         try {
             ConnectivityManager cm = getConnectivityManager();
             if (cm == null) return;
 
-            NetworkRequest request = new NetworkRequest.Builder()
+            NetworkRequest monitorRequest = new NetworkRequest.Builder()
                     .addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
                     .removeCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
                     .build();
@@ -130,6 +135,13 @@ public class ELM327Plugin extends Plugin {
                 }
 
                 @Override
+                public void onLinkPropertiesChanged(Network network, LinkProperties lp) {
+                    if (isValidWifiNetwork(cm, network)) {
+                        wifiNetwork = network;
+                    }
+                }
+
+                @Override
                 public void onLost(Network network) {
                     if (network != null && network.equals(wifiNetwork)) {
                         wifiNetwork = null;
@@ -138,14 +150,11 @@ public class ELM327Plugin extends Plugin {
                 }
             };
 
-            try {
-                cm.requestNetwork(request, wifiCallback);
-            } catch (SecurityException se) {
-                Log.w(TAG, "requestNetwork restricted, falling back to registerNetworkCallback: " + se.getMessage());
-                cm.registerNetworkCallback(request, wifiCallback);
-            }
+            // registerNetworkCallback NEVER fails on Android 12-15 even without Internet capability
+            cm.registerNetworkCallback(monitorRequest, wifiCallback);
+            Log.d(TAG, "Registered passive WiFi OBD network tracker");
         } catch (Exception e) {
-            Log.e(TAG, "Failed to request WiFi network: " + e.getMessage());
+            Log.e(TAG, "Failed to register WiFi tracker: " + e.getMessage());
         }
     }
 
@@ -173,7 +182,6 @@ public class ELM327Plugin extends Plugin {
         }
     }
 
-    /** Find the active WiFi network synchronously (prefers explicit direct network or one with IPv4). */
     @SuppressWarnings("deprecation")
     private Network findWifiNetwork() {
         ConnectivityManager cm = getConnectivityManager();
@@ -184,6 +192,16 @@ public class ELM327Plugin extends Plugin {
         }
         if (isValidWifiNetwork(cm, wifiNetwork) && getPhoneIpv4(cm, wifiNetwork) != null) {
             return wifiNetwork;
+        }
+
+        // Check active network first
+        try {
+            Network active = cm.getActiveNetwork();
+            if (isValidWifiNetwork(cm, active) && getPhoneIpv4(cm, active) != null) {
+                wifiNetwork = active;
+                return active;
+            }
+        } catch (Exception ignored) {
         }
 
         Network fallback = null;
@@ -255,7 +273,6 @@ public class ELM327Plugin extends Plugin {
             }
         }
 
-        // DhcpInfo fallback
         try {
             WifiManager wm = getWifiManager();
             if (wm != null) {
@@ -309,25 +326,60 @@ public class ELM327Plugin extends Plugin {
             return new SocketCreation(new Socket(), false);
         }
         Network n = findWifiNetwork();
-        Socket s = new Socket();
-        boolean bound = false;
         if (n != null) {
+            // Method 1 (Best on Android 10-15): Network's dedicated SocketFactory
             try {
+                Socket s = n.getSocketFactory().createSocket();
+                return new SocketCreation(s, true);
+            } catch (Exception e1) {
+                Log.w(TAG, "Network.getSocketFactory failed (" + e1.getMessage() + "), trying bindSocket()");
+            }
+            // Method 2: Explicit bindSocket
+            try {
+                Socket s = new Socket();
                 n.bindSocket(s);
-                bound = true;
-            } catch (Exception e) {
-                Log.w(TAG, "bindSocket failed (" + e.getMessage() + "), trying Network.getSocketFactory()");
-                try { s.close(); } catch (Exception ignored) { }
-                try {
-                    s = n.getSocketFactory().createSocket();
-                    bound = true;
-                } catch (Exception e2) {
-                    Log.w(TAG, "Network.getSocketFactory failed: " + e2.getMessage());
-                    s = new Socket();
+                return new SocketCreation(s, true);
+            } catch (Exception e2) {
+                Log.w(TAG, "bindSocket failed: " + e2.getMessage());
+            }
+        }
+        return new SocketCreation(new Socket(), false);
+    }
+
+    private Socket openTcpWithRetry(String host, int port, int connectTimeout, boolean[] boundOut) throws IOException {
+        IOException lastErr = null;
+        for (int attempt = 1; attempt <= 2; attempt++) {
+            Socket s = null;
+            try {
+                SocketCreation sc = newBoundSocket(host);
+                s = sc.socket;
+                s.setTcpNoDelay(true);
+                s.setKeepAlive(true);
+                s.connect(new InetSocketAddress(host, port), connectTimeout);
+                s.setSoTimeout(150);
+                if (boundOut != null) boundOut[0] = sc.wifiBound;
+                return s;
+            } catch (IOException e) {
+                lastErr = e;
+                try { if (s != null) s.close(); } catch (Exception ignored) {}
+
+                // On attempt 1 failure for private WiFi IP, try process-level WiFi binding fallback
+                // (essential on certain Samsung/Xiaomi/Android 13-15 ROMs when 4G/5G stays active)
+                if (attempt == 1 && !isLoopbackOrEmulatorHost(host)) {
+                    Network n = findWifiNetwork();
+                    ConnectivityManager cm = getConnectivityManager();
+                    if (n != null && cm != null) {
+                        try {
+                            cm.bindProcessToNetwork(n);
+                            processBoundForObd = true;
+                            Log.w(TAG, "Applied temporary bindProcessToNetwork(wifi) fallback for OBD LAN");
+                        } catch (Exception ignored) {}
+                    }
+                    try { Thread.sleep(450); } catch (InterruptedException ie) { Thread.currentThread().interrupt(); }
                 }
             }
         }
-        return new SocketCreation(s, bound);
+        throw lastErr != null ? lastErr : new IOException("TCP connect failed");
     }
 
     private JSObject buildWifiStatusObject() {
@@ -346,12 +398,12 @@ public class ELM327Plugin extends Plugin {
 
         JSObject ret = new JSObject();
         ret.put("wifiEnabled", wifiEnabled);
-        ret.put("wifiConnected", wifiNet != null);
+        ret.put("wifiConnected", wifiNet != null || (phoneIp != null && !phoneIp.isEmpty()));
         ret.put("hasIpv4", phoneIp != null && !phoneIp.isEmpty());
         ret.put("phoneIp", phoneIp != null ? phoneIp : "");
         ret.put("gateway", gateway != null ? gateway : "");
         ret.put("vpnActive", isVpnActive());
-        ret.put("socketConnected", isConnected);
+        ret.put("socketConnected", isConnected && socket != null && !socket.isClosed());
         ret.put("host", activeHost != null ? activeHost : "");
         ret.put("port", activePort);
         return ret;
@@ -456,6 +508,27 @@ public class ELM327Plugin extends Plugin {
         final int connectTimeout = Math.max(1500, Math.min(call.getInt("timeoutMs", 6000), 15000));
 
         executor.execute(() -> {
+            // Reuse live socket if autoConnect already connected to the exact same host:port!
+            if (isConnected && socket != null && !socket.isClosed() && socket.isConnected()
+                    && host.equals(activeHost) && port == activePort && in != null && out != null) {
+                ConnectivityManager cm = getConnectivityManager();
+                Network wifiNet = findWifiNetwork();
+                String phoneIp = getPhoneIpv4(cm, wifiNet);
+                if (phoneIp == null) phoneIp = getDhcpPhoneIpv4Fallback();
+                String gw = findWifiGateway(cm, wifiNet);
+                JSObject ret = new JSObject();
+                ret.put("connected", true);
+                ret.put("reused", true);
+                ret.put("host", host);
+                ret.put("port", port);
+                ret.put("wifiBound", true);
+                ret.put("phoneIp", phoneIp != null ? phoneIp : "");
+                ret.put("gateway", gw != null ? gw : "");
+                call.resolve(ret);
+                Log.d(TAG, "Reusing active ELM327 TCP socket for " + host + ":" + port);
+                return;
+            }
+
             Socket s = null;
             try {
                 disconnectInternal();
@@ -463,16 +536,13 @@ public class ELM327Plugin extends Plugin {
                 ConnectivityManager cm = getConnectivityManager();
                 Network wifiNet = findWifiNetwork();
                 String phoneIp = getPhoneIpv4(cm, wifiNet);
+                if (phoneIp == null) phoneIp = getDhcpPhoneIpv4Fallback();
                 String gw = findWifiGateway(cm, wifiNet);
 
                 Log.d(TAG, "Connecting to " + host + ":" + port + " (wifiNet=" + wifiNet + ", phoneIp=" + phoneIp + ", gw=" + gw + ")");
 
-                SocketCreation sc = newBoundSocket(host);
-                s = sc.socket;
-                s.setTcpNoDelay(true);
-                s.setKeepAlive(true);
-                s.connect(new InetSocketAddress(host, port), connectTimeout);
-                s.setSoTimeout(DEFAULT_TIMEOUT_MS);
+                boolean[] boundOut = new boolean[1];
+                s = openTcpWithRetry(host, port, connectTimeout, boundOut);
 
                 socket = s;
                 in = s.getInputStream();
@@ -485,22 +555,24 @@ public class ELM327Plugin extends Plugin {
                 ret.put("connected", true);
                 ret.put("host", host);
                 ret.put("port", port);
-                ret.put("wifiBound", sc.wifiBound);
+                ret.put("wifiBound", boundOut[0] || processBoundForObd);
                 ret.put("phoneIp", phoneIp != null ? phoneIp : "");
                 ret.put("gateway", gw != null ? gw : "");
                 call.resolve(ret);
-                Log.d(TAG, "Connected successfully to " + host + ":" + port + " (wifiBound=" + sc.wifiBound + ")");
+                Log.d(TAG, "Connected successfully to " + host + ":" + port);
             } catch (Exception e) {
                 try { if (s != null) s.close(); } catch (Exception ignored) { }
                 disconnectInternal();
                 JSObject diag = buildWifiStatusObject();
                 String reason;
                 if (!diag.optBoolean("wifiConnected", false)) {
-                    reason = "الهاتف غير متصل بشبكة WiFi الخاصة بالقطعة (اتصل بـ WiFi_OBDII أولاً)";
+                    reason = "الهاتف غير متصل بشبكة WiFi الخاصة بالقطعة (اتصل بشبكة WiFi_OBDII من إعدادات الهاتف وأوقف VPN أولاً)";
                 } else if (!diag.optBoolean("hasIpv4", false)) {
-                    reason = "شبكة WiFi متصلة لكن بدون عنوان IP (مشكلة DHCP: اضبط IP ثابت 192.168.0.11 والبوابة 192.168.0.10)";
+                    reason = "شبكة WiFi متصلة لكن بدون IP (اضبط IP ثابت 192.168.0.11 والبوابة 192.168.0.10 في إعدادات شبكة WiFi_OBDII)";
+                } else if (diag.optBoolean("vpnActive", false)) {
+                    reason = "تطبيق VPN مفعّل ويحجب الاتصال بالقطعة — أوقف الـ VPN مؤقتاً ثم أعد المحاولة";
                 } else {
-                    reason = "تعذر الاتصال بـ " + host + ":" + port + " (" + e.getMessage() + ")";
+                    reason = "تعذر فتح اتصال TCP مع القطعة " + host + ":" + port + " (" + e.getMessage() + ") — تأكد من نوع القطعة (WiFi أم Bluetooth) ومن إطفاء البيانات 4G مؤقتاً إذا استمر الحظر";
                 }
                 Log.e(TAG, "Connection failed: " + reason);
                 call.reject(reason);
@@ -535,6 +607,13 @@ public class ELM327Plugin extends Plugin {
         in = null;
         out = null;
         socket = null;
+        if (processBoundForObd) {
+            try {
+                ConnectivityManager cm = getConnectivityManager();
+                if (cm != null) cm.bindProcessToNetwork(null);
+            } catch (Exception ignored) {}
+            processBoundForObd = false;
+        }
     }
 
     @PluginMethod
@@ -554,14 +633,13 @@ public class ELM327Plugin extends Plugin {
                     call.reject("Not connected");
                     return;
                 }
-                // Drain any late/stale bytes from a previous timed-out command
                 drainInput(in);
 
                 out.write((command + "\r").getBytes(StandardCharsets.US_ASCII));
                 out.flush();
 
                 boolean[] timedOut = new boolean[1];
-                String response = readUntilPrompt(in, timeout, timedOut);
+                String response = readUntilPromptBlocking(socket, in, timeout, timedOut);
 
                 JSObject ret = new JSObject();
                 ret.put("response", response);
@@ -590,8 +668,53 @@ public class ELM327Plugin extends Plugin {
     }
 
     /**
-     * Read raw ASCII bytes until the ELM327 '>' prompt or timeout.
-     * Automatically extends deadline when 'SEARCHING' or 'BUS INIT' appears.
+     * Blocking SO_TIMEOUT read loop for TCP sockets (never misses bytes even when available()==0).
+     */
+    static String readUntilPromptBlocking(Socket sock, InputStream in, int timeoutMs, boolean[] timedOut) throws IOException {
+        StringBuilder sb = new StringBuilder();
+        byte[] buf = new byte[512];
+        long start = System.currentTimeMillis();
+        long deadline = start + timeoutMs;
+        boolean gotPrompt = false;
+        boolean extendedForSearch = false;
+
+        try { sock.setSoTimeout(150); } catch (Exception ignored) {}
+
+        while (System.currentTimeMillis() < deadline) {
+            try {
+                int n = in.read(buf);
+                if (n < 0) throw new IOException("Connection closed by adapter");
+                if (n > 0) {
+                    for (int i = 0; i < n; i++) {
+                        char ch = (char) (buf[i] & 0xFF);
+                        if (ch == 0) continue;
+                        if (ch == '>') {
+                            gotPrompt = true;
+                            break;
+                        }
+                        sb.append(ch);
+                    }
+                    if (gotPrompt) break;
+
+                    if (!extendedForSearch) {
+                        String partial = sb.toString().toUpperCase();
+                        if (partial.contains("SEARCHING") || partial.contains("BUS INIT")) {
+                            extendedForSearch = true;
+                            deadline = Math.max(deadline, start + Math.max(timeoutMs, 14000));
+                        }
+                    }
+                }
+            } catch (SocketTimeoutException ste) {
+                // Normal poll slice; continue until '>' or deadline
+            }
+        }
+
+        if (timedOut != null) timedOut[0] = !gotPrompt;
+        return sb.toString().trim();
+    }
+
+    /**
+     * Kept for Bluetooth Classic RFCOMM streams (which do not support Socket.setSoTimeout).
      */
     static String readUntilPrompt(InputStream in, int timeoutMs, boolean[] timedOut) throws IOException, InterruptedException {
         StringBuilder sb = new StringBuilder();
@@ -621,7 +744,7 @@ public class ELM327Plugin extends Plugin {
                     String partial = sb.toString().toUpperCase();
                     if (partial.contains("SEARCHING") || partial.contains("BUS INIT")) {
                         extendedForSearch = true;
-                        deadline = Math.max(deadline, start + Math.max(timeoutMs, 12000));
+                        deadline = Math.max(deadline, start + Math.max(timeoutMs, 14000));
                     }
                 }
             } else {
@@ -646,42 +769,46 @@ public class ELM327Plugin extends Plugin {
         final String host;
         final int port;
         final boolean verifiedElm;
-        ProbeResult(String host, int port, boolean verifiedElm) {
+        final Socket liveSocket; // Kept open when verified on fast-path so single-client ELM327 doesn't reject!
+        ProbeResult(String host, int port, boolean verifiedElm, Socket liveSocket) {
             this.host = host;
             this.port = port;
             this.verifiedElm = verifiedElm;
+            this.liveSocket = liveSocket;
         }
     }
 
-    private ProbeResult probeTarget(String ip, int port, int connectTimeoutMs) {
+    private ProbeResult probeTarget(String ip, int port, int connectTimeoutMs, boolean keepOpen) {
         Socket s = null;
         try {
             SocketCreation sc = newBoundSocket(ip);
             s = sc.socket;
             s.setTcpNoDelay(true);
+            s.setKeepAlive(true);
             s.connect(new InetSocketAddress(ip, port), connectTimeoutMs);
 
             boolean verified = false;
             try {
-                s.setSoTimeout(450);
                 OutputStream pOut = s.getOutputStream();
                 InputStream pIn = s.getInputStream();
                 drainInput(pIn);
                 pOut.write("ATI\r".getBytes(StandardCharsets.US_ASCII));
                 pOut.flush();
                 boolean[] to = new boolean[1];
-                String resp = readUntilPrompt(pIn, 500, to).toUpperCase();
+                String resp = readUntilPromptBlocking(s, pIn, 650, to).toUpperCase();
                 if (resp.contains("ELM") || resp.contains("OBD") || resp.contains("STN") || resp.contains("OK") || !to[0]) {
                     verified = true;
                 }
             } catch (Exception ignored) {
-                // TCP port is open even if adapter was busy booting
             }
-            return new ProbeResult(ip, port, verified);
+            if (keepOpen) {
+                return new ProbeResult(ip, port, verified, s);
+            }
+            try { s.close(); } catch (Exception ignored) {}
+            return new ProbeResult(ip, port, verified, null);
         } catch (Exception ignored) {
+            try { if (s != null) s.close(); } catch (Exception ignored2) {}
             return null;
-        } finally {
-            try { if (s != null) s.close(); } catch (Exception ignored) { }
         }
     }
 
@@ -691,6 +818,7 @@ public class ELM327Plugin extends Plugin {
         final int preferredPort = call.getInt("preferredPort", 0);
 
         executor.execute(() -> {
+            disconnectInternal();
             ConnectivityManager cm = getConnectivityManager();
             Network wifiNet = findWifiNetwork();
             String phoneIp = getPhoneIpv4(cm, wifiNet);
@@ -698,13 +826,8 @@ public class ELM327Plugin extends Plugin {
             String gw = findWifiGateway(cm, wifiNet);
 
             Set<String> hosts = new LinkedHashSet<>();
-            if (preferredHost != null && !preferredHost.trim().isEmpty()) {
-                hosts.add(preferredHost.trim());
-            }
-            if (gw != null && !gw.isEmpty()) {
-                hosts.add(gw);
-            }
-            // Derive candidates on the phone's current WiFi /24 subnet
+            if (preferredHost != null && !preferredHost.trim().isEmpty()) hosts.add(preferredHost.trim());
+            if (gw != null && !gw.isEmpty()) hosts.add(gw);
             if (phoneIp != null && phoneIp.contains(".")) {
                 String[] parts = phoneIp.split("\\.");
                 if (parts.length == 4) {
@@ -715,17 +838,15 @@ public class ELM327Plugin extends Plugin {
                     hosts.add(prefix + "254");
                 }
             }
-            hosts.add("192.168.0.10");   // Most ELM327/STN1110 WiFi adapters, Vgate, Konnwei
-            hosts.add("192.168.4.1");    // ESP8266/ESP32 WiFi ELM327
-            hosts.add("192.168.0.74");   // OBDLink MX WiFi
+            hosts.add("192.168.0.10");
+            hosts.add("192.168.4.1");
+            hosts.add("192.168.0.74");
             hosts.add("192.168.1.10");
             hosts.add("192.168.0.1");
             hosts.add("192.168.1.1");
-            hosts.add("10.10.100.254");  // USR-WIFI232 based adapters
-            hosts.add("127.0.0.1");      // Local TCP OBD-II Simulator
-            hosts.add("10.0.2.2");       // Android Emulator host TCP OBD-II Simulator
-            hosts.add("192.168.10.10");
-            hosts.add("192.168.2.1");
+            hosts.add("10.10.100.254");
+            hosts.add("127.0.0.1");
+            hosts.add("10.0.2.2");
 
             List<Integer> ports = new ArrayList<>();
             if (preferredPort > 0) ports.add(preferredPort);
@@ -734,23 +855,22 @@ public class ELM327Plugin extends Plugin {
                 if (!ports.contains(p)) ports.add(p);
             }
 
-            // Fast path: probe preferred/gateway/192.168.0.10 on primary port first
+            // Fast path: probe primary target and KEEP SOCKET ALIVE so single-client ELM327 stays connected!
             if (preferredHost != null && preferredPort > 0) {
-                ProbeResult fast = probeTarget(preferredHost.trim(), preferredPort, 650);
+                ProbeResult fast = probeTarget(preferredHost.trim(), preferredPort, 900, true);
                 if (fast != null) {
-                    resolveFound(call, fast, gw, phoneIp, wifiNet != null);
+                    adoptLiveSocketAndResolve(call, fast, gw, phoneIp, wifiNet != null);
                     return;
                 }
             }
             if (gw != null && !gw.isEmpty()) {
-                ProbeResult gwFast = probeTarget(gw, 35000, 650);
+                ProbeResult gwFast = probeTarget(gw, 35000, 900, true);
                 if (gwFast != null) {
-                    resolveFound(call, gwFast, gw, phoneIp, wifiNet != null);
+                    adoptLiveSocketAndResolve(call, gwFast, gw, phoneIp, wifiNet != null);
                     return;
                 }
             }
 
-            // Build remaining scan list and probe in parallel (takes ~1.2s total)
             List<ProbeCandidate> candidates = new ArrayList<>();
             for (String ip : hosts) {
                 for (int port : ports) {
@@ -763,7 +883,7 @@ public class ELM327Plugin extends Plugin {
             try {
                 List<Callable<ProbeResult>> tasks = new ArrayList<>();
                 for (ProbeCandidate c : candidates) {
-                    tasks.add(() -> probeTarget(c.host, c.port, 650));
+                    tasks.add(() -> probeTarget(c.host, c.port, 750, false));
                 }
                 List<Future<ProbeResult>> futures = scanPool.invokeAll(tasks, 5, TimeUnit.SECONDS);
                 for (Future<ProbeResult> f : futures) {
@@ -772,7 +892,9 @@ public class ELM327Plugin extends Plugin {
                         ProbeResult r = f.get();
                         if (r != null) {
                             if (r.verifiedElm) {
-                                resolveFound(call, r, gw, phoneIp, wifiNet != null);
+                                // Wait 450ms for single-client WiFi module to release probe socket cleanly
+                                Thread.sleep(450);
+                                adoptLiveSocketAndResolve(call, r, gw, phoneIp, wifiNet != null);
                                 return;
                             }
                             if (bestUnverified == null) bestUnverified = r;
@@ -787,7 +909,8 @@ public class ELM327Plugin extends Plugin {
             }
 
             if (bestUnverified != null) {
-                resolveFound(call, bestUnverified, gw, phoneIp, wifiNet != null);
+                try { Thread.sleep(450); } catch (InterruptedException ignored) {}
+                adoptLiveSocketAndResolve(call, bestUnverified, gw, phoneIp, wifiNet != null);
                 return;
             }
 
@@ -798,10 +921,25 @@ public class ELM327Plugin extends Plugin {
         });
     }
 
-    private void resolveFound(PluginCall call, ProbeResult r, String gw, String phoneIp, boolean wifi) {
-        Log.d(TAG, "Found ELM327 candidate at " + r.host + ":" + r.port + " (verified=" + r.verifiedElm + ")");
+    private void adoptLiveSocketAndResolve(PluginCall call, ProbeResult r, String gw, String phoneIp, boolean wifi) {
+        boolean alreadyOpen = false;
+        if (r.liveSocket != null && !r.liveSocket.isClosed() && r.liveSocket.isConnected()) {
+            try {
+                socket = r.liveSocket;
+                in = r.liveSocket.getInputStream();
+                out = r.liveSocket.getOutputStream();
+                isConnected = true;
+                activeHost = r.host;
+                activePort = r.port;
+                alreadyOpen = true;
+            } catch (Exception e) {
+                try { r.liveSocket.close(); } catch (Exception ignored) {}
+            }
+        }
+        Log.d(TAG, "Found ELM327 at " + r.host + ":" + r.port + " (verified=" + r.verifiedElm + ", liveSocket=" + alreadyOpen + ")");
         JSObject ret = new JSObject();
         ret.put("found", true);
+        ret.put("connected", alreadyOpen);
         ret.put("host", r.host);
         ret.put("port", r.port);
         ret.put("verifiedElm", r.verifiedElm);

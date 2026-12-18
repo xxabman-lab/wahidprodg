@@ -565,10 +565,16 @@ function supportsWebSerial() {
     return !!(typeof navigator !== 'undefined' && navigator.serial && navigator.serial.requestPort);
 }
 
-async function connectWebSerial(baudRate = null, protocolOverride = null) {
+async function connectWebSerial(baudOrOpts = null, protocolOverride = null) {
     checkHardwarePolicyAllowed();
     if (!supportsWebSerial()) {
-        throw new Error('WebSerial is supported on Chrome / Edge (Desktop & Android USB-OTG) over HTTPS or localhost.');
+        throw new Error('كابل USB (WebSerial) يعمل على متصفح Chrome / Edge في الكمبيوتر أو الأندرويد.');
+    }
+    let baudRate = baudOrOpts;
+    let proto = protocolOverride;
+    if (baudOrOpts && typeof baudOrOpts === 'object') {
+        baudRate = baudOrOpts.baudRate || baudOrOpts.baud || null;
+        proto = baudOrOpts.protocol || baudOrOpts.protocolOverride || protocolOverride;
     }
     manualDisconnectFlag = false;
     stopReconnectTimer();
@@ -616,10 +622,10 @@ async function connectWebSerial(baudRate = null, protocolOverride = null) {
     localStorage.setItem(OBD_CONFIG.SERIAL_BAUD_KEY, String(chosenBaud));
     activeTransport = Transports.WEBSERIAL;
     isConnected = true;
-    lastConnectParams = { mode: 'webserial', baudRate: chosenBaud, protocolOverride };
+    lastConnectParams = { mode: 'webserial', baudRate: chosenBaud, protocolOverride: proto };
     updateStage('wifi', 'ok', `USB ${chosenBaud} bps`);
 
-    await postConnectInit(`WebSerial (${chosenBaud} baud)`, protocolOverride);
+    await postConnectInit(`WebSerial (${chosenBaud} baud)`, proto);
     return true;
 }
 
@@ -802,6 +808,7 @@ async function checkBridgeEnvironment() {
 const BLE_PROFILES = [
     { service: '0000fff0-0000-1000-8000-00805f9b34fb', writes: ['0000fff2-0000-1000-8000-00805f9b34fb', '0000fff3-0000-1000-8000-00805f9b34fb'], notifies: ['0000fff1-0000-1000-8000-00805f9b34fb'] },
     { service: '0000ffe0-0000-1000-8000-00805f9b34fb', writes: ['0000ffe1-0000-1000-8000-00805f9b34fb'], notifies: ['0000ffe1-0000-1000-8000-00805f9b34fb'] },
+    { service: '000018f0-0000-1000-8000-00805f9b34fb', writes: ['00002af1-0000-1000-8000-00805f9b34fb'], notifies: ['00002af0-0000-1000-8000-00805f9b34fb'] },
     { service: 'e7810a71-73ae-499d-8c15-faa9aef0c3f2', writes: ['bef8d6c9-9c21-4c9e-b632-bd58c1009f9f'], notifies: ['bef8d6c9-9c21-4c9e-b632-bd58c1009f9f'] },
     { service: '6e400001-b5a3-f393-e0a9-e50e24dcca9e', writes: ['6e400002-b5a3-f393-e0a9-e50e24dcca9e'], notifies: ['6e400003-b5a3-f393-e0a9-e50e24dcca9e'] }
 ];
@@ -1001,21 +1008,22 @@ async function connectOBD(manualIp = null, manualPort = null, protocolOverride =
     const useNative = !!nativePlugin;
     const bridgeEnv = !useNative ? await checkBridgeEnvironment() : { bridgeAvailable: false, cloudHosted: false };
 
-    // When hosted on Railway Cloud, server TCP cannot reach a user's private 192.168.0.10 car WiFi directly
+    // When hosted on Railway Cloud, browser HTTPS cannot open raw TCP to private 192.168.0.10 WiFi directly
     if (!useNative && bridgeEnv.cloudHosted) {
-        updateStage('wifi', 'warn', 'Cloud Mode');
-        throw new Error('CLOUD_HOSTED_USE_BLE_SERIAL_OR_SIM');
+        updateStage('wifi', 'warn', 'Use APK or BLE');
+        throw new Error('المتصفح على الإنترنت (Railway HTTPS) لا يسمح بالاتصال المباشر بـ WiFi 192.168.0.10. للاتصال بالواي فاي أو البلوتوث الكلاسيكي استخدم تطبيق الأندرويد المثبت (app-debug.apk)، أو استخدم Bluetooth BLE / كابل USB من المتصفح.');
     }
 
     if (!useNative && !bridgeEnv.bridgeAvailable) {
         updateStage('wifi', 'error', 'No Local Bridge');
-        throw new Error('NO_LOCAL_TCP_BRIDGE');
+        throw new Error('جسر WiFi TCP المحلي غير شغّال — استخدم تطبيق الأندرويد (APK) أو شغّل _Start_WahidProDG_Web.bat على الكمبيوتر.');
     }
 
     try {
         const wifiStatus = await getWifiStatus();
         let host = manualIp ? String(manualIp).trim() : null;
         let port = manualPort ? parseInt(manualPort, 10) : null;
+        let alreadyConnectedLive = false;
 
         if (!host) {
             const preferredHost = localStorage.getItem(OBD_CONFIG.LAST_HOST_KEY) || wifiStatus.gateway || OBD_CONFIG.DEFAULT_IP;
@@ -1028,6 +1036,7 @@ async function connectOBD(manualIp = null, manualPort = null, protocolOverride =
             if (scanResult && scanResult.found) {
                 host = scanResult.host;
                 port = scanResult.port;
+                alreadyConnectedLive = !!scanResult.connected;
             } else {
                 host = preferredHost || OBD_CONFIG.DEFAULT_IP;
                 port = preferredPort || OBD_CONFIG.DEFAULT_PORT;
@@ -1039,9 +1048,11 @@ async function connectOBD(manualIp = null, manualPort = null, protocolOverride =
         updateStage('wifi', 'ok', `${wifiStatus.phoneIp || 'LAN'} → ${host}`);
         updateStage('obd', 'connecting', `${host}:${port}`);
 
-        const result = useNative
-            ? await nativePlugin.connect({ host, port, timeoutMs: 6000 })
-            : await callBridgeAction('connect', { host, port, timeoutMs: 6000 }, 7500);
+        const result = alreadyConnectedLive
+            ? { connected: true, host, port, reused: true }
+            : (useNative
+                ? await nativePlugin.connect({ host, port, timeoutMs: 6500 })
+                : await callBridgeAction('connect', { host, port, timeoutMs: 7500 }, 8500));
 
         if (result && result.connected) {
             localStorage.setItem(OBD_CONFIG.LAST_HOST_KEY, host);
@@ -1063,12 +1074,12 @@ async function connectOBD(manualIp = null, manualPort = null, protocolOverride =
     }
 }
 
-async function connectOBDBluetooth(address = null, protocolOverride = null) {
+async function connectOBDBluetooth(address = null, protocolOverride = null, btMode = 'auto') {
     checkHardwarePolicyAllowed();
     manualDisconnectFlag = false;
     stopReconnectTimer();
     resetStages();
-    updateStage('wifi', 'connecting', 'Bluetooth...');
+    updateStage('wifi', 'connecting', btMode === 'ble' ? 'BLE 4.0 Scan...' : 'Bluetooth...');
 
     const plugin = getBtPlugin();
     if (plugin) {
@@ -1076,27 +1087,41 @@ async function connectOBDBluetooth(address = null, protocolOverride = null) {
         if ((perms.scan && perms.scan !== 'granted') || (perms.connect && perms.connect !== 'granted')) {
             await plugin.requestPermissions();
         }
+        let targetMode = btMode || 'auto';
         if (!address && isNativePlatform()) {
-            if (Capacitor.getPlatform() === 'ios') {
+            if (Capacitor.getPlatform() === 'ios' || targetMode === 'ble') {
                 const scan = await plugin.scanForDevices();
-                address = scan?.devices?.[0]?.address;
+                const devs = scan?.devices || [];
+                const best = devs.find(d => d.isOBD) || devs[0];
+                address = best?.address;
+                if (best?.mode) targetMode = best.mode;
             } else {
                 const listed = await plugin.listPairedDevices();
-                const devices = listed?.devices || [];
-                address = (devices.find(d => d.isOBD) || devices[0])?.address;
+                let devices = listed?.devices || [];
+                let best = devices.find(d => d.isOBD);
+                if (!best && plugin.scanForDevices) {
+                    // Fallback: live BLE scan for unpaired BLE 4.0 ELM327 adapters
+                    const scanned = await plugin.scanForDevices();
+                    devices = scanned?.devices || devices;
+                    best = devices.find(d => d.isOBD) || devices[0];
+                }
+                address = best?.address;
+                if (best?.mode) targetMode = best.mode;
             }
-            if (!address) throw new Error('No paired/nearby Bluetooth OBD-II device found.');
+            if (!address) {
+                throw new Error('لم يتم العثور على قطعة OBD-II بالبلوتوث — أقرن قطعة OBDII/ELM327 (الرمز 1234 أو 0000) أو اضغط "مسح قطع البلوتوث".');
+            }
         }
-        const result = await plugin.connect({ address });
+        const result = await plugin.connect({ address, mode: targetMode });
         if (result && result.connected) {
-            activeTransport = Transports.BLUETOOTH;
-            lastConnectParams = { mode: 'bluetooth', address, protocolOverride };
+            activeTransport = result.mode === 'ble' ? Transports.BLE : Transports.BLUETOOTH;
+            lastConnectParams = { mode: 'bluetooth', address, protocolOverride, btMode: result.mode || targetMode };
             reconnectAttempts = 0;
-            updateStage('wifi', 'ok', result.name || 'Bluetooth');
+            updateStage('wifi', 'ok', `${result.name || 'Bluetooth'} (${(result.mode || targetMode).toUpperCase()})`);
             await postConnectInit(`Bluetooth ${result.name || address}`, protocolOverride);
             return true;
         }
-        throw new Error('Bluetooth connection failed.');
+        throw new Error('فشل فتح رابط البلوتوث مع قطعة OBD-II.');
     }
 
     if (supportsWebBluetooth()) {
@@ -1107,7 +1132,7 @@ async function connectOBDBluetooth(address = null, protocolOverride = null) {
         return true;
     }
 
-    throw new Error('Web Bluetooth is not supported in this browser (use Chrome, Edge, or Bluefy on iPhone).');
+    throw new Error('Web Bluetooth غير مدعوم في هذا المتصفح — استخدم Chrome/Edge أو تطبيق الأندرويد المثبت (APK).');
 }
 
 async function connectVirtualOBD(scenarioId = 'misfire_lean', preserveCustomCar = true) {
@@ -1150,41 +1175,113 @@ async function postConnectInit(label, protocolOverride = null) {
         try { await bridge.startOBDService(); } catch (_) {}
     }
 
+    const isRealHw = activeTransport !== Transports.VIRTUAL;
     const protoCmd = getSelectedProtocolAT(protocolOverride);
-    const initSeq = ['ATZ', 'ATE0', 'ATL0', 'ATS0', 'ATH1', protoCmd];
+    let gotAnyAdapterReply = !isRealHw;
 
+    // 1. Reset & verify real ELM327/STN chip (makes Green/Blue TX/RX LEDs flash!)
+    const atzResp = await sendCommand('ATZ', 6500);
+    if (atzResp && atzResp.length > 0) {
+        gotAnyAdapterReply = true;
+        adapterInfo = atzResp.split('\n')[0].trim();
+        logToSystem(`📟 ATZ → ${adapterInfo}`);
+    }
+    if (isRealHw) await new Promise(r => setTimeout(r, 900)); // Real ELM327 needs ~800ms after ATZ reboot
+
+    // Clone-safe standard init commands (some v2.1 clones return '?' to ATS0/ATAL — safely tolerated)
+    const initSeq = ['ATE0', 'ATL0', 'ATS0', 'ATH1', 'ATAL', 'ATAT1', 'ATST 64', protoCmd];
     for (const cmd of initSeq) {
-        const resp = await sendCommand(cmd, cmd === 'ATZ' ? 6000 : 3500);
-        if (cmd === 'ATZ') {
-            if (resp) adapterInfo = resp.split('\n')[0].trim();
-            if (activeTransport !== Transports.VIRTUAL) await new Promise(r => setTimeout(r, 380));
-        } else if (activeTransport !== Transports.VIRTUAL) {
-            await new Promise(r => setTimeout(r, 80));
+        const resp = await sendCommand(cmd, 3500);
+        if (resp && resp.length > 0) gotAnyAdapterReply = true;
+        if (isRealHw) await new Promise(r => setTimeout(r, 90));
+    }
+
+    const id = await sendCommand('ATI', 3500);
+    if (id && id.length > 0) {
+        gotAnyAdapterReply = true;
+        adapterInfo = id.split('\n')[0].trim();
+        logToSystem(`📟 ATI → ${adapterInfo}`);
+    }
+
+    const rv = await sendCommand('AT RV', 3500);
+    if (rv && rv.length > 0) {
+        gotAnyAdapterReply = true;
+        updateVoltageDisplay(rv);
+        logToSystem(`🔋 AT RV → ${rv}`);
+    }
+
+    // HONEST HARDWARE CHECK: If 0 bytes came back from ATZ, ATE0, ATI, and AT RV, the adapter did NOT talk!
+    if (isRealHw && !gotAnyAdapterReply) {
+        updateStage('obd', 'error', 'No ELM327 Reply');
+        await setDisconnected(true);
+        throw new Error('تم فتح الرابط لكن قطعة ELM327 لم ترد على أوامر ATZ/ATI (لا وميض للمصابيح الخضراء/الزرقاء) — تأكد من نوع القطعة (WiFi 192.168.0.10:35000 أو Bluetooth SPP/BLE) وأنها مثبتة بإحكام في منفذ OBD بالسيارة.');
+    }
+
+    updateStage('obd', 'ok', adapterInfo || 'ELM327 Verified');
+
+    // 2. Car ECU Handshake (0100) + Automatic 6-Protocol Fallback for Real Cars!
+    updateStage('ecu', 'connecting', '0100 ECU Handshake...');
+    let pid0100 = await sendCommand('0100', 10000);
+    let ecuOk = !!(pid0100 && !(window.PIDParser && PIDParser.isErrorResponse(pid0100)));
+
+    if (!ecuOk && isRealHw && protoCmd === 'ATSP0') {
+        const fallbackProtos = [
+            { cmd: 'ATSP6', name: 'CAN 11/500' },
+            { cmd: 'ATSP7', name: 'CAN 29/500' },
+            { cmd: 'ATSP8', name: 'CAN 11/250' },
+            { cmd: 'ATSP5', name: 'KWP2000 Fast' },
+            { cmd: 'ATSP3', name: 'ISO 9141-2' },
+            { cmd: 'ATSP4', name: 'KWP 5-Baud' }
+        ];
+        for (const fp of fallbackProtos) {
+            if (!isConnected) break;
+            updateStage('ecu', 'connecting', `Trying ${fp.name}...`);
+            logToSystem(`🔄 Auto-cycling ECU protocol: ${fp.cmd} (${fp.name})...`);
+            await sendCommand(fp.cmd, 2500);
+            await new Promise(r => setTimeout(r, 120));
+            pid0100 = await sendCommand('0100', 7000);
+            if (pid0100 && !(window.PIDParser && PIDParser.isErrorResponse(pid0100))) {
+                ecuOk = true;
+                activeProtocolName = fp.name;
+                logToSystem(`✅ ECU locked on ${fp.name}! RX: ${pid0100}`);
+                break;
+            }
         }
     }
 
-    const id = await sendCommand('ATI', 3000);
-    if (id) adapterInfo = id.split('\n')[0].trim();
-    updateStage('obd', 'ok', adapterInfo || 'ELM327 Ready');
-
-    const rv = await sendCommand('AT RV', 3000);
-    updateVoltageDisplay(rv);
-
-    updateStage('ecu', 'connecting', '0100 Handshake...');
-    const pid0100 = await sendCommand('0100', 8000);
     const dp = await sendCommand('ATDP', 3000);
-    if (dp) activeProtocolName = dp.split('\n')[0].trim();
+    if (dp && !dp.toUpperCase().includes('ERROR')) activeProtocolName = dp.split('\n')[0].trim();
 
-    const ecuOk = pid0100 && !(window.PIDParser && PIDParser.isErrorResponse(pid0100));
     if (ecuOk) {
         supportedPids0100 = pid0100;
         updateStage('ecu', 'ok', activeProtocolName || 'CAN 11/500');
     } else {
-        updateStage('ecu', 'warn', 'Check Ignition ON');
+        updateStage('ecu', 'warn', 'افتح السويتش (Contact ON)');
+        logToSystem('⚠️ ELM327 adapter OK, but car ECU did not answer 0100 — ensure Ignition/Contact is ON (dashboard lights on).');
     }
 
     startKeepAlive();
     return true;
+}
+
+async function runHardwareSelfTest() {
+    if (!isConnected) {
+        throw new Error('غير متصل بأي قطعة OBD-II حالياً');
+    }
+    const cmds = ['ATI', 'AT RV', 'ATDP', '0100'];
+    const log = [];
+    for (const c of cmds) {
+        const t0 = Date.now();
+        const r = await sendCommand(c, c === '0100' ? 9000 : 3500);
+        log.push({ cmd: c, resp: r || '(EMPTY / NO REPLY)', ms: Date.now() - t0 });
+    }
+    return {
+        transport: activeTransport,
+        adapterInfo,
+        protocol: activeProtocolName,
+        voltage: lastBatteryVoltage,
+        log
+    };
 }
 
 function isAutoReconnectEnabled() {
@@ -1430,6 +1527,7 @@ if (typeof window !== 'undefined') {
         isAutoReconnectEnabled: isAutoReconnectEnabled,
         setAutoReconnectEnabled: setAutoReconnectEnabled,
         getDiagnostics: getDiagnostics,
+        runHardwareSelfTest: runHardwareSelfTest,
         getStages: function () { return { ...connectionStages }; },
         isConnected: function () { return isConnected; },
         isVirtual: function () { return activeTransport === Transports.VIRTUAL; },

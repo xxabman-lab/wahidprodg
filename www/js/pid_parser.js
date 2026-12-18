@@ -182,7 +182,9 @@ const PIDParser = {
 
     /**
      * Strip optional CAN 11-bit (7E8..7EF + PCI len), CAN 29-bit (18DAF1xx + PCI),
-     * or ISO/KWP (48 6B xx) headers from a hex line so service byte (41, 42, 43, 49, 61, 62) is aligned.
+     * or ISO/KWP (48 6B xx ... CS) headers from a hex line so service byte (41, 42, 43, 49, 61, 62) is aligned.
+     * IMPORTANT: For Single-Frame CAN (PCI 01..07), slices to the EXACT PCI byte length to strip trailing
+     * 00/55/AA padding bytes used by real VAG/PSA/BMW/Renault/Toyota ECUs!
      */
     stripHeaderBytes: function (line) {
         let hex = String(line || '').toUpperCase().replace(/^[0-9A-F]:\s*/, '').replace(/[^0-9A-F]/g, '');
@@ -190,25 +192,110 @@ const PIDParser = {
         // 11-bit CAN header: 700..7FF (e.g. 7E8 ECM, 7E9 TCM, 768 ABS, 772 SRS) followed by even count of hex chars
         if (/^7[0-9A-F]{2}/.test(hex) && hex.length % 2 === 1) {
             hex = hex.slice(3); // remove 3-nibble CAN ID (e.g. 7E8)
-            // Next byte is ISO-TP Single Frame PCI (01..07) or First Frame (10 len)
             const firstByte = parseInt(hex.slice(0, 2), 16);
             if ((firstByte & 0xF0) === 0x00 && firstByte >= 1 && firstByte <= 7) {
-                hex = hex.slice(2);
+                hex = hex.slice(2, 2 + firstByte * 2); // EXACT PCI length -> strips trailing 00/55/AA CAN padding!
             } else if ((firstByte & 0xF0) === 0x10) {
-                hex = hex.slice(4);
+                hex = hex.slice(4); // ISO-TP First Frame (10 LL)
             } else if ((firstByte & 0xF0) === 0x20) {
-                hex = hex.slice(2);
+                hex = hex.slice(2); // ISO-TP Consecutive Frame (21..2F)
             }
         } else if (/^18DAF1[0-9A-F]{2}/.test(hex)) {
             hex = hex.slice(8);
             const pci = parseInt(hex.slice(0, 2), 16);
-            if (pci >= 1 && pci <= 7) hex = hex.slice(2);
+            if (pci >= 1 && pci <= 7) hex = hex.slice(2, 2 + pci * 2);
             else if ((pci & 0xF0) === 0x10) hex = hex.slice(4);
             else if ((pci & 0xF0) === 0x20) hex = hex.slice(2);
         } else if (/^(486B|8[0-9A-F]F1)[0-9A-F]{2}/.test(hex)) {
             hex = hex.slice(6);
+            // Strip 1-byte ISO 9141 / KWP2000 trailing checksum when header was present
+            if (hex.length >= 6) hex = hex.slice(0, -2);
         }
         return hex.match(/.{2}/g) || [];
+    },
+
+    /**
+     * Reassembles real-car ISO-TP multi-frame CAN responses (10 LL + 21..2F), padded 8-byte CAN
+     * single frames, ATH0 multi-line responses (0: / 1: / 2:), and ISO 9141 / KWP2000 frames into
+     * one clean array of payload payloads per responding ECU!
+     */
+    reassembleIsoTpMessages: function (response) {
+        if (!response || this.isErrorResponse(response)) return [];
+        const lines = String(response).split(/[\r\n]+/).map(l => l.trim()).filter(Boolean);
+        const ecuBuffers = new Map(); // ecuId -> { expectedLen, bytes[], isCan }
+        const standaloneMsgs = [];
+
+        for (const line of lines) {
+            const raw = line.toUpperCase().replace(/[^0-9A-F:]/g, '');
+            if (!raw) continue;
+
+            // ATH0 numbered multi-frame format: "0:430403000171" / "1:013004200000"
+            if (/^[0-9A-F]:/.test(raw)) {
+                const seq = raw[0];
+                const body = raw.slice(2).replace(/[^0-9A-F]/g, '');
+                const bytes = body.match(/.{2}/g) || [];
+                if (seq === '0') {
+                    ecuBuffers.set('ATH0', { expectedLen: 0, bytes: bytes.slice(), isCan: true });
+                } else if (ecuBuffers.has('ATH0')) {
+                    ecuBuffers.get('ATH0').bytes.push(...bytes);
+                }
+                continue;
+            }
+
+            const hex = raw.replace(/:/g, '');
+            // Skip pure byte-count line like "014" in ATH0 multi-frame
+            if (hex.length === 3 && /^0[0-9A-F]{2}$/.test(hex)) continue;
+
+            // 11-bit CAN with header (ATH1): 7E8...
+            if (/^7[0-9A-F]{2}/.test(hex) && hex.length % 2 === 1) {
+                const ecuId = hex.slice(0, 3);
+                const rest = hex.slice(3);
+                const pci = parseInt(rest.slice(0, 2), 16);
+                if ((pci & 0xF0) === 0x10 && rest.length >= 6) {
+                    const totalLen = ((pci & 0x0F) << 8) | parseInt(rest.slice(2, 4), 16);
+                    const bytes = (rest.slice(4).match(/.{2}/g) || []);
+                    ecuBuffers.set(ecuId, { expectedLen: totalLen, bytes, isCan: true });
+                } else if ((pci & 0xF0) === 0x20 && ecuBuffers.has(ecuId)) {
+                    const bytes = (rest.slice(2).match(/.{2}/g) || []);
+                    ecuBuffers.get(ecuId).bytes.push(...bytes);
+                } else if (pci >= 1 && pci <= 7) {
+                    const bytes = (rest.slice(2, 2 + pci * 2).match(/.{2}/g) || []);
+                    standaloneMsgs.push({ ecuId, bytes, isCan: true });
+                } else {
+                    standaloneMsgs.push({ ecuId, bytes: this.stripHeaderBytes(line), isCan: true });
+                }
+                continue;
+            }
+
+            // 29-bit CAN with header (ATH1): 18DAF110...
+            if (/^18DAF1[0-9A-F]{2}/.test(hex)) {
+                const ecuId = hex.slice(0, 8);
+                const rest = hex.slice(8);
+                const pci = parseInt(rest.slice(0, 2), 16);
+                if ((pci & 0xF0) === 0x10 && rest.length >= 6) {
+                    const totalLen = ((pci & 0x0F) << 8) | parseInt(rest.slice(2, 4), 16);
+                    const bytes = (rest.slice(4).match(/.{2}/g) || []);
+                    ecuBuffers.set(ecuId, { expectedLen: totalLen, bytes, isCan: true });
+                } else if ((pci & 0xF0) === 0x20 && ecuBuffers.has(ecuId)) {
+                    const bytes = (rest.slice(2).match(/.{2}/g) || []);
+                    ecuBuffers.get(ecuId).bytes.push(...bytes);
+                } else if (pci >= 1 && pci <= 7) {
+                    const bytes = (rest.slice(2, 2 + pci * 2).match(/.{2}/g) || []);
+                    standaloneMsgs.push({ ecuId, bytes, isCan: true });
+                }
+                continue;
+            }
+
+            // Legacy ISO 9141-2 / KWP2000 or ATH0 single line
+            const isIsoKwp = /^(486B|8[0-9A-F]F1)[0-9A-F]{2}/.test(hex);
+            standaloneMsgs.push({ ecuId: isIsoKwp ? hex.slice(0, 6) : 'RAW', bytes: this.stripHeaderBytes(line), isCan: !isIsoKwp });
+        }
+
+        for (const [ecuId, buf] of ecuBuffers.entries()) {
+            const finalBytes = buf.expectedLen > 0 ? buf.bytes.slice(0, buf.expectedLen) : buf.bytes;
+            standaloneMsgs.push({ ecuId, bytes: finalBytes, isCan: buf.isCan });
+        }
+        return standaloneMsgs;
     },
 
     extractPayloadBytes: function (command, response) {
