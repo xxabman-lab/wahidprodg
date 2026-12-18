@@ -31,6 +31,8 @@ let store = {
     devicePolicies: {},
     recentClients: {},
     passports: {},
+    vidangeHistory: [],
+    garageVehicles: [],
     masterDeviceIds: [],
     licenses: {},
     requireLicenseForClients: false,
@@ -53,6 +55,8 @@ function loadStore() {
                 devicePolicies: parsed.devicePolicies || {},
                 recentClients: parsed.recentClients || {},
                 passports: parsed.passports || {},
+                vidangeHistory: Array.isArray(parsed.vidangeHistory) ? parsed.vidangeHistory : [],
+                garageVehicles: Array.isArray(parsed.garageVehicles) ? parsed.garageVehicles : [],
                 masterDeviceIds: Array.isArray(parsed.masterDeviceIds) ? parsed.masterDeviceIds : [],
                 licenses: parsed.licenses || {},
                 requireLicenseForClients: !!parsed.requireLicenseForClients,
@@ -118,6 +122,12 @@ function persistStoreSoon() {
             if (passKeys.length > 150) {
                 passKeys.sort((a, b) => (store.passports[b].createdTs || 0) - (store.passports[a].createdTs || 0));
                 passKeys.slice(150).forEach(k => delete store.passports[k]);
+            }
+            if (Array.isArray(store.vidangeHistory) && store.vidangeHistory.length > 300) {
+                store.vidangeHistory = store.vidangeHistory.slice(0, 300);
+            }
+            if (Array.isArray(store.garageVehicles) && store.garageVehicles.length > 300) {
+                store.garageVehicles = store.garageVehicles.slice(0, 300);
             }
             fs.writeFileSync(STATE_FILE, JSON.stringify(store, null, 2), 'utf8');
         } catch (err) {
@@ -1009,7 +1019,7 @@ function registerV6CloudServices(app, wsHelpers) {
         res.json({ ok: true, record: rec });
     });
 
-    app.get('/verify/:reportId', (req, res) => {
+    function renderPassportVerifyPage(req, res) {
         const id = String(req.params.reportId || '').trim();
         const rec = store.passports[id];
         const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -1018,7 +1028,107 @@ function registerV6CloudServices(app, wsHelpers) {
         }
         const scoreColor = rec.trustScore >= 80 ? '#10b981' : (rec.trustScore >= 55 ? '#f59e0b' : '#ef4444');
         const checksHtml = (rec.checks || []).map(c => `<div style="display:flex;justify-content:space-between;padding:10px 12px;background:#0b1324;border:1px solid #1e293b;border-radius:8px;margin-bottom:8px;"><span>${esc(c.label)}</span><strong style="color:${c.ok ? '#34d399' : '#f87171'};">${esc(c.value)}</strong></div>`).join('');
-        res.send(`<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>WAHID PRO DG — Verified Used Car Passport (${esc(id)})</title></head><body style="background:#050914;color:#f8fafc;font-family:Segoe UI,Tahoma,sans-serif;margin:0;padding:24px 14px;"><div style="max-width:680px;margin:0 auto;background:#0f172a;border:1.5px solid #0284c7;border-radius:16px;padding:24px;box-shadow:0 20px 50px rgba(0,0,0,0.5);"><div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;border-bottom:1px solid #1e293b;padding-bottom:16px;"><div style="display:flex;align-items:center;gap:12px;"><img src="/logo.png?v=6.1" alt="WahidProDG" style="width:58px;height:58px;object-fit:cover;border-radius:12px;border:2px solid #ef4444;box-shadow:0 0 12px rgba(239,68,68,0.45);"><div><h2 style="margin:0;color:#38bdf8;">WAHID PRO DG v6.1 — جواز فحص موثّق</h2><small style="color:#94a3b8;" dir="ltr">ID: ${esc(rec.reportId)} • ${esc(rec.createdAt)}</small></div></div><div style="text-align:center;background:#070d19;border:2px solid ${scoreColor};border-radius:12px;padding:8px 16px;"><div style="font-size:26px;font-weight:800;color:${scoreColor};" dir="ltr">${esc(rec.trustScore)}/100</div><small style="color:#cbd5e1;">درجة الثقة / Trust Score</small></div></div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin:16px 0;"><div style="background:#0b1324;padding:10px 12px;border-radius:8px;border:1px solid #1e293b;"><small style="color:#94a3b8;display:block;">السيارة / Vehicle</small><strong>${esc(rec.vehicle.brand || '--')} ${esc(rec.vehicle.model || '')} (${esc(rec.vehicle.year || '--')})</strong></div><div style="background:#0b1324;padding:10px 12px;border-radius:8px;border:1px solid #1e293b;"><small style="color:#94a3b8;display:block;">رقم الهيكل VIN</small><strong dir="ltr">${esc(rec.vehicle.vin || '--')}</strong></div><div style="background:#0b1324;padding:10px 12px;border-radius:8px;border:1px solid #1e293b;"><small style="color:#94a3b8;display:block;">المسافة منذ مسح الأعطال (PID 0131)</small><strong dir="ltr">${rec.pid0131Km !== null ? esc(rec.pid0131Km) + ' km' : 'N/A'}</strong></div><div style="background:#0b1324;padding:10px 12px;border-radius:8px;border:1px solid #1e293b;"><small style="color:#94a3b8;display:block;">خصم التفاوض المقترح</small><strong style="color:#fbbf24;" dir="ltr">$${esc(rec.repairDeductionUsd)}</strong></div></div><h3 style="color:#38bdf8;margin:14px 0 8px;">نتائج الفحص الأمني (6 نقاط)</h3>${checksHtml}<div style="margin-top:18px;text-align:center;"><a href="/" style="display:inline-block;padding:10px 22px;background:#0ea5e9;color:#fff;border-radius:10px;text-decoration:none;font-weight:700;">فتح منصة WahidProDG v6.0</a></div></div></body></html>`);
+        res.send(`<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>WAHID PRO DG v7.0 — Verified Used Car Passport (${esc(id)})</title></head><body style="background:#050914;color:#f8fafc;font-family:Segoe UI,Tahoma,sans-serif;margin:0;padding:24px 14px;"><div style="max-width:680px;margin:0 auto;background:#0f172a;border:1.5px solid #0284c7;border-radius:16px;padding:24px;box-shadow:0 20px 50px rgba(0,0,0,0.5);"><div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;border-bottom:1px solid #1e293b;padding-bottom:16px;"><div style="display:flex;align-items:center;gap:12px;"><img src="/logo.png?v=7.0" alt="WahidProDG" style="width:58px;height:58px;object-fit:cover;border-radius:12px;border:2px solid #ef4444;box-shadow:0 0 12px rgba(239,68,68,0.45);"><div><h2 style="margin:0;color:#38bdf8;">WAHID PRO DG v7.0 — جواز فحص موثّق</h2><small style="color:#94a3b8;" dir="ltr">ID: ${esc(rec.reportId)} • ${esc(rec.createdAt)}</small></div></div><div style="text-align:center;background:#070d19;border:2px solid ${scoreColor};border-radius:12px;padding:8px 16px;"><div style="font-size:26px;font-weight:800;color:${scoreColor};" dir="ltr">${esc(rec.trustScore)}/100</div><small style="color:#cbd5e1;">درجة الثقة / Trust Score</small></div></div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin:16px 0;"><div style="background:#0b1324;padding:10px 12px;border-radius:8px;border:1px solid #1e293b;"><small style="color:#94a3b8;display:block;">السيارة / Vehicle</small><strong>${esc(rec.vehicle.brand || '--')} ${esc(rec.vehicle.model || '')} (${esc(rec.vehicle.year || '--')})</strong></div><div style="background:#0b1324;padding:10px 12px;border-radius:8px;border:1px solid #1e293b;"><small style="color:#94a3b8;display:block;">رقم الهيكل VIN</small><strong dir="ltr">${esc(rec.vehicle.vin || '--')}</strong></div><div style="background:#0b1324;padding:10px 12px;border-radius:8px;border:1px solid #1e293b;"><small style="color:#94a3b8;display:block;">المسافة منذ مسح الأعطال (PID 0131)</small><strong dir="ltr">${rec.pid0131Km !== null ? esc(rec.pid0131Km) + ' km' : 'N/A'}</strong></div><div style="background:#0b1324;padding:10px 12px;border-radius:8px;border:1px solid #1e293b;"><small style="color:#94a3b8;display:block;">خصم التفاوض المقترح</small><strong style="color:#fbbf24;" dir="ltr">$${esc(rec.repairDeductionUsd)}</strong></div></div><h3 style="color:#38bdf8;margin:14px 0 8px;">نتائج الفحص الأمني (6 نقاط)</h3>${checksHtml}<div style="margin-top:18px;text-align:center;"><a href="/" style="display:inline-block;padding:10px 22px;background:#0ea5e9;color:#fff;border-radius:10px;text-decoration:none;font-weight:700;">فتح منصة WahidProDG v7.0</a></div></div></body></html>`);
+    }
+
+    app.get('/verify/:reportId', renderPassportVerifyPage);
+    app.get('/passport/:reportId', renderPassportVerifyPage);
+
+    // --------------------------------------------------------
+    // 4B. Engine Oil & Vidange Maintenance History Persistence (/api/oil/history)
+    // --------------------------------------------------------
+    app.get('/api/oil/history', (req, res) => {
+        const vin = String(req.query.vin || '').trim().toUpperCase();
+        const deviceId = String(req.query.deviceId || '').trim();
+        let records = Array.isArray(store.vidangeHistory) ? store.vidangeHistory.slice() : [];
+        if (vin) {
+            records = records.filter(r => !r.vin || String(r.vin).toUpperCase() === vin);
+        } else if (deviceId) {
+            records = records.filter(r => !r.deviceId || r.deviceId === deviceId);
+        }
+        res.json({ ok: true, count: records.length, records: records.slice(0, 120) });
+    });
+
+    app.post('/api/oil/history', (req, res) => {
+        const b = req.body || {};
+        const entry = {
+            id: String(b.id || ('OIL-' + crypto.randomBytes(4).toString('hex').toUpperCase())),
+            createdTs: Date.now(),
+            date: String(b.date || new Date().toISOString().slice(0, 10)).slice(0, 32),
+            vehicle: String(b.vehicle || 'Vehicle').slice(0, 100),
+            vin: String(b.vin || '').trim().toUpperCase().slice(0, 24),
+            deviceId: String(b.deviceId || '').trim().slice(0, 64),
+            mileageKm: Math.max(0, parseInt(b.mileageKm || '0', 10) || 0),
+            viscosity: String(b.viscosity || '5W-30').slice(0, 28),
+            filterReplaced: b.filterReplaced !== false,
+            levelStatus: String(b.levelStatus || 'optimal').slice(0, 24),
+            oilLevelPct: Number(b.oilLevelPct ?? 80),
+            oilLevelMm: Number(b.oilLevelMm ?? 58),
+            oilLifePct: Number(b.oilLifePct ?? 100),
+            nextIntervalKm: Math.max(3000, parseInt(b.nextIntervalKm || '15000', 10) || 15000),
+            nextDueKm: Math.max(0, parseInt(b.nextDueKm || '0', 10) || 0),
+            nextDueDate: String(b.nextDueDate || '').slice(0, 32),
+            source: String(b.source || 'manual').slice(0, 32),
+            notes: String(b.notes || '').slice(0, 240)
+        };
+        if (!Array.isArray(store.vidangeHistory)) store.vidangeHistory = [];
+        store.vidangeHistory = [entry, ...store.vidangeHistory.filter(x => x.id !== entry.id)].slice(0, 300);
+        persistStoreSoon();
+        res.json({ ok: true, record: entry, count: store.vidangeHistory.length });
+    });
+
+    app.delete('/api/oil/history/:id', (req, res) => {
+        const id = String(req.params.id || '').trim();
+        if (!Array.isArray(store.vidangeHistory)) store.vidangeHistory = [];
+        const before = store.vidangeHistory.length;
+        store.vidangeHistory = store.vidangeHistory.filter(x => x.id !== id);
+        if (store.vidangeHistory.length !== before) persistStoreSoon();
+        res.json({ ok: true, deleted: before - store.vidangeHistory.length });
+    });
+
+    // --------------------------------------------------------
+    // 4C. Multi-Vehicle Garage & Client CRM Sync (/api/garage)
+    // --------------------------------------------------------
+    app.get('/api/garage', (req, res) => {
+        const deviceId = String(req.query.deviceId || '').trim();
+        let list = Array.isArray(store.garageVehicles) ? store.garageVehicles.slice() : [];
+        if (deviceId) list = list.filter(v => !v.deviceId || v.deviceId === deviceId);
+        res.json({ ok: true, count: list.length, vehicles: list.slice(0, 200) });
+    });
+
+    app.post('/api/garage', (req, res) => {
+        const b = req.body || {};
+        const item = {
+            id: String(b.id || ('GAR-' + crypto.randomBytes(4).toString('hex').toUpperCase())),
+            updatedTs: Date.now(),
+            deviceId: String(b.deviceId || '').trim().slice(0, 64),
+            brand: String(b.brand || '').slice(0, 48),
+            brandKey: String(b.brandKey || 'Generic').slice(0, 32),
+            model: String(b.model || '').slice(0, 64),
+            year: String(b.year || '2022').slice(0, 12),
+            engine: String(b.engine || '').slice(0, 64),
+            vin: String(b.vin || '').trim().toUpperCase().slice(0, 24),
+            plate: String(b.plate || '').trim().toUpperCase().slice(0, 24),
+            clientName: String(b.clientName || '').trim().slice(0, 64),
+            clientPhone: String(b.clientPhone || '').trim().slice(0, 32),
+            odometerKm: Math.max(0, parseInt(b.odometerKm || '0', 10) || 0),
+            nextServiceKm: Math.max(0, parseInt(b.nextServiceKm || '0', 10) || 0),
+            lastDtcs: Array.isArray(b.lastDtcs) ? b.lastDtcs.slice(0, 20) : [],
+            notes: String(b.notes || '').slice(0, 300)
+        };
+        if (!Array.isArray(store.garageVehicles)) store.garageVehicles = [];
+        store.garageVehicles = [item, ...store.garageVehicles.filter(x => x.id !== item.id)].slice(0, 300);
+        persistStoreSoon();
+        res.json({ ok: true, vehicle: item, count: store.garageVehicles.length });
+    });
+
+    app.delete('/api/garage/:id', (req, res) => {
+        const id = String(req.params.id || '').trim();
+        if (!Array.isArray(store.garageVehicles)) store.garageVehicles = [];
+        const before = store.garageVehicles.length;
+        store.garageVehicles = store.garageVehicles.filter(x => x.id !== id);
+        if (store.garageVehicles.length !== before) persistStoreSoon();
+        res.json({ ok: true, deleted: before - store.garageVehicles.length });
     });
 
     // --------------------------------------------------------

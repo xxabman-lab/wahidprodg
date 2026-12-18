@@ -135,12 +135,19 @@ function switchPage(pageName) {
         if (window.WahidSecurityLock) window.WahidSecurityLock.renderAllMounts();
     } else if (navId === 'battery' && window.HybridPro) {
         window.HybridPro.renderEvBmsPanel();
-    } else if (navId === 'coding' && window.WorkshopProV6) {
-        window.WorkshopProV6.renderCodingV6Extensions();
-    } else if (navId === 'live' && window.WorkshopProV6) {
-        window.WorkshopProV6.renderOscilloscopePanel();
-    } else if (navId === 'dashboard' && window.AIInnovationsV6) {
-        window.AIInnovationsV6.renderDashboardWeaknessStrip();
+    } else if (navId === 'coding') {
+        if (window.EngineOilPro) window.EngineOilPro.renderCodingMount();
+        if (window.WorkshopProV6) window.WorkshopProV6.renderCodingV6Extensions();
+    } else if (navId === 'tests') {
+        if (window.WorkshopProV6 && typeof window.WorkshopProV6.renderTestsChassisExtensions === 'function') {
+            window.WorkshopProV6.renderTestsChassisExtensions();
+        }
+    } else if (navId === 'live') {
+        if (window.EngineOilPro) window.EngineOilPro.renderLiveMount();
+        if (window.WorkshopProV6) window.WorkshopProV6.renderOscilloscopePanel();
+    } else if (navId === 'dashboard') {
+        if (window.AIInnovationsV6) window.AIInnovationsV6.renderDashboardWeaknessStrip();
+        if (window.EngineOilPro) window.EngineOilPro.renderDashboardMount();
     }
 
     if (window.WahidOwnerControl && typeof window.WahidOwnerControl.sendHeartbeat === 'function') {

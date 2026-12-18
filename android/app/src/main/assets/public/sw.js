@@ -1,11 +1,13 @@
-const CACHE_NAME = 'wahidprodg-v6.3.1';
+const CACHE_NAME = 'wahidprodg-v7.0.0';
 const urlsToCache = [
     './',
     './index.html',
     './style.css',
     './app.js',
-    './logo.png?v=6.1',
+    './logo.png?v=7.0',
     './logo.png',
+    './assets/logo.png',
+    './favicon.ico',
     './manifest.json',
     './data/dtc_database.json',
     './data/pid_library.json',
@@ -40,7 +42,9 @@ const urlsToCache = [
     './js/smart_key_proximity.js',
     './js/universal_body_keyless.js',
     './js/workshop_v6.js',
-    './js/ai_innovations_v6.js'
+    './js/ai_innovations_v6.js',
+    './js/engine_oil_pro.js',
+    './js/master_extras.js'
 ];
 
 self.addEventListener('install', event => {

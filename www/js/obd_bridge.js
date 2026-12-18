@@ -283,6 +283,128 @@ function getEcuAddress(moduleKey, brandGroup = null) {
     return map[moduleKey] || OEM_ECU_ADDRESSES.Generic[moduleKey] || { tx: '7E0', rx: '7E8' };
 }
 
+// ============================================================
+// v7.0 Manufacturer-Specific Engine Oil Level / Pressure / Life DID Profiles
+// ============================================================
+const OEM_OIL_PROFILES = {
+    PSA: {
+        family: 'PSA',
+        label: 'PSA / Citroën DS5 / Peugeot / Opel (DCM6.2 / MED17)',
+        tx: '7E0', rx: '7E8',
+        levelDid: '22 D4 01',
+        pressureDid: '22 D4 02',
+        lifeDid: '22 D4 03',
+        tempPid: '015C',
+        resetCmd: '31 01 FF 00',
+        minMm: 24, maxMm: 68, capacityL: 5.0, defaultViscosity: '0W-30 (PSA B71 2312)'
+    },
+    VAG: {
+        family: 'VAG',
+        label: 'VAG Group — VW / Audi / Škoda / SEAT (TOG Sensor)',
+        tx: '7E0', rx: '7E8',
+        levelDid: '22 10 15',
+        pressureDid: '22 10 16',
+        lifeDid: '22 20 3B',
+        tempPid: '015C',
+        resetCmd: '31 01 FF 00',
+        minMm: 22, maxMm: 70, capacityL: 4.8, defaultViscosity: '5W-30 (VW 504/507)'
+    },
+    BMW: {
+        family: 'BMW',
+        label: 'BMW / MINI — Electronic Oil Level Sensor (DME/DDE)',
+        tx: '7E0', rx: '7E8',
+        levelDid: '22 44 10',
+        pressureDid: '22 44 12',
+        lifeDid: '22 44 14',
+        tempPid: '015C',
+        resetCmd: '31 01 FF 00',
+        minMm: 25, maxMm: 72, capacityL: 5.25, defaultViscosity: '5W-30 (BMW LL-04)'
+    },
+    Mercedes: {
+        family: 'Mercedes',
+        label: 'Mercedes-Benz — ASSYST Plus Oil Sensor (ME/CDI)',
+        tx: '7E0', rx: '7E8',
+        levelDid: '22 02 10',
+        pressureDid: '22 02 14',
+        lifeDid: '22 02 18',
+        tempPid: '015C',
+        resetCmd: '31 01 FF 00',
+        minMm: 26, maxMm: 75, capacityL: 6.0, defaultViscosity: '5W-30 (MB 229.52)'
+    },
+    Renault: {
+        family: 'Renault',
+        label: 'Renault / Dacia / Nissan — Oil Quality & Level (OCS)',
+        tx: '7E0', rx: '7E8',
+        levelDid: '22 20 12',
+        pressureDid: '22 20 16',
+        lifeDid: '22 20 1A',
+        tempPid: '015C',
+        resetCmd: '31 01 FF 00',
+        minMm: 23, maxMm: 66, capacityL: 4.6, defaultViscosity: '5W-30 (RN0720 / RN17)'
+    },
+    Toyota: {
+        family: 'Toyota',
+        label: 'Toyota / Lexus — ECM Oil Temp, Pressure & Maintenance',
+        tx: '7E0', rx: '7E8',
+        levelDid: '22 11 04',
+        pressureDid: '22 11 06',
+        lifeDid: '22 11 08',
+        tempPid: '015C',
+        resetCmd: '31 01 FF 00',
+        minMm: 24, maxMm: 65, capacityL: 4.4, defaultViscosity: '0W-20 (ILSAC GF-6)'
+    },
+    Ford: {
+        family: 'Ford',
+        label: 'Ford / Lincoln — Intelligent Oil-Life Monitor (PCM)',
+        tx: '7E0', rx: '7E8',
+        levelDid: '22 05 24',
+        pressureDid: '22 05 28',
+        lifeDid: '22 05 2C',
+        tempPid: '015C',
+        resetCmd: '31 01 FF 00',
+        minMm: 24, maxMm: 68, capacityL: 5.0, defaultViscosity: '5W-30 (WSS-M2C913-D)'
+    },
+    Hyundai: {
+        family: 'Hyundai',
+        label: 'Hyundai / Kia / Genesis — Smartstream Oil Sensor',
+        tx: '7E0', rx: '7E8',
+        levelDid: '22 01 18',
+        pressureDid: '22 01 1C',
+        lifeDid: '22 01 20',
+        tempPid: '015C',
+        resetCmd: '31 01 FF 00',
+        minMm: 23, maxMm: 66, capacityL: 4.5, defaultViscosity: '5W-30 (ACEA C2/C3)'
+    },
+    GM: {
+        family: 'GM',
+        label: 'GM / Chevrolet / GMC / Cadillac — Oil Life System',
+        tx: '7E0', rx: '7E8',
+        levelDid: '22 C0 10',
+        pressureDid: '22 C0 12',
+        lifeDid: '22 C0 14',
+        tempPid: '015C',
+        resetCmd: '31 01 FF 00',
+        minMm: 24, maxMm: 68, capacityL: 5.0, defaultViscosity: '5W-30 (dexos2)'
+    },
+    Generic: {
+        family: 'Generic',
+        label: 'Universal OBD-II / UDS Mode 22 Oil Sensor',
+        tx: '7E0', rx: '7E8',
+        levelDid: '22 C0 10',
+        pressureDid: '22 C0 12',
+        lifeDid: '22 C0 14',
+        tempPid: '015C',
+        resetCmd: '31 01 FF 00',
+        minMm: 24, maxMm: 68, capacityL: 4.8, defaultViscosity: '5W-30'
+    }
+};
+
+function getOilSensorProfile(brandGroup = null) {
+    const rawGrp = brandGroup || (typeof window !== 'undefined' && window.lastVehicleInfo?.brandKey) || '';
+    const family = OEM_OIL_PROFILES[rawGrp] ? rawGrp : resolveBrandFamily(rawGrp ? { brandKey: rawGrp, brand: rawGrp } : null);
+    return OEM_OIL_PROFILES[family] || OEM_OIL_PROFILES.Generic;
+}
+
 function checkHardwarePolicyAllowed() {
     if (typeof window !== 'undefined') {
         if (window.WAHID_DEVICE_TERMINATED) {
@@ -1289,6 +1411,8 @@ if (typeof window !== 'undefined') {
         getEcuAddress: getEcuAddress,
         resolveBrandFamily: resolveBrandFamily,
         OEM_ECU_ADDRESSES: OEM_ECU_ADDRESSES,
+        OEM_OIL_PROFILES: OEM_OIL_PROFILES,
+        getOilSensorProfile: getOilSensorProfile,
         enterExtendedSession: enterExtendedSession,
         unlockSecurityAccess: unlockSecurityAccess,
         checkHardwarePolicyAllowed: checkHardwarePolicyAllowed,

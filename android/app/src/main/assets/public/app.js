@@ -469,8 +469,10 @@ function setLanguage(lang, silent = false) {
     if (window.WorldMapsCenter && typeof WorldMapsCenter.render === 'function') WorldMapsCenter.render();
     if (window.WorkshopProV6) {
         if (typeof WorkshopProV6.renderCodingV6Extensions === 'function') WorkshopProV6.renderCodingV6Extensions();
+        if (typeof WorkshopProV6.renderTestsChassisExtensions === 'function') WorkshopProV6.renderTestsChassisExtensions();
         if (typeof WorkshopProV6.renderOscilloscopePanel === 'function') WorkshopProV6.renderOscilloscopePanel();
     }
+    if (window.EngineOilPro && typeof EngineOilPro.renderAllMounts === 'function') EngineOilPro.renderAllMounts();
     if (window.HybridPro && typeof HybridPro.renderEvBmsPanel === 'function') HybridPro.renderEvBmsPanel();
     if (window.WahidSecurityLock && typeof WahidSecurityLock.renderAllMounts === 'function') WahidSecurityLock.renderAllMounts();
     if (window.WahidOwnerControl) {
@@ -501,6 +503,7 @@ function updateBrand() {
     localStorage.setItem('vehicle_brand', brand);
     if (window.PIDParser) PIDParser.setBrand(brand);
     if (window.UniversalBodyKeyless && typeof UniversalBodyKeyless.render === 'function') UniversalBodyKeyless.render();
+    if (window.EngineOilPro && typeof EngineOilPro.renderAllMounts === 'function') EngineOilPro.renderAllMounts();
     showToast(`🚗 OEM Group: ${brand}`, 'success');
 }
 window.updateBrand = updateBrand;
@@ -1281,6 +1284,7 @@ function applyCurrentVehicleEverywhere() {
     renderEcuModulesPage();
     if (window.AIMechanicAdvisor) AIMechanicAdvisor.analyzeAndRender();
     if (window.UniversalBodyKeyless && typeof UniversalBodyKeyless.render === 'function') UniversalBodyKeyless.render();
+    if (window.EngineOilPro && typeof EngineOilPro.renderAllMounts === 'function') EngineOilPro.renderAllMounts();
     renderPrintableReportSheet();
 }
 
@@ -1831,6 +1835,9 @@ async function executeServiceProcedure(procId) {
         `;
     }
     showToast(`✅ ${tr(proc.titleKey)}`, 'success');
+    if (procId === 'oil_reset' && window.EngineOilPro && typeof EngineOilPro.recordVidangeFromReset === 'function') {
+        EngineOilPro.recordVidangeFromReset();
+    }
 }
 window.executeServiceProcedure = executeServiceProcedure;
 
@@ -2346,10 +2353,10 @@ function renderPrintableReportSheet() {
         <div class="pdf-header">
             <div style="display:flex; align-items:center; gap:12px;">
                 <div class="pdf-masked-logo" style="width:58px; height:58px; flex-shrink:0;">
-                    <img src="logo.png?v=6.1" alt="WahidProDG Official" style="width:58px; height:58px; object-fit:cover; border-radius:12px; border:2px solid #ef4444; box-shadow:0 0 12px rgba(239,68,68,0.4);">
+                    <img src="logo.png?v=7.0" alt="WahidProDG Official" style="width:58px; height:58px; object-fit:cover; border-radius:12px; border:2px solid #ef4444; box-shadow:0 0 12px rgba(239,68,68,0.4);">
                 </div>
                 <div>
-                    <h3 style="font-size:1.14rem;">WAHID PRO DG v6.1 — ${escapeHtmlSimple(tr('pdf_report_title'))}</h3>
+                    <h3 style="font-size:1.14rem;">WAHID PRO DG v7.0 — ${escapeHtmlSimple(tr('pdf_report_title'))}</h3>
                     <small style="color:var(--text-gray);" dir="ltr">ID: ${d.reportNo} • ${escapeHtmlSimple(d.date)}</small>
                 </div>
             </div>

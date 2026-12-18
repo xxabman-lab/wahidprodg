@@ -1554,12 +1554,103 @@ const V63_BCM_KEYLESS_WORLD = {
     id: { bcmkeyless: 'BCM, Keyless & Jendela Pro', dock_bcmkeyless: 'BCM Jendela', bcm_onetap_btn: '1-Tap Kunci & Tutup 4 Jendela', bcm_walkaway_enable: 'Aktifkan Tutup Otomatis Menjauh' }
 };
 
-Object.assign(BASE_EN, V63_BCM_KEYLESS_EN);
+const V70_MASTER_EN = {
+    v7_quick_bar: '⚡ Master v7.0 Quick Tools:',
+    btn_pretrip_quick: 'Pre-Trip Check (15s)',
+    btn_hud_quick: 'Night Driving HUD',
+    btn_garage_quick: 'Garage CRM',
+    btn_oil_quick: 'Oil & Vidange Pro',
+    oil_pro_title: 'Engine Oil Level, Health & Vidange Pro',
+    oil_live_title: 'Live Engine Oil Telemetry (UDS Mode 22 & PID 015C)',
+    oil_level_lbl: 'Engine Oil Level',
+    oil_scan_btn: 'Scan Oil Sensors',
+    oil_reset_log_btn: 'Reset Oil (31 01) + Log',
+    oil_history_title: 'Vidange History & Maintenance Log (Local + Railway Cloud)',
+    oil_lvl_low: 'LOW — Add Oil Immediately',
+    oil_lvl_ok: 'Optimal Oil Level',
+    oil_lvl_over: 'OVERFILLED — Risk to Engine & Oil Seals',
+    oil_verdict_green: 'Oil Good — No Vidange Needed',
+    oil_verdict_amber: 'Vidange Due Soon — Prepare Oil & Filter',
+    oil_verdict_red: 'Change Oil Immediately / Danger Level',
+    mode06_empty: 'Click "Scan Mode 06 Now" to read Cylinder 1–8 misfire counts, catalyst efficiency & O2 monitors before MIL illuminates.',
+    innovations: '13 AI & Master Lab (v7.0)',
+    innovations_page_title: '🚀 13 Exclusive AI & Master Workshop Innovations (WAHID PRO DG v7.0)',
+    innovations_page_sub: 'Used Car Passport QR, Acoustic AI, Remote Master Mechanic, Predictive Radar, Fuel Guard, AR Camera, Clutch Slip, Maintenance Timeline, 15s Pre-Trip Check, Garage CRM, Parasitic Drain & Night HUD.'
+};
+
+const V70_MASTER_WORLD = {
+    en: V70_MASTER_EN,
+    ar: {
+        v7_quick_bar: '⚡ أدوات Master v7.0 السريعة:',
+        btn_pretrip_quick: 'فحص السفر (15ث)',
+        btn_hud_quick: 'شاشة HUD الليلية',
+        btn_garage_quick: 'كراج العملاء CRM',
+        btn_oil_quick: 'الزيت والفيدونج Pro',
+        oil_pro_title: 'مختبر مستوى وحالة زيت المحرك والفيدونج الذكي (Engine Oil & Vidange Pro)',
+        oil_live_title: 'مراقبة زيت المحرك الحية (UDS Mode 22 & PID 015C)',
+        oil_level_lbl: 'مستوى زيت المحرك',
+        oil_scan_btn: 'قراءة حساسات الزيت الآن',
+        oil_reset_log_btn: 'تصفير لمبة الزيت + تسجيل فيدونج',
+        oil_history_title: 'سجل صيانة الفيدونج وتنبيه الموعد القادم (محفوظ محلياً وعلى Railway)',
+        oil_lvl_low: 'ناقص - أضف زيت فوراً',
+        oil_lvl_ok: 'المستوى ممتاز',
+        oil_lvl_over: 'زائد عن الحد الأقصى - خطر على المحرك ومانع التسرب',
+        oil_verdict_green: 'الزيت جيد - لا يحتاج تبديل',
+        oil_verdict_amber: 'اقترب موعد الفيدونج - جهّز الزيت والفلتر',
+        oil_verdict_red: 'يجب تبديل الزيت فوراً / مستوى خطر',
+        mode06_empty: 'اضغط "فحص Mode 06 الآن" لقراءة عدادات التفتفة للأسطوانات 1–8 وكفاءة الكاتاليزور وحساس الأكسجين قبل إضاءة لمبة Check Engine.',
+        innovations: 'مختبر 13 ابتكار AI (v7)',
+        innovations_page_title: '🚀 مختبر الابتكارات الحصرية الـ 13 للورش والذكاء الاصطناعي (WAHID PRO DG v7.0)',
+        innovations_page_sub: 'جواز السيارة المستعملة (QR)، التشخيص الصوتي، الخبير عن بُعد، رادار التنبؤ، جودة الوقود، كاميرا AR، كاشف الكلتش، جدول الصيانة الذكي، فحص السفر (15ث)، كراج CRM، سحب البطارية، وشاشة HUD الليلية.'
+    },
+    fr: {
+        v7_quick_bar: '⚡ Outils Rapides Master v7.0 :',
+        btn_pretrip_quick: 'Contrôle Départ (15s)',
+        btn_hud_quick: 'HUD Conduite Nuit',
+        btn_garage_quick: 'Garage & CRM',
+        btn_oil_quick: 'Huile & Vidange Pro',
+        oil_pro_title: 'Niveau, Santé Huile Moteur & Vidange Pro',
+        oil_live_title: 'Télémétrie Huile Moteur Live (UDS Mode 22 & PID 015C)',
+        oil_level_lbl: 'Niveau d’huile moteur',
+        oil_scan_btn: 'Lire Capteurs Huile',
+        oil_reset_log_btn: 'Reset Huile (31 01) + Log',
+        oil_history_title: 'Historique Vidanges & Carnet d’Entretien (Local + Cloud)',
+        oil_lvl_low: 'BAS — Ajoutez de l’huile immédiatement',
+        oil_lvl_ok: 'Niveau d’huile optimal',
+        oil_lvl_over: 'TROP-PLEIN — Risque moteur & joints spi',
+        oil_verdict_green: 'Huile Bonne — Pas de vidange requise',
+        oil_verdict_amber: 'Vidange Proche — Préparez huile & filtre',
+        oil_verdict_red: 'Vidange Immédiate / Niveau Dangereux',
+        mode06_empty: 'Cliquez sur "Scanner Mode 06" pour lire les ratés Cylindres 1–8 et l’efficacité catalyseur avant allumage MIL.',
+        innovations: 'Labo 13 Innovations AI',
+        innovations_page_title: '🚀 13 Innovations Exclusives IA & Atelier (WAHID PRO DG v7.0)',
+        innovations_page_sub: 'Passeport Occasion QR, IA Acoustique, Expert Distant, Radar Prédictif, Carburant, Caméra AR, Embrayage, Entretien, Contrôle 15s, Garage CRM, Fuite Batterie & HUD Nuit.'
+    },
+    es: { v7_quick_bar: '⚡ Herramientas Master v7.0:', btn_pretrip_quick: 'Chequeo Viaje (15s)', btn_hud_quick: 'HUD Nocturno', btn_garage_quick: 'Garaje CRM', btn_oil_quick: 'Aceite y Cambio Pro', oil_verdict_green: 'Aceite Óptimo — Sin cambio', oil_verdict_amber: 'Cambio Próximo — Prepare aceite y filtro', oil_verdict_red: 'Cambiar Aceite Ya / Nivel Peligroso' },
+    de: { v7_quick_bar: '⚡ Master v7.0 Schnelltools:', btn_pretrip_quick: 'Reise-Check (15s)', btn_hud_quick: 'Nacht-HUD', btn_garage_quick: 'Garage CRM', btn_oil_quick: 'Öl & Service Pro', oil_verdict_green: 'Öl gut — Kein Wechsel nötig', oil_verdict_amber: 'Ölwechsel bald fällig', oil_verdict_red: 'Öl sofort wechseln / Gefahr' },
+    it: { v7_quick_bar: '⚡ Strumenti Master v7.0:', btn_pretrip_quick: 'Check Viaggio (15s)', btn_hud_quick: 'HUD Notturno', btn_garage_quick: 'Garage CRM', btn_oil_quick: 'Olio & Tagliando Pro', oil_verdict_green: 'Olio Buono — Nessun cambio', oil_verdict_amber: 'Tagliando vicino', oil_verdict_red: 'Cambiare Olio Subito / Pericolo' },
+    pt: { v7_quick_bar: '⚡ Ferramentas Master v7.0:', btn_pretrip_quick: 'Check Viagem (15s)', btn_hud_quick: 'HUD Noturno', btn_garage_quick: 'Garagem CRM', btn_oil_quick: 'Óleo & Revisão Pro', oil_verdict_green: 'Óleo Bom — Sem troca', oil_verdict_amber: 'Troca Próxima', oil_verdict_red: 'Trocar Óleo Já / Perigo' },
+    ru: { v7_quick_bar: '⚡ Инструменты Master v7.0:', btn_pretrip_quick: 'Проверка перед поездкой', btn_hud_quick: 'Ночной HUD', btn_garage_quick: 'Гараж CRM', btn_oil_quick: 'Масло и ТО Pro', oil_verdict_green: 'Масло в норме', oil_verdict_amber: 'Скоро замена масла', oil_verdict_red: 'Срочная замена масла / Опасно' },
+    tr: { v7_quick_bar: '⚡ Master v7.0 Hızlı Araçlar:', btn_pretrip_quick: 'Yolculuk Kontrolü (15sn)', btn_hud_quick: 'Gece HUD', btn_garage_quick: 'Garaj CRM', btn_oil_quick: 'Motor Yağı Pro', oil_verdict_green: 'Yağ İyi — Değişim Gerekmez', oil_verdict_amber: 'Yağ Bakımı Yaklaştı', oil_verdict_red: 'Acil Yağ Değişimi / Tehlike' },
+    zh: { v7_quick_bar: '⚡ Master v7.0 快捷工具:', btn_pretrip_quick: '行前15秒安检', btn_hud_quick: '夜间抬头显示 HUD', btn_garage_quick: '多车库与客户CRM', btn_oil_quick: '机油寿命与保养 Pro', oil_verdict_green: '机油状态良好', oil_verdict_amber: '即将需要更换机油', oil_verdict_red: '请立即更换机油/液位危险' },
+    ja: { v7_quick_bar: '⚡ Master v7.0 ツール:', btn_pretrip_quick: '出発前15秒点検', btn_hud_quick: '夜間HUDモード', btn_garage_quick: 'ガレージCRM', btn_oil_quick: 'エンジンオイルPro', oil_verdict_green: 'オイル良好', oil_verdict_amber: '交換時期が近い', oil_verdict_red: '今すぐオイル交換/危険' },
+    ko: { v7_quick_bar: '⚡ Master v7.0 빠른 도구:', btn_pretrip_quick: '출발전 15초 안전점검', btn_hud_quick: '야간 주행 HUD', btn_garage_quick: '멀티 차고 CRM', btn_oil_quick: '엔진오일 & 정비 Pro', oil_verdict_green: '오일 양호', oil_verdict_amber: '오일 교체 임박', oil_verdict_red: '즉시 오일 교체 / 위험' },
+    nl: { btn_pretrip_quick: 'Reischeck (15s)', btn_hud_quick: 'Nacht HUD', btn_garage_quick: 'Garage CRM', btn_oil_quick: 'Motorolie Pro' },
+    pl: { btn_pretrip_quick: 'Test przed trasą (15s)', btn_hud_quick: 'Tryb HUD Nocny', btn_garage_quick: 'Garaż CRM', btn_oil_quick: 'Olej Silnikowy Pro' },
+    hi: { btn_pretrip_quick: 'यात्रा जांच (15s)', btn_hud_quick: 'नाइट HUD', btn_garage_quick: 'गैराज CRM', btn_oil_quick: 'इंजन ऑयल Pro' },
+    uk: { btn_pretrip_quick: 'Перевірка перед поїздкою', btn_hud_quick: 'Нічний HUD', btn_garage_quick: 'Гараж CRM', btn_oil_quick: 'Масло та ТО Pro' },
+    sv: { btn_pretrip_quick: 'Resekontroll (15s)', btn_hud_quick: 'Natt-HUD', btn_garage_quick: 'Garage CRM', btn_oil_quick: 'Motorolja Pro' },
+    ro: { btn_pretrip_quick: 'Verificare Drum (15s)', btn_hud_quick: 'HUD Noapte', btn_garage_quick: 'Garaj CRM', btn_oil_quick: 'Ulei Motor Pro' },
+    el: { btn_pretrip_quick: 'Έλεγχος Ταξιδιού (15s)', btn_hud_quick: 'Νυχτερινό HUD', btn_garage_quick: 'Γκαράζ CRM', btn_oil_quick: 'Λάδι Κινητήρα Pro' },
+    id: { btn_pretrip_quick: 'Cek Perjalanan (15d)', btn_hud_quick: 'HUD Malam', btn_garage_quick: 'Garasi CRM', btn_oil_quick: 'Oli Mesin Pro' }
+};
+
+Object.assign(BASE_EN, V63_BCM_KEYLESS_EN, V70_MASTER_EN);
 LANG_PACKS.en = { ...BASE_EN };
-LANG_PACKS.ar = { ...LANG_PACKS.ar, ...V63_BCM_KEYLESS_WORLD.ar };
-LANG_PACKS.fr = { ...LANG_PACKS.fr, ...V63_BCM_KEYLESS_WORLD.fr };
+LANG_PACKS.ar = { ...LANG_PACKS.ar, ...V63_BCM_KEYLESS_WORLD.ar, ...V70_MASTER_WORLD.ar };
+LANG_PACKS.fr = { ...LANG_PACKS.fr, ...V63_BCM_KEYLESS_WORLD.fr, ...V70_MASTER_WORLD.fr };
 for (const [code, overrides] of Object.entries(COMPACT_WORLD)) {
-    LANG_PACKS[code] = { ...BASE_EN, ...overrides, ...(V63_BCM_KEYLESS_WORLD[code] || {}) };
+    LANG_PACKS[code] = { ...BASE_EN, ...overrides, ...(V63_BCM_KEYLESS_WORLD[code] || {}), ...(V70_MASTER_WORLD[code] || {}) };
 }
 
 const WorldI18n = {

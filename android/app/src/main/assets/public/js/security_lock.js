@@ -13,11 +13,11 @@
     const SEC_STORAGE_KEY = 'wahid_v6_security_cfg';
     const SESSION_UNLOCK_KEY = 'wahid_v6_unlocked';
 
-    const BRAND_PHOTO_HTML = `<img src="logo.png?v=6.1" alt="WahidProDG Official" class="wahid-brand-photo-emblem" style="width:100%;height:100%;object-fit:cover;border-radius:16px;border:2px solid #ef4444;box-shadow:0 0 20px rgba(239,68,68,0.45);">`;
+    const BRAND_PHOTO_HTML = `<img src="logo.png?v=7.0" alt="WahidProDG Official" class="wahid-brand-photo-emblem" style="width:100%;height:100%;object-fit:cover;border-radius:16px;border:2px solid #ef4444;box-shadow:0 0 20px rgba(239,68,68,0.45);">`;
     const MASKED_MAN_SVG = BRAND_PHOTO_HTML;
 
     window.WAHID_MASKED_MAN_SVG = BRAND_PHOTO_HTML;
-    window.WAHID_BRAND_LOGO_URL = 'logo.png?v=6.1';
+    window.WAHID_BRAND_LOGO_URL = 'logo.png?v=7.0';
 
     function tr(key, fallback) {
         if (window.WorldI18n && typeof window.WorldI18n.t === 'function') {
@@ -111,7 +111,7 @@
         overlay.innerHTML = `
             <div class="wahid-lock-card">
                 <div class="wahid-lock-emblem">${BRAND_PHOTO_HTML}</div>
-                <div class="wahid-lock-brand" dir="ltr">WAHID PRO DG <span>v6.1 SECURITY</span></div>
+                <div class="wahid-lock-brand" dir="ltr">WAHID PRO DG <span>v7.0 SECURITY</span></div>
                 <h3 data-lang="sec_lock_title">${tr('sec_lock_title', '🔒 التطبيق محمي برقم سري')}</h3>
                 <p class="wahid-lock-sub">${tr('sec_lock_prompt', 'أدخل الرقم السري أو كلمة المرور للوصول إلى منظومة الفحص')}</p>
 

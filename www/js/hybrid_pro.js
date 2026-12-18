@@ -21,6 +21,7 @@
     };
 
     function isAr() { return (window.currentLang || document.documentElement.lang || 'ar') === 'ar'; }
+    function pick(ar, en, fr) { return window.WorldI18n && WorldI18n.pick ? WorldI18n.pick(ar, en, fr) : (isAr() ? ar : en); }
 
     function generateCellArray(packVoltage, weakSim = false) {
         const count = 96;
@@ -102,26 +103,26 @@
             <div class="glass-card" style="padding:20px; margin-top:18px;">
                 <div class="flex-between" style="flex-wrap:wrap; gap:10px; margin-bottom:14px;">
                     <div>
-                        <h3 style="margin:0; color:#38bdf8;">⚡ ${ar ? 'مختبر بطارية السيارات الكهربائية والهجينة عالية الجهد (EV / Hybrid HV BMS — 96 خلية)' : 'EV / Hybrid High-Voltage BMS Suite (Cell 1–96)'}</h3>
+                        <h3 style="margin:0; color:#38bdf8;">⚡ ${pick('مختبر بطارية السيارات الكهربائية والهجينة عالية الجهد (EV / Hybrid HV BMS — 96 خلية)', 'EV / Hybrid High-Voltage BMS Suite (Cell 1–96)', 'Batterie Haute Tension EV / Hybride BMS (96 Cellules)')}</h3>
                         <small style="color:#94a3b8;" dir="ltr">ATSH 7E4 / ATCRA 7EC • Cell Balance ΔV • HV Isolation kΩ • Inverter Thermal</small>
                     </div>
                     <div style="display:flex; gap:8px; flex-wrap:wrap;">
-                        <button type="button" class="btn btn-primary btn-sm" onclick="HybridPro.scanHighVoltageBMS(false)">⚡ ${ar ? 'فحص خلايا HV BMS (96 خلية)' : 'Scan HV BMS (96 Cells)'}</button>
-                        <button type="button" class="btn btn-warning btn-sm" onclick="HybridPro.scanHighVoltageBMS(true)">🧪 ${ar ? 'محاكاة خلية ضعيفة / ضعف عزل' : 'Simulate Cell Imbalance'}</button>
+                        <button type="button" class="btn btn-primary btn-sm" onclick="HybridPro.scanHighVoltageBMS(false)">⚡ ${pick('فحص خلايا HV BMS (96 خلية)', 'Scan HV BMS (96 Cells)', 'Scanner BMS 96 Cellules')}</button>
+                        <button type="button" class="btn btn-warning btn-sm" onclick="HybridPro.scanHighVoltageBMS(true)">🧪 ${pick('محاكاة خلية ضعيفة / ضعف عزل', 'Simulate Cell Imbalance', 'Simuler Déséquilibre Cellule')}</button>
                     </div>
                 </div>
 
                 <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:10px; margin-bottom:14px;">
-                    <div class="pro-stat-box"><span>🔋 ${ar ? 'جهد حزمة HV' : 'HV Pack Voltage'}</span><strong dir="ltr" style="color:#38bdf8;">${d.packVoltage.toFixed(1)} V</strong></div>
-                    <div class="pro-stat-box"><span>💚 ${ar ? 'صحة البطارية الرئيسية SOH' : 'Main Pack SOH'}</span><strong dir="ltr" style="color:${d.sohPct >= 80 ? '#34d399' : '#f87171'};">${d.sohPct}%</strong></div>
-                    <div class="pro-stat-box"><span>⚖️ ${ar ? 'فرق جهد الخلايا ΔV' : 'Max/Min Cell ΔV'}</span><strong dir="ltr" style="color:${deltaBad ? '#f87171' : '#34d399'};">${d.deltaMv} mV</strong><small dir="ltr">${d.minCellV.toFixed(3)}V – ${d.maxCellV.toFixed(3)}V</small></div>
-                    <div class="pro-stat-box"><span>🛡️ ${ar ? 'مقاومة العزل الكهربائي' : 'HV Isolation'}</span><strong dir="ltr" style="color:${isoBad ? '#f87171' : '#34d399'};">${d.isolationKohm} kΩ</strong><small dir="ltr">${isoBad ? '⚠️ <500 kΩ RISK' : '✅ SAFE (>500 kΩ)'}</small></div>
-                    <div class="pro-stat-box"><span>🌡️ ${ar ? 'حرارة العاكس (Inverter)' : 'Inverter Temp'}</span><strong dir="ltr" style="color:#fbbf24;">${d.inverterTempC}°C</strong></div>
+                    <div class="pro-stat-box"><span>🔋 ${pick('جهد حزمة HV', 'HV Pack Voltage', 'Tension Pack HV')}</span><strong dir="ltr" style="color:#38bdf8;">${d.packVoltage.toFixed(1)} V</strong></div>
+                    <div class="pro-stat-box"><span>💚 ${pick('صحة البطارية الرئيسية SOH', 'Main Pack SOH', 'Santé Batterie SOH')}</span><strong dir="ltr" style="color:${d.sohPct >= 80 ? '#34d399' : '#f87171'};">${d.sohPct}%</strong></div>
+                    <div class="pro-stat-box"><span>⚖️ ${pick('فرق جهد الخلايا ΔV', 'Max/Min Cell ΔV', 'Écart Cellules ΔV')}</span><strong dir="ltr" style="color:${deltaBad ? '#f87171' : '#34d399'};">${d.deltaMv} mV</strong><small dir="ltr">${d.minCellV.toFixed(3)}V – ${d.maxCellV.toFixed(3)}V</small></div>
+                    <div class="pro-stat-box"><span>🛡️ ${pick('مقاومة العزل الكهربائي', 'HV Isolation', 'Résistance Isolement HV')}</span><strong dir="ltr" style="color:${isoBad ? '#f87171' : '#34d399'};">${d.isolationKohm} kΩ</strong><small dir="ltr">${isoBad ? '⚠️ <500 kΩ RISK' : '✅ SAFE (>500 kΩ)'}</small></div>
+                    <div class="pro-stat-box"><span>🌡️ ${pick('حرارة العاكس (Inverter)', 'Inverter Temp', 'Temp. Onduleur')}</span><strong dir="ltr" style="color:#fbbf24;">${d.inverterTempC}°C</strong></div>
                 </div>
 
                 <details open>
                     <summary style="cursor:pointer; color:#7dd3fc; font-weight:700; margin-bottom:8px;">
-                        🧬 ${ar ? 'خريطة جهد الخلايا الفردية (Cell 1 → Cell 96)' : 'Individual Cell Voltage Heatmap (Cell 1 → Cell 96)'}
+                        🧬 ${pick('خريطة جهد الخلايا الفردية (Cell 1 → Cell 96)', 'Individual Cell Voltage Heatmap (Cell 1 → Cell 96)', 'Carte de Tension Individuelle (Cellule 1 → 96)')}
                     </summary>
                     <div class="hv-cells-grid">${cellsHtml}</div>
                 </details>

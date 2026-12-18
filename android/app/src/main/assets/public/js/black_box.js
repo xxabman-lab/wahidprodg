@@ -79,16 +79,18 @@ const BlackBox = {
         }
 
         const frame = {
-            timestamp: new Date().toLocaleTimeString('en-GB'),
-            elapsed: this.getElapsedSeconds(),
-            rpm: data.rpm || 0,
-            speed: data.speed || 0,
-            temp: data.temp || 0,
-            boost: data.boost || 0,
-            load: data.load || 0,
-            throttle: data.throttle || 0,
-            fuel: data.fuel || 0,
-            voltage: data.voltage || 0
+            timestamp: data.time || new Date().toLocaleTimeString('en-GB'),
+            elapsed: data.elapsed !== undefined ? data.elapsed : this.getElapsedSeconds(),
+            rpm: Number(data.rpm || 0),
+            speed: Number(data.speed || 0),
+            temp: Number(data.temp || 0),
+            voltage: Number(data.voltage || 0),
+            boost: Number(data.boost || 0),
+            load: Number(data.load || 0),
+            throttle: Number(data.throttle || 0),
+            stft: Number(data.stft || 0),
+            ltft: Number(data.ltft || 0),
+            atf: Number(data.atf || 0)
         };
 
         this.records.push(frame);
@@ -121,12 +123,12 @@ const BlackBox = {
             return false;
         }
 
-        // Build CSV header
-        let csv = 'Time,Elapsed(s),RPM,Speed(km/h),Temp(°C),Boost(bar),Load(%),Throttle(%),Fuel(%),Voltage(V)\n';
+        // Build 10-Channel CSV header
+        let csv = 'Time,Elapsed(s),RPM,Speed(km/h),Coolant(C),Voltage(V),Boost(bar),Load(%),Throttle(%),STFT(%),LTFT(%),ATF_Temp(C)\n';
 
         // Add data rows
         this.records.forEach(r => {
-            csv += `${r.timestamp},${r.elapsed},${r.rpm},${r.speed},${r.temp},${r.boost.toFixed(2)},${r.load.toFixed(1)},${r.throttle.toFixed(1)},${r.fuel.toFixed(1)},${r.voltage.toFixed(2)}\n`;
+            csv += `${r.timestamp},${r.elapsed},${r.rpm},${r.speed},${r.temp},${Number(r.voltage).toFixed(2)},${Number(r.boost).toFixed(2)},${Number(r.load).toFixed(1)},${Number(r.throttle).toFixed(1)},${Number(r.stft).toFixed(1)},${Number(r.ltft).toFixed(1)},${Number(r.atf).toFixed(1)}\n`;
         });
 
         // Create download

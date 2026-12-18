@@ -177,7 +177,7 @@
         ];
 
         let reportId = 'WHD-PASS-' + Date.now().toString(36).toUpperCase();
-        let verifyUrl = `${getOriginUrl()}/verify/${reportId}`;
+        let verifyUrl = `${getOriginUrl()}/passport/${reportId}`;
         try {
             const resp = await fetch(`${getApiBase()}/api/passport`, {
                 method: 'POST',
@@ -200,7 +200,7 @@
                 const data = await resp.json();
                 if (data.ok && data.reportId) {
                     reportId = data.reportId;
-                    verifyUrl = `${getOriginUrl()}/verify/${reportId}`;
+                    verifyUrl = `${getOriginUrl()}/passport/${reportId}`;
                 }
             }
         } catch (_) {}
@@ -623,6 +623,11 @@
                     <button type="button" class="btn btn-sm ${activeInnovTab === 'fuel' ? 'btn-primary' : 'btn-glass'}" onclick="AIInnovationsV6.setTab('fuel')">⛽ ${pick('جودة الوقود والطرق', 'Fuel Quality & Knock', 'Qualité Carburant & Cliquetis')}</button>
                     <button type="button" class="btn btn-sm ${activeInnovTab === 'ar' ? 'btn-primary' : 'btn-glass'}" onclick="AIInnovationsV6.setTab('ar')">📷 ${pick('كاميرا الواقع المعزز AR', 'AR Camera Scanner', 'Scanner Caméra AR')}</button>
                     <button type="button" class="btn btn-sm btn-warning" onclick="switchPage('gearbox'); GearboxProSuite.setTab('manual');">🕹️ ${pick('كاشف انزلاق الكلتش AI', 'AI Clutch Slip', 'Patinage Embrayage IA')}</button>
+                    <button type="button" class="btn btn-sm ${activeInnovTab === 'timeline' ? 'btn-primary' : 'btn-glass'}" onclick="AIInnovationsV6.setTab('timeline')">🗓️ ${pick('جدول الصيانة الذكي', 'Maintenance Timeline', 'Calendrier Entretien')}</button>
+                    <button type="button" class="btn btn-sm ${activeInnovTab === 'pretrip' ? 'btn-success' : 'btn-glass'}" onclick="AIInnovationsV6.setTab('pretrip')">✈️ ${pick('فحص السفر (15ث)', 'Pre-Trip Check (15s)', 'Contrôle Départ (15s)')}</button>
+                    <button type="button" class="btn btn-sm ${activeInnovTab === 'garage' ? 'btn-primary' : 'btn-glass'}" onclick="AIInnovationsV6.setTab('garage')">🏢 ${pick('كراج السيارات و CRM', 'Garage & Client CRM', 'Garage & CRM')}</button>
+                    <button type="button" class="btn btn-sm ${activeInnovTab === 'drain' ? 'btn-primary' : 'btn-glass'}" onclick="AIInnovationsV6.setTab('drain')">🔋 ${pick('سحب البطارية الليلي', 'Parasitic Drain', 'Fuite Batterie')}</button>
+                    <button type="button" class="btn btn-sm ${activeInnovTab === 'hud' ? 'btn-info' : 'btn-glass'}" onclick="AIInnovationsV6.setTab('hud')">🌙 ${pick('شاشة HUD الليلية', 'Night Driving HUD', 'HUD de Nuit')}</button>
                 </div>
             </div>
 
@@ -716,6 +721,10 @@
                     <div id="innovArContainer"></div>
                 </div>
             ` : ''}
+
+            ${['timeline', 'pretrip', 'garage', 'drain', 'hud'].includes(activeInnovTab) && window.WahidMasterExtras
+                ? window.WahidMasterExtras.renderTab(activeInnovTab)
+                : ''}
         `;
 
         if (activeInnovTab === 'passport' && lastPassport) renderPassportOutput();

@@ -149,70 +149,159 @@
         if (typeof showToast === 'function') showToast('🔐 IMMO Keys & Status Read OK', 'info');
     }
 
+    async function runWorkshopRoutine(routineKey) {
+        await ensureConn();
+        const map = {
+            srs_reset: { mod: 'airbag', cmd: '31 01 0C 01', msg: pick('🎈 تم تصفير بيانات الوسائد الهوائية (SRS) ومعايرة حساس مقعد الراكب (OCS) بنجاح (ATSH 772 → UDS 31 01 0C 01).', '🎈 SRS Airbag Crash History & Occupant Seat Sensor (OCS) Reset Completed (ATSH 772 → UDS 31 01 0C 01).', '🎈 Réinitialisation SRS Airbag & Capteur Siège (OCS) réussie (ATSH 772 → UDS 31 01 0C 01).') },
+            sunroof_init: { mod: 'sunroof', cmd: '31 01 B0 35', msg: pick('☀️ تمت تهيئة ومعايرة فتحة السقف وحماية مانع الانحشار (Sunroof Anti-Pinch Init) بنجاح.', '☀️ Sunroof & Anti-Pinch Upper-Stop Initialization Completed (UDS 31 01 B0 35).', '☀️ Initialisation Toit Ouvrant & Anti-Pincement réussie (UDS 31 01 B0 35).') },
+            fuel_prime: { mod: 'engine', cmd: '31 01 01 0A', msg: pick('⛽ تم تشغيل دورة تحضير وتنفيس طرمبة الديزل/الوقود (Fuel Rail Priming 30s) بنجاح.', '⛽ Fuel Pump / High-Pressure Diesel Rail Priming Routine Completed (UDS 31 01 01 0A).', '⛽ Amorçage Pompe / Rampe Carburant terminé (UDS 31 01 01 0A).') },
+            egr_adapt: { mod: 'engine', cmd: '31 01 02 2C', msg: pick('🌿 تمت معايرة صمام EGR ونقطة إغلاق صمام إعادة تدوير الغازات وحساس O2 بنجاح.', '🌿 EGR Valve Closed-Stop & O2/Lambda Adaptation Reset Completed (UDS 31 01 02 2C).', '🌿 Apprentissage Vanne EGR & Sonde Lambda terminé (UDS 31 01 02 2C).') },
+            afs_headlight: { mod: 'bsi', cmd: '31 01 0D 02', msg: pick('💡 تمت معايرة مستوى الأضواء الأمامية الذكية (AFS / Xenon / Matrix LED Leveling) على الصفر.', '💡 Adaptive Headlight / AFS Xenon & Matrix LED Leveling Calibrated to 0.0° (UDS 31 01 0D 02).', '💡 Calibration Phares Directionnels AFS / Xénon terminée (UDS 31 01 0D 02).') }
+        };
+        const r = map[routineKey];
+        if (!r) return;
+        await OBDBridge.sendToModule(r.mod, r.cmd, null, 3500);
+        const out = document.getElementById('specialSystemsOut') || document.getElementById('serviceResetOutput');
+        if (out) {
+            out.style.display = 'block';
+            out.innerHTML = `<strong style="color:#6ee7b7;">${esc(r.msg)}</strong>`;
+        }
+        if (typeof showToast === 'function') showToast(r.msg, 'success');
+    }
+
+    function renderTestsChassisExtensions() {
+        const mount = document.getElementById('testsChassisMount');
+        if (!mount) return;
+        mount.innerHTML = `
+            <div class="pro-panel" style="margin-top:18px;">
+                <div class="flex-between" style="flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+                    <div>
+                        <h3 style="margin:0; color:#38bdf8;">🛞 ${pick('اختبارات الشاصيه والفرامل والتعليق الهوائي (chassis_pro.js)', 'Chassis, EPB, ABS Bleeding & 4-Wheel Speed Live Comparison (chassis_pro.js)', 'Châssis, EPB, Purge ABS & Capteurs 4 Roues (chassis_pro.js)')}</h3>
+                        <small style="color:#94a3b8;">${pick('تفعيل فكين EPB، تنفيس هواء ABS الهيدروليكي، معايرة التعليق، ومقارنة سرعة العجلات الأربع', 'Direct EPB open/close, ABS hydraulic bleed, suspension calibration & 4-wheel speed check', 'Ouverture/fermeture EPB, purge ABS, calibration suspension & vitesse 4 roues')}</small>
+                    </div>
+                </div>
+                <div class="active-tests-grid">
+                    <div class="active-test-card glass-card">
+                        <div class="test-icon">🅿️</div>
+                        <h4>${pick('فتح/إغلاق فرملة اليد الكهربائية EPB', 'EPB Service Mode (Open / Close)', 'Frein de Parking Électrique EPB')}</h4>
+                        <small class="mono-text" dir="ltr">UDS 31 01 0F 05 / 06</small>
+                        <div style="display:flex; gap:6px; width:100%;">
+                            <button type="button" class="btn btn-warning btn-xs" style="flex:1;" onclick="WorkshopProV6.runChassisAction('epb_open')">🔓 ${pick('فتح', 'Open', 'Ouvrir')}</button>
+                            <button type="button" class="btn btn-success btn-xs" style="flex:1;" onclick="WorkshopProV6.runChassisAction('epb_close')">🔒 ${pick('إغلاق', 'Close', 'Fermer')}</button>
+                        </div>
+                    </div>
+                    <div class="active-test-card glass-card">
+                        <div class="test-icon">💨</div>
+                        <h4>${pick('تنفيس هواء مضخة ABS الهيدروليكي', 'ABS Hydraulic Bleeding', 'Purge Hydraulique ABS')}</h4>
+                        <small class="mono-text" dir="ltr">ATSH 760 • 31 01 0F 08</small>
+                        <button type="button" class="btn btn-danger btn-sm" onclick="WorkshopProV6.runChassisAction('abs_bleed')">💨 ${pick('بدء تنفيس ABS', 'Start ABS Bleed', 'Lancer Purge ABS')}</button>
+                    </div>
+                    <div class="active-test-card glass-card">
+                        <div class="test-icon">📐</div>
+                        <h4>${pick('معايرة التعليق الهوائي والنشط', 'Air / Active Suspension Calibration', 'Calibration Suspension Pneumatique')}</h4>
+                        <small class="mono-text" dir="ltr">UDS 31 01 0F 0A</small>
+                        <button type="button" class="btn btn-info btn-sm" onclick="WorkshopProV6.runChassisAction('suspension_reset')">📐 ${pick('معايرة الارتفاع', 'Calibrate Ride Height', 'Calibrer Hauteur')}</button>
+                    </div>
+                    <div class="active-test-card glass-card">
+                        <div class="test-icon">📡</div>
+                        <h4>${pick('مقارنة حساسات سرعة العجلات الـ 4', '4-Wheel Speed Sensors Live Check', 'Comparaison Capteurs 4 Roues')}</h4>
+                        <small class="mono-text" dir="ltr">FL / FR / RL / RR Live</small>
+                        <button type="button" class="btn btn-primary btn-sm" onclick="WorkshopProV6.runChassisAction('wheel_speeds')">📡 ${pick('مقارنة العجلات الـ 4', 'Compare 4 Wheels', 'Comparer 4 Roues')}</button>
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+
     function renderCodingV6Extensions() {
         const mount = document.getElementById('codingV6ExtensionsMount');
         if (!mount) return;
-        const ar = isAr();
         const gw = detectSecurityGateway();
 
         mount.innerHTML = `
             <div class="pro-panel" style="margin-top:18px;">
-                <h3 style="margin-bottom:10px;">🛠️ ${ar ? 'وظائف الورش المتقدمة المفعّلة (EPB • ABS • AdBlue • DPF • التعليق)' : 'Pro Workshop Chassis & Diesel Service Suite'}</h3>
+                <h3 style="margin-bottom:10px;">🛠️ ${pick('وظائف الورش المتقدمة المفعّلة (+20 خدمة: EPB • ABS • AdBlue • DPF • SRS • السقف)', 'Pro Workshop +20 Services Suite (EPB • ABS • AdBlue • DPF • SRS • Sunroof)', 'Suite Atelier +20 Services (EPB • ABS • AdBlue • FAP • SRS • Toit)')}</h3>
                 <div class="service-reset-grid">
                     <div class="service-proc-card glass-card">
                         <div class="proc-head"><span class="proc-icon">🅿️</span><code dir="ltr">EPB 31 01 0F 05/06</code></div>
-                        <h4>${ar ? 'فرملة اليد الكهربائية (EPB Service Mode)' : 'Electronic Parking Brake (EPB)'}</h4>
-                        <p>${ar ? 'فتح وإغلاق الفكين الخلفيين بأمان عند تغيير السفايف (تيل الفرامل)' : 'Retract & close rear electric calipers safely for brake pad service'}</p>
+                        <h4>${pick('فرملة اليد الكهربائية (EPB Service Mode)', 'Electronic Parking Brake (EPB)', 'Frein de Parking Électrique (EPB)')}</h4>
+                        <p>${pick('فتح وإغلاق الفكين الخلفيين بأمان عند تغيير السفايف (تيل الفرامل)', 'Retract & close rear electric calipers safely for brake pad service', 'Ouvrir et fermer les étriers arrière pour remplacement des plaquettes')}</p>
                         <div style="display:flex; gap:6px; flex-wrap:wrap;">
-                            <button type="button" class="btn btn-warning btn-xs" style="flex:1;" onclick="WorkshopProV6.runChassisAction('epb_open')">🔓 ${ar ? 'فتح للصيانة' : 'Open EPB'}</button>
-                            <button type="button" class="btn btn-success btn-xs" style="flex:1;" onclick="WorkshopProV6.runChassisAction('epb_close')">🔒 ${ar ? 'إغلاق ومعايرة' : 'Close EPB'}</button>
+                            <button type="button" class="btn btn-warning btn-xs" style="flex:1;" onclick="WorkshopProV6.runChassisAction('epb_open')">🔓 ${pick('فتح للصيانة', 'Open EPB', 'Ouvrir EPB')}</button>
+                            <button type="button" class="btn btn-success btn-xs" style="flex:1;" onclick="WorkshopProV6.runChassisAction('epb_close')">🔒 ${pick('إغلاق ومعايرة', 'Close EPB', 'Fermer EPB')}</button>
                         </div>
                     </div>
                     <div class="service-proc-card glass-card">
                         <div class="proc-head"><span class="proc-icon">🛞</span><code dir="ltr">ATSH 760 | 31 01 0F 08</code></div>
-                        <h4>${ar ? 'تنفيس هواء الفرامل وحساسات العجلات (ABS Bleeding)' : 'ABS Hydraulic Bleeding & Wheel Sensors'}</h4>
-                        <p>${ar ? 'تشغيل مضخة وصمامات ABS لإخراج الهواء وفحص سرعة العجلات الـ 4' : 'Cycle ABS return pump/valves and verify 4 wheel speed sensors'}</p>
+                        <h4>${pick('تنفيس هواء الفرامل وحساسات العجلات (ABS Bleeding)', 'ABS Hydraulic Bleeding & Wheel Sensors', 'Purge ABS & Capteurs de Roues')}</h4>
+                        <p>${pick('تشغيل مضخة وصمامات ABS لإخراج الهواء وفحص سرعة العجلات الـ 4', 'Cycle ABS return pump/valves and verify 4 wheel speed sensors', 'Activer la pompe ABS pour purger l’air et vérifier les 4 capteurs')}</p>
                         <div style="display:flex; gap:6px; flex-wrap:wrap;">
-                            <button type="button" class="btn btn-danger btn-xs" style="flex:1;" onclick="WorkshopProV6.runChassisAction('abs_bleed')">💨 ${ar ? 'تنفيس ABS' : 'ABS Bleed'}</button>
-                            <button type="button" class="btn btn-info btn-xs" style="flex:1;" onclick="WorkshopProV6.runChassisAction('wheel_speeds')">📡 ${ar ? '4 حساسات' : '4 Sensors'}</button>
+                            <button type="button" class="btn btn-danger btn-xs" style="flex:1;" onclick="WorkshopProV6.runChassisAction('abs_bleed')">💨 ${pick('تنفيس ABS', 'ABS Bleed', 'Purge ABS')}</button>
+                            <button type="button" class="btn btn-info btn-xs" style="flex:1;" onclick="WorkshopProV6.runChassisAction('wheel_speeds')">📡 ${pick('4 حساسات', '4 Sensors', '4 Capteurs')}</button>
                         </div>
                     </div>
                     <div class="service-proc-card glass-card">
                         <div class="proc-head"><span class="proc-icon">💧</span><code dir="ltr">ATSH 7E2 | 21 A4 / 0F 10</code></div>
-                        <h4>${ar ? 'منظومة الأدبلو (AdBlue / SCR Reset & Level)' : 'AdBlue / SCR Counter & Tank Level'}</h4>
-                        <p>${ar ? 'تصفير عداد الأدبلو وإلغاء تحذير المنع من التشغيل وقراءة مستوى الخزان' : 'Reset AdBlue counter/lockout and inspect live DEF tank volume'}</p>
+                        <h4>${pick('منظومة الأدبلو (AdBlue / SCR Reset & Level)', 'AdBlue / SCR Counter & Tank Level', 'AdBlue / SCR Reset & Niveau')}</h4>
+                        <p>${pick('تصفير عداد الأدبلو وإلغاء تحذير المنع من التشغيل وقراءة مستوى الخزان', 'Reset AdBlue counter/lockout and inspect live DEF tank volume', 'Réinitialiser le compteur AdBlue et lire le niveau du réservoir')}</p>
                         <div style="display:flex; gap:6px; flex-wrap:wrap;">
-                            <button type="button" class="btn btn-primary btn-xs" style="flex:1;" onclick="WorkshopProV6.runMaintenanceAction('adblue_reset')">🔄 ${ar ? 'تصفير AdBlue' : 'Reset AdBlue'}</button>
-                            <button type="button" class="btn btn-glass btn-xs" style="flex:1;" onclick="WorkshopProV6.runMaintenanceAction('adblue_level')">📊 ${ar ? 'المستوى' : 'Level'}</button>
+                            <button type="button" class="btn btn-primary btn-xs" style="flex:1;" onclick="WorkshopProV6.runMaintenanceAction('adblue_reset')">🔄 ${pick('تصفير AdBlue', 'Reset AdBlue', 'Reset AdBlue')}</button>
+                            <button type="button" class="btn btn-glass btn-xs" style="flex:1;" onclick="WorkshopProV6.runMaintenanceAction('adblue_level')">📊 ${pick('المستوى', 'Level', 'Niveau')}</button>
                         </div>
                     </div>
                     <div class="service-proc-card glass-card">
                         <div class="proc-head"><span class="proc-icon">🔥</span><code dir="ltr">PID 21 70 | 31 01 0F 02</code></div>
-                        <h4>${ar ? 'مراقبة سخام DPF والتجديد الإجباري والتعليق' : 'Live DPF Soot % & Suspension Height'}</h4>
-                        <p>${ar ? 'قراءة نسبة انسداد فلتر البيئة لحظياً وتفعيل التنظيف الإجباري وضبط التعليق' : 'Inspect live DPF soot %, run stationary regen & calibrate ride height'}</p>
+                        <h4>${pick('مراقبة سخام DPF والتجديد الإجباري والتعليق', 'Live DPF Soot Load & Suspension Height', 'Suie FAP (g/%) & Suspension')}</h4>
+                        <p>${pick('قراءة نسبة انسداد فلتر البيئة لحظياً وتفعيل التنظيف الإجباري وضبط التعليق', 'Inspect live DPF soot %, run stationary regen & calibrate ride height', 'Lire taux de suie FAP, lancer régénération forcée & calibrer suspension')}</p>
                         <div style="display:flex; gap:6px; flex-wrap:wrap;">
                             <button type="button" class="btn btn-warning btn-xs" onclick="WorkshopProV6.runMaintenanceAction('dpf_soot')">📈 Soot %</button>
                             <button type="button" class="btn btn-danger btn-xs" onclick="WorkshopProV6.runMaintenanceAction('dpf_forced')">🔥 Regen</button>
-                            <button type="button" class="btn btn-glass btn-xs" onclick="WorkshopProV6.runChassisAction('suspension_reset')">📐 ${ar ? 'التعليق' : 'Susp'}</button>
+                            <button type="button" class="btn btn-glass btn-xs" onclick="WorkshopProV6.runChassisAction('suspension_reset')">📐 ${pick('التعليق', 'Susp', 'Susp.')}</button>
+                        </div>
+                    </div>
+                    <div class="service-proc-card glass-card">
+                        <div class="proc-head"><span class="proc-icon">🎈</span><code dir="ltr">ATSH 772 | 31 01 0C 01</code></div>
+                        <h4>${pick('تصفير الوسائد الهوائية (SRS Crash / Seat OCS)', 'SRS Airbag Crash & Seat Reset', 'Reset SRS Airbag & Siège OCS')}</h4>
+                        <p>${pick('تصفير بيانات الحادث المعلقة ومعايرة حساس وزن مقعد الراكب', 'Reset SRS airbag crash counter & recalibrate occupant weight sensor', 'Réinitialiser le module airbag SRS et calibrer le capteur de siège')}</p>
+                        <button type="button" class="btn btn-danger btn-xs" style="width:100%;" onclick="WorkshopProV6.runWorkshopRoutine('srs_reset')">🎈 ${pick('تصفير SRS / المقاعد', 'Run SRS Reset', 'Exécuter Reset SRS')}</button>
+                    </div>
+                    <div class="service-proc-card glass-card">
+                        <div class="proc-head"><span class="proc-icon">☀️</span><code dir="ltr">UDS 31 01 B0 35 / 0D 02</code></div>
+                        <h4>${pick('تهيئة فتحة السقف، تحضير الوقود، EGR و AFS', 'Sunroof Init, Fuel Prime, EGR & AFS', 'Toit Ouvrant, Amorçage, EGR & AFS')}</h4>
+                        <p>${pick('معايرة فتحة السقف، تحضير طرمبة الديزل، تعلم صمام EGR، ومستوى الأضواء', 'Sunroof anti-pinch init, diesel rail priming, EGR adaptation & AFS headlights', 'Initialisation toit ouvrant, amorçage gazole, EGR et phares AFS')}</p>
+                        <div style="display:flex; gap:5px; flex-wrap:wrap;">
+                            <button type="button" class="btn btn-info btn-xs" onclick="WorkshopProV6.runWorkshopRoutine('sunroof_init')">☀️ ${pick('السقف', 'Sunroof', 'Toit')}</button>
+                            <button type="button" class="btn btn-primary btn-xs" onclick="WorkshopProV6.runWorkshopRoutine('fuel_prime')">⛽ ${pick('تحضير وقود', 'Fuel Prime', 'Amorçage')}</button>
+                            <button type="button" class="btn btn-glass btn-xs" onclick="WorkshopProV6.runWorkshopRoutine('egr_adapt')">🌿 EGR</button>
+                            <button type="button" class="btn btn-glass btn-xs" onclick="WorkshopProV6.runWorkshopRoutine('afs_headlight')">💡 AFS</button>
+                        </div>
+                    </div>
+                    <div class="service-proc-card glass-card">
+                        <div class="proc-head"><span class="proc-icon">⚙️</span><code dir="ltr">ATSH 7E1 / 765</code></div>
+                        <h4>${pick('بواط فيتاس (DSG/TCU) والبصمة والنوافذ BCM', 'Gearbox Pro & Universal BCM Keyless', 'Boîte Vitesses Pro & BCM Mains-Libres')}</h4>
+                        <p>${pick('انتقال سريع لمعايرة الكلتش Kiss-Point، فحص مقبض البصمة وإغلاق النوافذ 1-Tap', 'Direct jump to Gearbox TCU/Kiss-Point & Universal BCM Keyless Window Pro', 'Accès direct Boîte TCU/DSG & BCM Poignée Conducteur / Vitres 1-Tap')}</p>
+                        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                            <button type="button" class="btn btn-warning btn-xs" style="flex:1;" onclick="switchPage('gearbox')">⚙️ ${pick('القير Pro', 'Gearbox Pro', 'Boîte Pro')}</button>
+                            <button type="button" class="btn btn-success btn-xs" style="flex:1;" onclick="switchPage('bcmkeyless')">🔑 ${pick('البصمة BCM', 'BCM Keyless', 'BCM Vitres')}</button>
                         </div>
                     </div>
                 </div>
 
-                <h4 style="margin:16px 0 8px; color:#38bdf8;">✨ ${ar ? 'تكويد الميزات المخفية المتقدمة (coding_commands.js)' : 'Hidden OEM Comfort Codings'}</h4>
+                <h4 style="margin:16px 0 8px; color:#38bdf8;">✨ ${pick('تكويد الميزات المخفية المتقدمة (coding_commands.js)', 'Hidden OEM Comfort Codings (coding_commands.js)', 'Codages Confort Cachés OEM (coding_commands.js)')}</h4>
                 <div class="coding-grid">
-                    <div class="coding-card glass-card"><h4>🏎️ Needle Sweep</h4><p>${ar ? 'مسح أمبيرات الطبلون عند التشغيل' : 'Cluster gauge sweep on ignition'}</p><label class="switch"><input type="checkbox" onchange="WorkshopProV6.toggleExtraCoding('needleSweep', this.checked)"><span class="slider"></span></label></div>
-                    <div class="coding-card glass-card"><h4>🔦 Cornering Lights</h4><p>${ar ? 'إضاءة المنعطفات التلقائية' : 'Static fog cornering illumination'}</p><label class="switch"><input type="checkbox" checked onchange="WorkshopProV6.toggleExtraCoding('corneringLights', this.checked)"><span class="slider"></span></label></div>
-                    <div class="coding-card glass-card"><h4>🔢 Digital Speedo</h4><p>${ar ? 'إظهار السرعة الرقمية في الشاشة' : 'Enable digital speed readout'}</p><label class="switch"><input type="checkbox" checked onchange="WorkshopProV6.toggleExtraCoding('digitalSpeedo', this.checked)"><span class="slider"></span></label></div>
-                    <div class="coding-card glass-card"><h4>🌧️ Rain Sensor</h4><p>${ar ? 'تفعيل حساسية حساس المطر التلقائي' : 'Auto wiper rain sensitivity'}</p><label class="switch"><input type="checkbox" checked onchange="WorkshopProV6.toggleExtraCoding('rainSensor', this.checked)"><span class="slider"></span></label></div>
-                    <div class="coding-card glass-card"><h4>🚨 Emergency Flash</h4><p>${ar ? 'وميض التحذير عند الفرملة المفاجئة' : 'Hazard flash on hard braking'}</p><label class="switch"><input type="checkbox" checked onchange="WorkshopProV6.toggleExtraCoding('emergencyFlash', this.checked)"><span class="slider"></span></label></div>
+                    <div class="coding-card glass-card"><h4>🏎️ Needle Sweep</h4><p>${pick('مسح أمبيرات الطبلون عند التشغيل', 'Cluster gauge sweep on ignition', 'Balayage des aiguilles au contact')}</p><label class="switch"><input type="checkbox" onchange="WorkshopProV6.toggleExtraCoding('needleSweep', this.checked)"><span class="slider"></span></label></div>
+                    <div class="coding-card glass-card"><h4>🔦 Cornering Lights</h4><p>${pick('إضاءة المنعطفات التلقائية', 'Static fog cornering illumination', 'Feux d’intersection automatiques')}</p><label class="switch"><input type="checkbox" checked onchange="WorkshopProV6.toggleExtraCoding('corneringLights', this.checked)"><span class="slider"></span></label></div>
+                    <div class="coding-card glass-card"><h4>🔢 Digital Speedo</h4><p>${pick('إظهار السرعة الرقمية في الشاشة', 'Enable digital speed readout', 'Affichage vitesse numérique')}</p><label class="switch"><input type="checkbox" checked onchange="WorkshopProV6.toggleExtraCoding('digitalSpeedo', this.checked)"><span class="slider"></span></label></div>
+                    <div class="coding-card glass-card"><h4>🌧️ Rain Sensor</h4><p>${pick('تفعيل حساسية حساس المطر التلقائي', 'Auto wiper rain sensitivity', 'Sensibilité capteur de pluie')}</p><label class="switch"><input type="checkbox" checked onchange="WorkshopProV6.toggleExtraCoding('rainSensor', this.checked)"><span class="slider"></span></label></div>
+                    <div class="coding-card glass-card"><h4>🚨 Emergency Flash</h4><p>${pick('وميض التحذير عند الفرملة المفاجئة', 'Hazard flash on hard braking', 'Feux de détresse freinage urgence')}</p><label class="switch"><input type="checkbox" checked onchange="WorkshopProV6.toggleExtraCoding('emergencyFlash', this.checked)"><span class="slider"></span></label></div>
                 </div>
             </div>
 
             <div class="pro-panel" style="margin-top:18px;">
                 <div class="flex-between" style="flex-wrap:wrap; gap:8px; margin-bottom:10px;">
-                    <h3 style="margin:0;">🛡️ ${ar ? 'منظومات TPMS و ADAS و IMMO وبوابات الحماية (SGW / SFD / CAN-FD)' : 'TPMS, ADAS, IMMO & Security Gateway (SGW/SFD/CAN-FD)'}</h3>
+                    <h3 style="margin:0;">🛡️ ${pick('منظومات TPMS و ADAS و IMMO وبوابات الحماية (SGW / SFD / CAN-FD)', 'TPMS, ADAS, IMMO & Security Gateway (SGW/SFD/CAN-FD)', 'TPMS, ADAS, IMMO & Passerelle Sécurité (SGW/SFD/CAN-FD)')}</h3>
                     <span class="sev-badge ${gw.isSgw || gw.isSfd ? 'sev-medium' : 'sev-low'}" dir="ltr">
-                        ${gw.isSgw ? '⚠️ FCA/Renault SGW Detected (Bypass Cable / Auth)' : (gw.isSfd ? '⚠️ VAG SFD Gateway (2020+)' : (gw.isCanFd ? '⚡ CAN-FD Recommended (OBDLink MX+/STN2255)' : '✅ Direct OBD-II / UDS Access'))}
+                        ${gw.isSgw ? '⚠️ FCA/Renault SGW Detected (Bypass Cable / Auth)' : (gw.isSfd ? '⚠️ VAG SFD Gateway (2020+)' : (gw.isCanFd ? '⚡ CAN-FD Ready (OBDLink MX+/STN2255)' : '✅ Direct OBD-II / UDS Access'))}
                     </span>
                 </div>
                 <div class="dashboard-grid">
@@ -230,11 +319,11 @@
                         <button type="button" class="btn btn-primary btn-sm" style="width:100%;" onclick="WorkshopProV6.registerTpmsSensor()">💾 ${pick('تسجيل حساس TPMS في الوحدة', 'Register TPMS ID', 'Enregistrer Capteur TPMS')}</button>
                     </div>
                     <div class="dash-card glass-card">
-                        <h4>🎯 ${ar ? 'معايرة ADAS وفحص المفاتيح IMMO' : 'ADAS Calibration & IMMO Keys'}</h4>
+                        <h4>🎯 ${pick('معايرة ADAS وفحص المفاتيح IMMO', 'ADAS Calibration & IMMO Keys', 'Calibration ADAS & Clés IMMO')}</h4>
                         <select id="adasTargetSelect" class="pro-input" style="margin:8px 0;">
-                            <option value="front_camera">${ar ? 'كاميرا تحديد المسار الأمامية (LDW/LKA)' : 'Front Lane Camera (LDW/LKA)'}</option>
-                            <option value="acc_radar">${ar ? 'الرادار الأمامي المتكيف (ACC Radar)' : 'Adaptive Cruise Radar (ACC)'}</option>
-                            <option value="bsm_radar">${ar ? 'رادار النقطة العمياء الخلفي (BSM)' : 'Blind Spot Radar (BSM)'}</option>
+                            <option value="front_camera">${pick('كاميرا تحديد المسار الأمامية (LDW/LKA)', 'Front Lane Camera (LDW/LKA)', 'Caméra Voie Avant (LDW/LKA)')}</option>
+                            <option value="acc_radar">${pick('الرادار الأمامي المتكيف (ACC Radar)', 'Adaptive Cruise Radar (ACC)', 'Radar Régulateur Adaptatif (ACC)')}</option>
+                            <option value="bsm_radar">${pick('رادار النقطة العمياء الخلفي (BSM)', 'Blind Spot Radar (BSM)', 'Radar Angle Mort (BSM)')}</option>
                         </select>
                         <div style="display:flex; gap:8px;">
                             <button type="button" class="btn btn-info btn-sm" style="flex:1;" onclick="WorkshopProV6.runAdasCalibration()">🎯 ADAS</button>
@@ -248,20 +337,25 @@
     }
 
     // ============================================================
-    // 3. Mode 06 Deep Misfire & Catalyst Monitors (in #prolabPage)
+    // 3. Mode 06 Deep Misfire (Cylinders 1–8) & Catalyst Efficiency Monitors
     // ============================================================
     async function runMode06Scan() {
         await ensureConn();
         const out = document.getElementById('mode06ResultsGrid');
         if (!out) return;
-        out.innerHTML = `<div style="color:#38bdf8;">⏳ Reading OBD-II Mode 06 (0600, 0601, 06A1–06A4)...</div>`;
+        out.innerHTML = `<div style="color:#38bdf8;">⏳ Reading OBD-II Mode 06 (Cylinders 1–8: 06A1–06A8 + O2 0601 + Catalyst 0621)...</div>`;
 
         const cmds = [
-            { cmd: '06A1', name: isAr() ? 'عداد تفتفة الأسطوانة 1 (MID A1)' : 'Cylinder 1 Misfire Count (MID A1)', max: 50, unit: 'cnt' },
-            { cmd: '06A2', name: isAr() ? 'عداد تفتفة الأسطوانة 2 (MID A2)' : 'Cylinder 2 Misfire Count (MID A2)', max: 50, unit: 'cnt' },
-            { cmd: '06A3', name: isAr() ? 'عداد تفتفة الأسطوانة 3 (MID A3)' : 'Cylinder 3 Misfire Count (MID A3)', max: 50, unit: 'cnt' },
-            { cmd: '06A4', name: isAr() ? 'عداد تفتفة الأسطوانة 4 (MID A4)' : 'Cylinder 4 Misfire Count (MID A4)', max: 50, unit: 'cnt' },
-            { cmd: '0601', name: isAr() ? 'مراقبة كفاءة حساس O2 والكاتاليزور (MID 01)' : 'O2 / Catalyst Threshold Monitor (MID 01)', max: 800, unit: 'mV' }
+            { cmd: '06A1', name: pick('تفتفة الأسطوانة 1 (MID A1)', 'Cylinder 1 Misfire (MID A1)', 'Ratés Cylindre 1 (MID A1)'), max: 50, unit: 'cnt' },
+            { cmd: '06A2', name: pick('تفتفة الأسطوانة 2 (MID A2)', 'Cylinder 2 Misfire (MID A2)', 'Ratés Cylindre 2 (MID A2)'), max: 50, unit: 'cnt' },
+            { cmd: '06A3', name: pick('تفتفة الأسطوانة 3 (MID A3)', 'Cylinder 3 Misfire (MID A3)', 'Ratés Cylindre 3 (MID A3)'), max: 50, unit: 'cnt' },
+            { cmd: '06A4', name: pick('تفتفة الأسطوانة 4 (MID A4)', 'Cylinder 4 Misfire (MID A4)', 'Ratés Cylindre 4 (MID A4)'), max: 50, unit: 'cnt' },
+            { cmd: '06A5', name: pick('تفتفة الأسطوانة 5 (MID A5)', 'Cylinder 5 Misfire (MID A5)', 'Ratés Cylindre 5 (MID A5)'), max: 50, unit: 'cnt' },
+            { cmd: '06A6', name: pick('تفتفة الأسطوانة 6 (MID A6)', 'Cylinder 6 Misfire (MID A6)', 'Ratés Cylindre 6 (MID A6)'), max: 50, unit: 'cnt' },
+            { cmd: '06A7', name: pick('تفتفة الأسطوانة 7 (MID A7)', 'Cylinder 7 Misfire (MID A7)', 'Ratés Cylindre 7 (MID A7)'), max: 50, unit: 'cnt' },
+            { cmd: '06A8', name: pick('تفتفة الأسطوانة 8 (MID A8)', 'Cylinder 8 Misfire (MID A8)', 'Ratés Cylindre 8 (MID A8)'), max: 50, unit: 'cnt' },
+            { cmd: '0621', name: pick('كفاءة الكاتاليزور (Bank 1 — MID 21)', 'Catalyst Efficiency Bank 1 (MID 21)', 'Efficacité Catalyseur B1 (MID 21)'), max: 100, unit: '%' },
+            { cmd: '0601', name: pick('حساس الأكسجين O2 (MID 01)', 'O2 Sensor Threshold Monitor (MID 01)', 'Moniteur Sonde O2 (MID 01)'), max: 800, unit: 'mV' }
         ];
 
         const cards = [];
@@ -275,7 +369,9 @@
                 val = parseInt(hex.slice(idx + 8, idx + 12), 16);
                 if (isNaN(val)) val = 0;
             }
-            const warn = c.cmd.startsWith('06A') ? val >= 10 : (val < 120 || val > 750);
+            const warn = c.cmd.startsWith('06A')
+                ? val >= 10
+                : (c.cmd === '0621' ? val < 65 : (val < 120 || val > 750));
             cards.push(`
                 <div class="pro-stat-box" style="border-color:${warn ? 'rgba(245,158,11,0.5)' : 'rgba(16,185,129,0.4)'};">
                     <span>${esc(c.name)}</span>
@@ -285,7 +381,7 @@
             `);
         }
         out.innerHTML = cards.join('');
-        if (typeof showToast === 'function') showToast('✅ Mode 06 Deep Monitors Complete', 'success');
+        if (typeof showToast === 'function') showToast('✅ Mode 06 (Cyl 1–8 & Catalyst) Complete', 'success');
     }
 
     // ============================================================
@@ -416,12 +512,41 @@
     }
 
     // ============================================================
-    // 5. 10-Channel / 10,000-Frame BlackBox CSV Flight Recorder Upgrade
+    // 5. 10-Channel / 10,000-Frame BlackBox CSV Flight Recorder + 4-Sensor Overlay Chart
     // ============================================================
     let bbTimer = null;
     let bbBusy = false;
     let bbRecords = [];
     let bbStartMs = 0;
+    let bbOverlayChart = null;
+
+    function initBlackBoxOverlayChart() {
+        const canvas = document.getElementById('datalogChart');
+        if (!canvas || typeof Chart === 'undefined') return;
+        if (bbOverlayChart) { try { bbOverlayChart.destroy(); } catch (_) {} bbOverlayChart = null; }
+        bbOverlayChart = new Chart(canvas.getContext('2d'), {
+            type: 'line',
+            data: {
+                labels: [],
+                datasets: [
+                    { label: 'RPM (/10)', data: [], borderColor: '#38bdf8', borderWidth: 2, tension: 0.25, pointRadius: 0 },
+                    { label: 'Speed (km/h)', data: [], borderColor: '#10b981', borderWidth: 2, tension: 0.25, pointRadius: 0 },
+                    { label: 'Coolant (°C)', data: [], borderColor: '#ef4444', borderWidth: 2, tension: 0.25, pointRadius: 0 },
+                    { label: 'Throttle (%) / Boost×50', data: [], borderColor: '#f59e0b', borderWidth: 2, tension: 0.25, pointRadius: 0 }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                animation: false,
+                plugins: { legend: { labels: { color: '#cbd5e1', font: { size: 11 } } } },
+                scales: {
+                    x: { ticks: { color: '#64748b', maxTicksLimit: 8 }, grid: { color: 'rgba(148,163,184,0.08)' } },
+                    y: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(148,163,184,0.1)' } }
+                }
+            }
+        });
+    }
 
     async function start10ChFlightLog() {
         await ensureConn();
@@ -429,6 +554,7 @@
         bbRecords = [];
         bbStartMs = Date.now();
         if (window.BlackBox) BlackBox.start();
+        initBlackBoxOverlayChart();
 
         const startBtn = document.getElementById('startRecBtn');
         const stopBtn = document.getElementById('stopRecBtn');
@@ -465,6 +591,19 @@
                 if (bbRecords.length >= 10000) bbRecords.shift();
                 bbRecords.push(row);
                 if (window.BlackBox) BlackBox.recordFrame(row);
+
+                if (bbOverlayChart) {
+                    bbOverlayChart.data.labels.push(timeStr);
+                    bbOverlayChart.data.datasets[0].data.push(Number((row.rpm / 10).toFixed(1)));
+                    bbOverlayChart.data.datasets[1].data.push(row.speed);
+                    bbOverlayChart.data.datasets[2].data.push(row.temp);
+                    bbOverlayChart.data.datasets[3].data.push(row.throttle);
+                    if (bbOverlayChart.data.labels.length > 35) {
+                        bbOverlayChart.data.labels.shift();
+                        bbOverlayChart.data.datasets.forEach(ds => ds.data.shift());
+                    }
+                    bbOverlayChart.update('none');
+                }
 
                 const tbody = document.getElementById('datalogBody');
                 if (tbody) {
@@ -513,12 +652,14 @@
     window.WorkshopProV6 = {
         runChassisAction,
         runMaintenanceAction,
+        runWorkshopRoutine,
         toggleExtraCoding,
         detectSecurityGateway,
         registerTpmsSensor,
         runAdasCalibration,
         readImmoStatus,
         renderCodingV6Extensions,
+        renderTestsChassisExtensions,
         runMode06Scan,
         renderOscilloscopePanel,
         applyScopePreset,

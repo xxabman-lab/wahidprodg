@@ -212,7 +212,40 @@ const VirtualCarSimulator = (function () {
         }
     };
     let simClutchSlipActive = false;
+    let oilSimState = {
+        mode: 'optimal', // 'optimal' | 'due_soon' | 'low_oil' | 'overfilled' | 'manual_dipstick'
+        levelMm: 58,
+        levelPct: 78,
+        liters: 4.5,
+        pressureKpa: 325,
+        oilLifePct: 76,
+        dilutionPct: 2.1,
+        kmRemaining: 11400,
+        daysRemaining: 268
+    };
     const tStart = Date.now();
+
+    function setOilSimMode(mode = 'optimal') {
+        oilSimState.mode = mode;
+        if (mode === 'low_oil') {
+            Object.assign(oilSimState, { levelMm: 18, levelPct: 14, liters: 2.6, pressureKpa: 135, oilLifePct: 44, dilutionPct: 3.8, kmRemaining: 5200, daysRemaining: 140 });
+        } else if (mode === 'overfilled') {
+            Object.assign(oilSimState, { levelMm: 77, levelPct: 116, liters: 5.7, pressureKpa: 395, oilLifePct: 12, dilutionPct: 11.6, kmRemaining: 800, daysRemaining: 18 });
+        } else if (mode === 'due_soon') {
+            Object.assign(oilSimState, { levelMm: 43, levelPct: 54, liters: 3.9, pressureKpa: 280, oilLifePct: 17, dilutionPct: 6.2, kmRemaining: 1250, daysRemaining: 26 });
+        } else if (mode === 'manual_dipstick') {
+            Object.assign(oilSimState, { levelMm: 0, levelPct: 0, liters: 0, pressureKpa: 295, oilLifePct: 62, dilutionPct: 2.5, kmRemaining: 8400, daysRemaining: 195 });
+        } else {
+            Object.assign(oilSimState, { mode: 'optimal', levelMm: 58, levelPct: 78, liters: 4.5, pressureKpa: 325, oilLifePct: 76, dilutionPct: 2.1, kmRemaining: 11400, daysRemaining: 268 });
+        }
+        return { ...oilSimState };
+    }
+
+    function getOilSimState() { return { ...oilSimState }; }
+
+    const OIL_LEVEL_DIDS = new Set(['22D401', '221015', '224410', '220210', '222012', '221104', '220524', '220118', '22C010']);
+    const OIL_PRESSURE_DIDS = new Set(['22D402', '221016', '224412', '220214', '222016', '221106', '220528', '22011C', '22C012']);
+    const OIL_LIFE_DIDS = new Set(['22D403', '22203B', '224414', '220218', '22201A', '221108', '22052C', '220120', '22C014']);
 
     const BCM_TX_HEADERS = new Set([
         '765', '752', '652', '70E', '710', '74A', '74B', '74C', '74D',
@@ -577,13 +610,38 @@ const VirtualCarSimulator = (function () {
             return fmt(`621E40${toHex(cpp)}${toHex(neu)}${toHex(rev)}`, '7E9');
         }
 
-        // Mode 06 Deep Misfire & Catalyst Monitors (0600, 06A1..06A4, 0601)
+        // Mode 06 Deep Misfire (Cylinders 1–8) & Catalyst/O2 Efficiency Monitors
         if (cmd === '0600') return fmt('4600C0000001');
         if (cmd === '0601') return fmt('4601010A00F500800320');
+        if (cmd === '0621') return fmt(`4621800A${toHex(activeKey === 'misfire_lean' ? 32 : 91, 2)}00000064`);
         if (cmd === '06A1') return fmt(`46A10B0A${toHex(activeKey === 'misfire_lean' ? 14 : 0, 2)}00000032`);
         if (cmd === '06A2') return fmt(`46A20B0A${toHex(activeKey === 'misfire_lean' ? 9 : 0, 2)}00000032`);
         if (cmd === '06A3') return fmt(`46A30B0A${toHex(activeKey === 'misfire_lean' ? 22 : 1, 2)}00000032`);
         if (cmd === '06A4') return fmt(`46A40B0A${toHex(activeKey === 'misfire_lean' ? 6 : 0, 2)}00000032`);
+        if (cmd === '06A5') return fmt(`46A50B0A${toHex(activeKey === 'misfire_lean' ? 4 : 0, 2)}00000032`);
+        if (cmd === '06A6') return fmt(`46A60B0A${toHex(activeKey === 'misfire_lean' ? 11 : 0, 2)}00000032`);
+        if (cmd === '06A7') return fmt(`46A70B0A${toHex(activeKey === 'misfire_lean' ? 2 : 0, 2)}00000032`);
+        if (cmd === '06A8') return fmt(`46A80B0A${toHex(activeKey === 'misfire_lean' ? 0 : 0, 2)}00000032`);
+
+        // Engine Oil Level, Pressure, Life & Diesel DPF Dilution UDS Mode 22 DIDs (All Manufacturers)
+        if (OIL_LEVEL_DIDS.has(cmd)) {
+            if (oilSimState.mode === 'manual_dipstick') return 'NO DATA';
+            const did = cmd.slice(2);
+            const jitterMm = Math.round(oilSimState.levelMm + Math.sin((Date.now() - tStart) / 4000) * 0.8);
+            const lit10 = Math.round(oilSimState.liters * 10);
+            return fmt(`62${did}${toHex(jitterMm)}${toHex(oilSimState.levelPct)}${toHex(lit10)}`, '7E8');
+        }
+        if (OIL_PRESSURE_DIDS.has(cmd)) {
+            const did = cmd.slice(2);
+            const rpmFactor = Math.max(0, (s.rpm - 750) * 0.06);
+            const kpa = Math.round(oilSimState.pressureKpa + rpmFactor);
+            return fmt(`62${did}${toHex(kpa, 2)}`, '7E8');
+        }
+        if (OIL_LIFE_DIDS.has(cmd)) {
+            const did = cmd.slice(2);
+            const dil10 = Math.round(oilSimState.dilutionPct * 10);
+            return fmt(`62${did}${toHex(oilSimState.oilLifePct)}${toHex(dil10)}${toHex(oilSimState.kmRemaining, 2)}${toHex(oilSimState.daysRemaining, 2)}`, '7E8');
+        }
 
         // EV / Hybrid High-Voltage BMS DIDs (0x7E4 -> 0x7EC)
         if (cmd === '224001') { // Pack Voltage *10 (396.4V), SOH % (94%)
@@ -608,6 +666,19 @@ const VirtualCarSimulator = (function () {
             return fmt(`6E${cmd.slice(2, 6)}`, BCM_TX_HEADERS.has(activeTxHeader) ? '76D' : '7E8');
         }
         if (cmd.startsWith('3101')) {
+            if (cmd.includes('FF00')) {
+                // Oil Service Reset -> Restore 100% Oil Life & 0% Dilution
+                oilSimState.oilLifePct = 100;
+                oilSimState.dilutionPct = 0.0;
+                oilSimState.kmRemaining = 15000;
+                oilSimState.daysRemaining = 365;
+                if (oilSimState.mode === 'due_soon' || oilSimState.mode === 'overfilled') {
+                    oilSimState.mode = 'optimal';
+                    oilSimState.levelMm = 58;
+                    oilSimState.levelPct = 80;
+                    oilSimState.liters = 4.6;
+                }
+            }
             if (cmd.includes('0F11')) activeActuationBoost.fanOn = !activeActuationBoost.fanOn;
             if (cmd.includes('B001')) { bcmState.doorsLocked = true; }
             if (cmd.includes('B002')) { bcmState.doorsLocked = false; }
@@ -647,6 +718,8 @@ const VirtualCarSimulator = (function () {
         setBcmFaultMode,
         triggerSimulatedHandleTouch,
         getBcmSnapshot,
+        setOilSimMode,
+        getOilSimState,
         getActiveScenarioKey: function () { return activeKey; },
         getActiveScenario: getEffectiveVehicle,
         sample,
