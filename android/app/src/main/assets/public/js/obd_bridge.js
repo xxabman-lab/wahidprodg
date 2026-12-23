@@ -1576,6 +1576,23 @@ function logToSystem(msg) {
     console.log(`[OBD BRIDGE] ${msg}`);
 }
 
+async function getSignalStrength() {
+    try {
+        if (activeTransport === Transports.WIFI) {
+            const p = getWifiPlugin();
+            if (p && typeof p.getSignalStrength === 'function') {
+                return await p.getSignalStrength();
+            }
+        } else if (activeTransport === Transports.BLE || activeTransport === Transports.BLUETOOTH) {
+            const bt = getBtPlugin();
+            if (bt && typeof bt.getSignalStrength === 'function') {
+                return await bt.getSignalStrength();
+            }
+        }
+    } catch (_) {}
+    return { supported: false, rssi: null, transport: activeTransport, connected: isConnected };
+}
+
 function getDiagnostics() {
     return {
         connected: isConnected,
@@ -1625,6 +1642,7 @@ if (typeof window !== 'undefined') {
         setHeaders: setHeaders,
         setProtocol: setProtocol,
         getWifiStatus: getWifiStatus,
+        getSignalStrength: getSignalStrength,
         openWifiSettings: openWifiSettings,
         connectWifiDirect: connectWifiDirect,
         supportsWebBluetooth: supportsWebBluetooth,

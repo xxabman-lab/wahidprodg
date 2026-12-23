@@ -23,7 +23,8 @@ public class ELM327BluetoothPlugin: CAPPlugin, CAPBridgedPlugin, CBCentralManage
         CAPPluginMethod(name: "connect", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "disconnect", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "send", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "isConnected", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "isConnected", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "getSignalStrength", returnType: CAPPluginReturnPromise)
     ]
 
     private static let TAG = "ELM327BT"
@@ -66,6 +67,7 @@ public class ELM327BluetoothPlugin: CAPPlugin, CAPBridgedPlugin, CBCentralManage
     private var powerOnWaiters: [(Bool) -> Void] = []
     private var connectCall: CAPPluginCall?
     private var scanCall: CAPPluginCall?
+    private var rssiCall: CAPPluginCall?
 
     private let rxLock = NSLock()
     private var rxBuffer = Data()
@@ -328,6 +330,27 @@ public class ELM327BluetoothPlugin: CAPPlugin, CAPBridgedPlugin, CBCentralManage
             sem?.signal()
         } else {
             rxLock.unlock()
+        }
+    }
+
+    @objc func getSignalStrength(_ call: CAPPluginCall) {
+        if connected, let p = peripheral {
+            self.rssiCall = call
+            p.readRSSI()
+        } else {
+            call.resolve(["supported": false, "rssi": -60, "transport": "ble", "connected": false])
+        }
+    }
+
+    public func peripheral(_ peripheral: CBPeripheral, didReadRSSI RSSI: NSNumber, error: Error?) {
+        if let rc = rssiCall {
+            rssiCall = nil
+            rc.resolve([
+                "supported": error == nil,
+                "rssi": RSSI.intValue,
+                "transport": "ble",
+                "connected": connected
+            ])
         }
     }
 

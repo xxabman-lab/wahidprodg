@@ -123,6 +123,8 @@ function switchPage(pageName) {
         window.BgStudio.renderAllMounts();
     } else if (navId === 'bcmkeyless' && window.UniversalBodyKeyless) {
         window.UniversalBodyKeyless.render();
+    } else if (navId === 'keyimmo' && window.KeyImmoPro) {
+        window.KeyImmoPro.render();
     } else if (navId === 'gearbox' && window.GearboxProSuite) {
         window.GearboxProSuite.render();
     } else if (navId === 'maps' && window.WorldMapsCenter) {

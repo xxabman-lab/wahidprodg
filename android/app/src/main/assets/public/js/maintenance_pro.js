@@ -24,7 +24,8 @@ const PSA_Maintenance = {
         if (!this.requireConnection()) return false;
 
         if (window.OBDBridge) {
-            OBDBridge.sendCommand("31 01 0F 02");
+            if (OBDBridge.sendToModule) OBDBridge.sendToModule('dpf', '31 01 0F 02');
+            else OBDBridge.sendCommand("31 01 0F 02");
         }
 
         if (window.WahidVoice) {
@@ -105,7 +106,9 @@ const PSA_Maintenance = {
         }
 
         try {
-            const response = await OBDBridge.sendCommand("21 70");
+            const response = OBDBridge.sendToModule
+                ? await OBDBridge.sendToModule('dpf', '21 70')
+                : await OBDBridge.sendCommand("21 70");
             if (!response) return null;
 
             if (window.PIDParser) {
@@ -137,7 +140,8 @@ const PSA_Maintenance = {
         if (!this.requireConnection()) return false;
 
         if (window.OBDBridge) {
-            OBDBridge.sendCommand("31 01 0F 10");
+            if (OBDBridge.sendToModule) OBDBridge.sendToModule('dpf', '31 01 0F 10');
+            else OBDBridge.sendCommand("31 01 0F 10");
         }
 
         if (window.WahidVoice) {
@@ -163,7 +167,9 @@ const PSA_Maintenance = {
         }
 
         try {
-            const response = await OBDBridge.sendCommand("21 A4");
+            const response = OBDBridge.sendToModule
+                ? await OBDBridge.sendToModule('dpf', '21 A4')
+                : await OBDBridge.sendCommand("21 A4");
             if (!response) return null;
 
             if (window.PIDParser) {
@@ -212,7 +218,8 @@ const PSA_Maintenance = {
         if (!this.requireConnection()) return false;
 
         if (window.OBDBridge) {
-            OBDBridge.sendCommand("31 01 0F 20");
+            if (OBDBridge.sendToModule) OBDBridge.sendToModule('engine', '31 01 0F 20');
+            else OBDBridge.sendCommand("31 01 0F 20");
         }
 
         if (window.WahidVoice) {
@@ -235,7 +242,8 @@ const PSA_Maintenance = {
         if (!this.requireConnection()) return;
 
         if (window.OBDBridge) {
-            OBDBridge.sendCommand("31 01 0F 25");
+            if (OBDBridge.sendToModule) OBDBridge.sendToModule('abs', '31 01 0F 25');
+            else OBDBridge.sendCommand("31 01 0F 25");
         }
 
         if (typeof showToast === 'function') {
@@ -252,7 +260,8 @@ const PSA_Maintenance = {
         if (!this.requireConnection()) return;
 
         if (window.OBDBridge) {
-            OBDBridge.sendCommand("31 01 0F 30");
+            if (OBDBridge.sendToModule) OBDBridge.sendToModule('engine', '31 01 0F 30');
+            else OBDBridge.sendCommand("31 01 0F 30");
         }
 
         if (window.WahidVoice) {
@@ -277,7 +286,8 @@ const PSA_Maintenance = {
         if (!this.requireConnection()) return false;
 
         if (window.OBDBridge) {
-            OBDBridge.sendCommand("31 01 0F 35");
+            if (OBDBridge.sendToModule) OBDBridge.sendToModule('engine', '31 01 0F 35');
+            else OBDBridge.sendCommand("31 01 0F 35");
         }
 
         if (typeof showToast === 'function') {
@@ -297,7 +307,8 @@ const PSA_Maintenance = {
 
         if (window.OBDBridge) {
             const hexCapacity = capacity.toString(16).padStart(2, '0');
-            OBDBridge.sendCommand(`31 01 0F 40 ${hexCapacity}`);
+            if (OBDBridge.sendToModule) OBDBridge.sendToModule('battery', `31 01 0F 40 ${hexCapacity}`);
+            else OBDBridge.sendCommand(`31 01 0F 40 ${hexCapacity}`);
         }
 
         if (window.WahidVoice) {

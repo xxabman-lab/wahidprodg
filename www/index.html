@@ -131,6 +131,10 @@
                 <span class="nav-icon">🔑</span>
                 <span class="nav-text" data-text="bcmkeyless">البصمة والنوافذ (BCM Pro)</span>
             </button>
+            <button type="button" class="nav-item" data-page="keyimmo" onclick="switchPage('keyimmo')">
+                <span class="nav-icon">🗝️</span>
+                <span class="nav-text" data-text="keyimmo">برمجة وفحص المفاتيح (IMMO Pro)</span>
+            </button>
             <button type="button" class="nav-item" data-page="gearbox" onclick="switchPage('gearbox')">
                 <span class="nav-icon">⚙️</span>
                 <span class="nav-text" data-text="gearbox">علبة السرعة (بواط فيتاس)</span>
@@ -409,6 +413,7 @@
                         <button type="button" class="btn btn-info btn-xs" onclick="WahidMasterExtras.launchNightHud()">🌙 <span data-lang="btn_hud_quick">شاشة HUD الليلية</span></button>
                         <button type="button" class="btn btn-primary btn-xs" onclick="switchPage('innovations'); AIInnovationsV6.setTab('garage');">🏢 <span data-lang="btn_garage_quick">كراج العملاء CRM</span></button>
                         <button type="button" class="btn btn-warning btn-xs" onclick="switchPage('coding')">🛢️ <span data-lang="btn_oil_quick">الزيت والفيدونج Pro</span></button>
+                        <button type="button" class="btn btn-glass btn-xs" onclick="switchPage('keyimmo')">🗝️ <span data-lang="btn_keyimmo_quick">برمجة مفاتيح DS5 / IMMO</span></button>
                     </div>
                 </div>
 
@@ -570,7 +575,7 @@
                 <!-- Built-in 2,953+ Global DTC Encyclopedia Search -->
                 <div class="glass-card" style="margin-top:20px;">
                     <div class="card-header flex-between" style="flex-wrap:wrap; gap:10px;">
-                        <h3 data-lang="dtc_db_title">📚 موسوعة أكواد الأعطال العالمية (2,953+ كود)</h3>
+                        <h3 data-lang="dtc_db_title">📚 موسوعة أكواد الأعطال العالمية (3,015+ كود)</h3>
                         <div style="display:flex; gap:8px; flex:1; min-width:240px; max-width:460px;">
                             <input type="text" id="dtcEncyclopediaInput" class="pro-input" placeholder="P0300, P0234, C0035, U0100, MAF, Turbo..."
                                    dir="ltr" oninput="searchDtcEncyclopedia(this.value)">
@@ -1258,6 +1263,15 @@
                 <div id="bcmKeylessWorkspace"></div>
             </section>
 
+            <!-- ==================== 14B. UNIVERSAL KEY PROGRAMMING, REMOTE SYNC & IMMO PRO (v8.3) ==================== -->
+            <section class="page page-content" id="keyimmoPage">
+                <div class="page-title-card pro-panel">
+                    <h2 data-lang="keyimmo_page_title">🗝️ برمجة المفاتيح ومزامنة ريموت البصمة وفحص الإيموبلايزر (DS5 2012 &amp; All Brands)</h2>
+                    <p class="panel-helper-text" data-lang="keyimmo_page_sub">قراءة عدد المفاتيح وحالة BSI/IMMO، برمجة مفتاح جديد عبر كود الأمان PIN، ومعالج مزامنة ريموت Citroën DS5 2012 بدون حذف المفاتيح، بالإضافة لجدول شرائح 112 ماركة.</p>
+                </div>
+                <div id="keyImmoWorkspace"></div>
+            </section>
+
             <!-- ==================== 15. COMPLETE GEARBOX / TRANSMISSION PRO SUITE (AT & MT) ==================== -->
             <section class="page page-content" id="gearboxPage">
                 <div class="page-title-card pro-panel">
@@ -1337,6 +1351,7 @@
             <button type="button" class="dock-btn" data-dock="aiadvisor" onclick="switchPage('aiadvisor')"><span>🤖</span><small data-lang="dock_aiadvisor">المساعد AI</small></button>
             <button type="button" class="dock-btn" data-dock="reports" onclick="switchPage('reports')"><span>📄</span><small data-lang="dock_reports">تقرير PDF</small></button>
             <button type="button" class="dock-btn" data-dock="bcmkeyless" onclick="switchPage('bcmkeyless')"><span>🔑</span><small data-lang="dock_bcmkeyless">البصمة BCM</small></button>
+            <button type="button" class="dock-btn" data-dock="keyimmo" onclick="switchPage('keyimmo')"><span>🗝️</span><small data-lang="dock_keyimmo">المفاتيح IMMO</small></button>
             <button type="button" class="dock-btn" data-dock="gearbox" onclick="switchPage('gearbox')"><span>⚙️</span><small data-lang="dock_gearbox">بواط فيتاس</small></button>
             <button type="button" class="dock-btn" data-dock="innovations" onclick="switchPage('innovations')"><span>🚀</span><small data-lang="dock_innovations">ابتكارات AI</small></button>
             <button type="button" class="dock-btn" data-dock="enterprise" onclick="switchPage('enterprise')"><span>🏢</span><small data-lang="dock_enterprise">المؤسسات v8</small></button>
@@ -1606,8 +1621,9 @@
     <script src="js/security_vault_pro.js"></script>
     <script src="js/workshop_business_pro.js"></script>
 
-    <!-- WahidProDG v8.2 Ultra-Fast Safe Multi-ECU Auto-Scan & Auto-Repair Pro -->
+    <!-- WahidProDG v8.2 / v8.3 Safe Multi-ECU Auto-Repair & Key/IMMO Pro -->
     <script src="js/auto_repair_pro.js"></script>
+    <script src="js/key_immo_pro.js"></script>
 
     <!-- Main Controller -->
     <script src="app.js"></script>

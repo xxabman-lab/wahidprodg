@@ -510,6 +510,26 @@ const VirtualCarSimulator = (function () {
         if (cmd === '220103') {
             return fmt(`620103${toHex(s.absKm, 3)}`, '768');
         }
+        if (cmd === '220104') { // PSA BSI2010 5th odometer register
+            return fmt(`620104${toHex(s.ecmKm + 4, 3)}`, '652');
+        }
+
+        // IMMO / Key Learning & PSA BSI2010 Remote Status
+        if (cmd === '22F195') {
+            return fmt(`62F195${toHex(bcmState.keysLearned || 2)}0501`, '652');
+        }
+        if (cmd === '22B101') {
+            return fmt(`62B101${toHex(bcmState.keysLearned || 2)}0507`, '652');
+        }
+        if (cmd === '2F20010301') { // PSA BSI2010 IO-Control Door Lock
+            bcmState.doorsLocked = true;
+            return fmt('6F20010301', '652');
+        }
+        if (cmd === '2F20050301') { // PSA BSI2010 IO-Control Comfort Window Close
+            bcmState.doorsLocked = true;
+            Object.keys(bcmState.windows).forEach(k => { bcmState.windows[k].openPct = 0; });
+            return fmt('6F20050301', '652');
+        }
 
         // DPF, AdBlue, BMS & UDS Service Routines / Active Tests
         if (cmd === '2170' || cmd === '22F130') {
@@ -669,6 +689,12 @@ const VirtualCarSimulator = (function () {
             return fmt(`6E${cmd.slice(2, 6)}`, BCM_TX_HEADERS.has(activeTxHeader) ? '76D' : '7E8');
         }
         if (cmd.startsWith('3101')) {
+            if (cmd.startsWith('3101B110')) {
+                const cntHex = cmd.slice(-2);
+                const cnt = parseInt(cntHex, 16);
+                if (!isNaN(cnt) && cnt >= 1 && cnt <= 5) bcmState.keysLearned = cnt;
+                return fmt('7101B11000', '652');
+            }
             if (cmd.includes('FF00')) {
                 // Oil Service Reset -> Restore 100% Oil Life & 0% Dilution
                 oilSimState.oilLifePct = 100;

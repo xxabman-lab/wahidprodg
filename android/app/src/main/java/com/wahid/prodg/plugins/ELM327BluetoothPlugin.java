@@ -121,6 +121,8 @@ public class ELM327BluetoothPlugin extends Plugin {
     private final Object bleRxLock = new Object();
     private final StringBuilder bleRxBuf = new StringBuilder();
     private volatile CountDownLatch blePromptLatch = null;
+    private volatile int lastBleRssi = -55;
+    private volatile CountDownLatch bleRssiLatch = null;
     private volatile boolean usingBle = false;
 
     // Discovered BLE cache (address -> name)
@@ -530,6 +532,14 @@ public class ELM327BluetoothPlugin extends Plugin {
             public void onCharacteristicChanged(BluetoothGatt gatt, BluetoothGattCharacteristic characteristic) {
                 handleBleIncoming(characteristic.getValue());
             }
+
+            @Override
+            public void onReadRemoteRssi(BluetoothGatt gatt, int rssi, int status) {
+                if (status == BluetoothGatt.GATT_SUCCESS) {
+                    lastBleRssi = rssi;
+                }
+                if (bleRssiLatch != null) bleRssiLatch.countDown();
+            }
         };
 
         try {
@@ -711,6 +721,40 @@ public class ELM327BluetoothPlugin extends Plugin {
         ret.put("address", activeAddress);
         ret.put("mode", usingBle ? "ble" : "classic");
         call.resolve(ret);
+    }
+
+    @SuppressLint("MissingPermission")
+    @PluginMethod
+    public void getSignalStrength(PluginCall call) {
+        executor.execute(() -> {
+            if (connected && usingBle && bleGatt != null) {
+                try {
+                    CountDownLatch latch = new CountDownLatch(1);
+                    bleRssiLatch = latch;
+                    boolean started = bleGatt.readRemoteRssi();
+                    if (started) {
+                        latch.await(1200, TimeUnit.MILLISECONDS);
+                    }
+                    bleRssiLatch = null;
+                    JSObject ret = new JSObject();
+                    ret.put("supported", true);
+                    ret.put("rssi", lastBleRssi);
+                    ret.put("transport", "ble");
+                    ret.put("connected", true);
+                    call.resolve(ret);
+                    return;
+                } catch (Exception e) {
+                    bleRssiLatch = null;
+                    Log.w(TAG, "readRemoteRssi error: " + e.getMessage());
+                }
+            }
+            JSObject ret = new JSObject();
+            ret.put("supported", false);
+            ret.put("rssi", -60);
+            ret.put("transport", usingBle ? "ble" : "classic");
+            ret.put("connected", connected);
+            call.resolve(ret);
+        });
     }
 
     private boolean ensureAdapter(PluginCall call) {

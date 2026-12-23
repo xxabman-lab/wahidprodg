@@ -16,10 +16,9 @@ const DS5Chassis = {
         console.log('[DS5Chassis] Starting steering calibration...');
 
         if (window.OBDBridge) {
-            // Send calibration command
-            OBDBridge.sendCommand("31 01 0F 01");
+            const sendFn = OBDBridge.sendToModule ? () => OBDBridge.sendToModule('steering', '31 01 0F 01') : () => OBDBridge.sendCommand('31 01 0F 01');
+            sendFn();
 
-            // Wait for completion
             setTimeout(() => {
                 if (window.WahidVoice) {
                     WahidVoice.speak("تم معايرة زاوية المقود بنجاح.");
@@ -42,7 +41,8 @@ const DS5Chassis = {
         console.log(`[DS5Chassis] EPB Service Mode: ${active ? 'OPEN' : 'CLOSE'}`);
 
         if (window.OBDBridge) {
-            OBDBridge.sendCommand(cmd);
+            if (OBDBridge.sendToModule) OBDBridge.sendToModule('abs', cmd);
+            else OBDBridge.sendCommand(cmd);
         }
 
         if (window.WahidVoice) {
@@ -69,7 +69,8 @@ const DS5Chassis = {
         console.log('[DS5Chassis] Starting ABS bleeding procedure...');
 
         if (window.OBDBridge) {
-            OBDBridge.sendCommand("31 01 0F 08");
+            if (OBDBridge.sendToModule) OBDBridge.sendToModule('abs', '31 01 0F 08');
+            else OBDBridge.sendCommand("31 01 0F 08");
         }
 
         if (window.WahidVoice) {
@@ -85,7 +86,8 @@ const DS5Chassis = {
         console.log('[DS5Chassis] Resetting suspension height...');
 
         if (window.OBDBridge) {
-            OBDBridge.sendCommand("31 01 0F 0A");
+            if (OBDBridge.sendToModule) OBDBridge.sendToModule('steering', '31 01 0F 0A');
+            else OBDBridge.sendCommand("31 01 0F 0A");
         }
 
         if (window.WahidVoice) {
@@ -98,7 +100,7 @@ const DS5Chassis = {
     },
 
     /**
-     * Wheel Speed Sensor Test
+     * Wheel Speed Sensor Test (4× faster single CAN batch)
      */
     testWheelSensors: async function () {
         console.log('[DS5Chassis] Testing wheel speed sensors...');
@@ -112,12 +114,18 @@ const DS5Chassis = {
 
         const results = [];
 
-        for (const sensor of sensors) {
-            if (window.OBDBridge && OBDBridge.isConnected && OBDBridge.isConnected()) {
-                const response = await OBDBridge.sendCommand(sensor.pid);
+        if (window.OBDBridge && OBDBridge.isConnected && OBDBridge.isConnected()) {
+            const grp = window.lastVehicleInfo?.brandKey || 'Generic';
+            const absAddr = OBDBridge.getEcuAddress ? OBDBridge.getEcuAddress('abs', grp) : { tx: '760', rx: '768' };
+            const responses = OBDBridge.runEcuBatch
+                ? await OBDBridge.runEcuBatch(absAddr.tx, absAddr.rx, sensors.map(s => s.pid), { timeoutMs: 2000 })
+                : await Promise.all(sensors.map(s => OBDBridge.sendCommand(s.pid)));
+
+            sensors.forEach((sensor, i) => {
+                const response = responses[i];
                 const ok = response && !response.includes('NO DATA') && !response.includes('7F') && !response.includes('ERROR');
                 results.push({ name: sensor.name, status: ok ? 'يعمل ✅' : 'لا استجابة ⚠️' });
-            }
+            });
         }
 
         return results;

@@ -856,9 +856,16 @@
 
                     <div class="dashboard-grid" style="margin-bottom:14px;">
                         <div class="dash-card glass-card">
-                            <div class="flex-between" style="margin-bottom:8px;">
+                            <div class="flex-between" style="margin-bottom:8px; flex-wrap:wrap; gap:6px;">
                                 <strong>📶 ${pick('إشارة القرب الحالية (BLE / VCI RSSI)', 'Live Proximity Signal (RSSI)', 'Signal de Proximité Live (RSSI)')}</strong>
-                                <strong dir="ltr" class="mono-text" style="color:${prox.currentRssi <= prox.rssiThreshold ? '#f59e0b' : '#34d399'};">${prox.currentRssi} dBm</strong>
+                                <div style="display:flex; gap:6px; align-items:center;">
+                                    <span class="sev-badge ${prox.liveRssiSource && prox.liveRssiSource !== 'sim' ? 'sev-low' : 'sev-medium'}" dir="ltr" style="font-size:0.72rem;">
+                                        ${prox.liveRssiSource && prox.liveRssiSource !== 'sim'
+                                            ? `📡 LIVE HARDWARE (${String(prox.liveRssiSource).toUpperCase()})`
+                                            : '🎮 Simulator Slider'}
+                                    </span>
+                                    <strong dir="ltr" class="mono-text" style="color:${prox.currentRssi <= prox.rssiThreshold ? '#f59e0b' : '#34d399'};">${prox.currentRssi} dBm</strong>
+                                </div>
                             </div>
                             <input type="range" min="-95" max="-45" value="${prox.currentRssi}" style="width:100%;"
                                    oninput="SmartKeyProximity.setSimulatedRssi(this.value, '${esc(brandOverride)}')">
@@ -911,6 +918,21 @@
                                 <label class="switch"><input type="checkbox" ${prox.foldMirrors ? 'checked' : ''} onchange="SmartKeyProximity.updateSettings({foldMirrors: this.checked})"><span class="slider"></span></label>
                             </div>
                         </div>
+                    </div>
+
+                    <!-- Dedicated Citroën DS5 2012 Comfort Window & Anti-Pinch Recovery Card -->
+                    <div class="glass-card" style="padding:14px; border:1px solid rgba(56,189,248,0.38); background:rgba(14,165,233,0.08);">
+                        <div class="flex-between" style="flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+                            <strong style="color:#38bdf8;">🇫🇷 ${pick('دليل حل عدم إغلاق الأبواب والنوافذ عند الابتعاد — Citroën DS5 2012', 'Citroën DS5 2012 Walk-Away & Comfort Window Fix Guide', 'Guide Fermeture Éloignement & Vitres Confort — Citroën DS5 2012')}</strong>
+                            <button type="button" class="btn btn-primary btn-xs" onclick="switchPage('keyimmo')">
+                                🗝️ ${pick('فتح برمجة ومزامنة مفتاح DS5 2012 (Key & IMMO Pro)', 'Open DS5 2012 Key & IMMO Pro', 'Ouvrir Clé & IMMO Pro DS5 2012')}
+                            </button>
+                        </div>
+                        <ol style="margin:0; padding-inline-start:18px; font-size:0.82rem; color:#e2e8f0; line-height:1.7;">
+                            <li>${pick('اضبط مسافة التفعيل على <strong>-74 dBm</strong> ومهلة الانتظار على <strong>2 ثانية</strong> حتى يرسل التطبيق أوامر القفل (<code>752/652</code>) قبل أن يدخل كمبيوتر <strong>BSI2010</strong> في وضع النوم (Economy Mode) بعد إطفاء السويتش.', 'Set Trigger Threshold to <strong>-74 dBm</strong> and Delay to <strong>2 sec</strong> so lock/close commands reach <strong>BSI2010 (752/652)</strong> before Economy Mode sleep.', 'Réglez le seuil sur <strong>-74 dBm</strong> et le délai sur <strong>2 s</strong> afin d’agir avant la mise en veille du <strong>BSI2010 (752/652)</strong>.')}</li>
+                            <li>${pick('<strong>إصلاح فقدان ذاكرة النوافذ (Anti-Pinch)</strong>: إذا فصلت البطارية أو هبط الجهد في DS5 2012، يوقف كمبيوتر BSI ميزة إغلاق جميع النوافذ بالريموت حتى تُعيد معايرة كل نافذة (ارفع الزر للأعلى واستمر بالضغط 5 ثوانٍ بعد الإغلاق الكامل، أو اضغط معايرة في تبويب النوافذ).', '<strong>Anti-Pinch Upper Stop Reset</strong>: After low voltage or battery disconnect on DS5 2012, BSI disables remote comfort closing for ALL windows until each window switch is held UP for 5 seconds at the top stop.', '<strong>Réapprentissage Anti-Pincement</strong> : Après une baisse de tension sur DS5 2012, le BSI désactive la fermeture confort jusqu’au maintien 5s en butée haute de chaque vitre.')}</li>
+                            <li>${pick('للتأكد من مزامنة ريموت البصمة <strong>ADML</strong> بدون مسح المفاتيح، استخدم <strong>معالج المزامنة السريعة (10 ثوانٍ)</strong> داخل صفحة <strong>المفاتيح و IMMO</strong>.', 'To restore dead ADML remote lock/window buttons without erasing transponder keys, run the <strong>10-second Remote Re-Sync Wizard</strong> in <strong>Key & IMMO Pro</strong>.', 'Pour resynchroniser la télécommande ADML sans effacer les clés, utilisez l’assistant 10 secondes dans <strong>Clé & IMMO Pro</strong>.')}</li>
+                        </ol>
                     </div>
                 </div>
             ` : ''}

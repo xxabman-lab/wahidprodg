@@ -10,6 +10,7 @@ import android.net.Network;
 import android.net.NetworkCapabilities;
 import android.net.NetworkRequest;
 import android.net.RouteInfo;
+import android.net.wifi.WifiInfo;
 import android.net.wifi.WifiManager;
 import android.net.wifi.WifiNetworkSpecifier;
 import android.os.Build;
@@ -948,5 +949,31 @@ public class ELM327Plugin extends Plugin {
         ret.put("wifi", wifi);
         ret.put("hasIpv4", phoneIp != null && !phoneIp.isEmpty());
         call.resolve(ret);
+    }
+
+    @PluginMethod
+    public void getSignalStrength(PluginCall call) {
+        executor.execute(() -> {
+            int rssi = -127;
+            try {
+                WifiManager wm = getWifiManager();
+                if (wm != null) {
+                    @SuppressWarnings("deprecation")
+                    WifiInfo wi = wm.getConnectionInfo();
+                    if (wi != null) {
+                        rssi = wi.getRssi();
+                    }
+                }
+            } catch (Exception e) {
+                Log.w(TAG, "getSignalStrength error: " + e.getMessage());
+            }
+            boolean valid = (rssi >= -100 && rssi <= -10);
+            JSObject ret = new JSObject();
+            ret.put("supported", valid);
+            ret.put("rssi", valid ? rssi : -60);
+            ret.put("transport", "wifi");
+            ret.put("connected", isConnected && socket != null && !socket.isClosed());
+            call.resolve(ret);
+        });
     }
 }

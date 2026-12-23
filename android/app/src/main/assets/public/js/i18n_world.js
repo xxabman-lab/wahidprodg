@@ -421,7 +421,12 @@ const BASE_EN = {
     autorepair_desc: 'Scans & safely repairs/clears Engine + Gearbox TCM + ABS/EPB + BSI/BCM + SRS at 5× speed with CAN Bus Protection (10 01 / ATSH 7DF) & Engine-Running Safety Guard.',
     autorepair_btn_main: '1-Tap Auto-Scan & Safe Repair All',
     autorepair_btn_fastscan: 'Fast 5-ECU Scan',
-    autorepair_btn_ds5: 'PSA / DS5 Recovery (S+* & Electrical)'
+    autorepair_btn_ds5: 'PSA / DS5 Recovery (S+* & Electrical)',
+    keyimmo: 'Key Programming & IMMO Pro',
+    dock_keyimmo: 'Keys IMMO',
+    btn_keyimmo_quick: 'DS5 Key & IMMO Pro',
+    keyimmo_page_title: '🗝️ Key Programming, Remote Sync & IMMO Pro (DS5 2012 & All Brands)',
+    keyimmo_page_sub: 'Read paired keys & BSI/IMMO status, learn new keys with OEM Security PIN, non-destructive Citroën DS5 2012 remote re-sync wizard, and 112-brand transponder matrix.'
 };
 
 const FULL_AR = {
@@ -819,7 +824,12 @@ const FULL_AR = {
     autorepair_desc: 'يفحص ويصلح تلقائياً وبسرعة فائقة (5×) المحرك + القير TCM + الفرامل ABS/EPB + الهيكل BSI/BCM + الوسائد SRS مع حماية كاملة للشبكة (10 01 / ATSH 7DF) ومنع أخطاء S+*.',
     autorepair_btn_main: 'فحص وإصلاح تلقائي شامل الآن',
     autorepair_btn_fastscan: 'فحص سريع 5 كمبيوترات',
-    autorepair_btn_ds5: 'إنقاذ PSA / DS5 (S+* والكهرباء)'
+    autorepair_btn_ds5: 'إنقاذ PSA / DS5 (S+* والكهرباء)',
+    keyimmo: 'برمجة وفحص المفاتيح (IMMO Pro)',
+    dock_keyimmo: 'المفاتيح IMMO',
+    btn_keyimmo_quick: 'برمجة مفاتيح DS5 / IMMO',
+    keyimmo_page_title: '🗝️ برمجة المفاتيح ومزامنة ريموت البصمة وفحص الإيموبلايزر (DS5 2012 & All Brands)',
+    keyimmo_page_sub: 'قراءة عدد المفاتيح وحالة BSI/IMMO، برمجة مفتاح جديد عبر كود الأمان PIN، ومعالج مزامنة ريموت Citroën DS5 2012 بدون حذف المفاتيح، بالإضافة لجدول شرائح 112 ماركة.'
 };
 
 // 100% Complete Native Automotive French Pack (ZERO English/Arabic leftovers)
@@ -1218,7 +1228,12 @@ const FULL_FR = {
     autorepair_desc: 'Analyse et efface en sécurité Moteur + Boîte TCM + ABS/EPB + BSI/BCM + SRS (5× plus rapide) avec restauration bus CAN (10 01 / ATSH 7DF) et protection Anti-S+*.',
     autorepair_btn_main: 'Scan & Réparation Auto 1-Clic',
     autorepair_btn_fastscan: 'Scan Rapide 5 ECU',
-    autorepair_btn_ds5: 'Sauvetage PSA / DS5 (S+* & Électrique)'
+    autorepair_btn_ds5: 'Sauvetage PSA / DS5 (S+* & Électrique)',
+    keyimmo: 'Programmation Clés & IMMO Pro',
+    dock_keyimmo: 'Clés IMMO',
+    btn_keyimmo_quick: 'Clé & IMMO DS5',
+    keyimmo_page_title: '🗝️ Programmation Clés, Resynchro Télécommande & IMMO Pro (DS5 2012 & Toutes Marques)',
+    keyimmo_page_sub: 'Lisez le nombre de clés et l’état BSI/IMMO, programmez une clé avec code PIN, resynchronisez la télécommande DS5 2012 sans effacement, et consultez la matrice 112 marques.'
 };
 
 const LANG_PACKS = {

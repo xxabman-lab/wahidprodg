@@ -37,8 +37,9 @@ const MileageExpert = {
         }
 
         try {
-            const odoResp = await OBDBridge.sendCommand('01A6', 4000);
+            const odoResp = OBDBridge.sendFastPid ? await OBDBridge.sendFastPid('01A6', 2500) : await OBDBridge.sendCommand('01A6', 4000);
             const brandGrp = window.lastVehicleInfo?.brandKey || 'Generic';
+            const fam = OBDBridge.resolveBrandFamily ? OBDBridge.resolveBrandFamily(window.lastVehicleInfo) : 'Generic';
             const ecmAddr = OBDBridge.getEcuAddress ? OBDBridge.getEcuAddress('engine', brandGrp) : { tx: '7E0', rx: '7E8', odoDid: '220101' };
             const tcmAddr = OBDBridge.getEcuAddress ? OBDBridge.getEcuAddress('transmission', brandGrp) : { tx: '7E1', rx: '7E9', odoDid: '220102' };
             const absAddr = OBDBridge.getEcuAddress ? OBDBridge.getEcuAddress('abs', brandGrp) : { tx: '760', rx: '768', odoDid: '220103' };
@@ -47,10 +48,15 @@ const MileageExpert = {
             const tcmDid = tcmAddr.odoDid || '220102';
             const absDid = absAddr.odoDid || '220103';
 
-            const ecmResp = OBDBridge.sendToECU ? await OBDBridge.sendToECU(ecmAddr.tx, ecmAddr.rx, ecmDid, 3500) : await OBDBridge.sendCommand(ecmDid, 3500);
-            const tcmResp = OBDBridge.sendToECU ? await OBDBridge.sendToECU(tcmAddr.tx, tcmAddr.rx, tcmDid, 3500) : await OBDBridge.sendCommand(tcmDid, 3500);
-            const absResp = OBDBridge.sendToECU ? await OBDBridge.sendToECU(absAddr.tx, absAddr.rx, absDid, 3500) : await OBDBridge.sendCommand(absDid, 3500);
-            const clrResp = await OBDBridge.sendCommand('0131', 3000);
+            const ecmResp = OBDBridge.sendToECU ? await OBDBridge.sendToECU(ecmAddr.tx, ecmAddr.rx, ecmDid, 2800) : await OBDBridge.sendCommand(ecmDid, 2800);
+            const tcmResp = OBDBridge.sendToECU ? await OBDBridge.sendToECU(tcmAddr.tx, tcmAddr.rx, tcmDid, 2800) : await OBDBridge.sendCommand(tcmDid, 2800);
+            const absResp = OBDBridge.sendToECU ? await OBDBridge.sendToECU(absAddr.tx, absAddr.rx, absDid, 2800) : await OBDBridge.sendCommand(absDid, 2800);
+            let bsiKm = null;
+            if (fam === 'PSA' && OBDBridge.sendToECU) {
+                const bsiResp = await OBDBridge.sendToECU('752', '652', '220104', 2200);
+                bsiKm = this.parseUdsMileage('220104', bsiResp);
+            }
+            const clrResp = OBDBridge.sendFastPid ? await OBDBridge.sendFastPid('0131', 2000) : await OBDBridge.sendCommand('0131', 3000);
 
             const clusterKm = window.PIDParser ? PIDParser.parse('01A6', odoResp)?.value : null;
             const ecmKm = this.parseUdsMileage(ecmDid, ecmResp);
@@ -62,13 +68,14 @@ const MileageExpert = {
             const eRound = ecmKm !== null ? Math.round(ecmKm) : cRound;
             const tRound = tcmKm !== null ? Math.round(tcmKm) : eRound;
             const aRound = absKm !== null ? Math.round(absKm) : eRound;
+            const bRound = bsiKm !== null ? Math.round(bsiKm) : null;
 
             if (clusterEl) clusterEl.textContent = cRound !== null ? cRound.toLocaleString() : 'N/A';
             if (ecmEl) ecmEl.textContent = eRound !== null ? eRound.toLocaleString() : 'N/A';
             if (tcmEl) tcmEl.textContent = tRound !== null ? tRound.toLocaleString() : 'N/A';
             if (absEl) absEl.textContent = aRound !== null ? aRound.toLocaleString() : 'N/A';
 
-            const vals = [cRound, eRound, tRound, aRound].filter(v => v !== null && !isNaN(v));
+            const vals = [cRound, eRound, tRound, aRound, bRound].filter(v => v !== null && !isNaN(v));
             if (vals.length === 0) {
                 if (resultDiv) {
                     resultDiv.style.background = 'rgba(245, 158, 11, 0.18)';

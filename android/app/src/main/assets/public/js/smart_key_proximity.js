@@ -24,6 +24,9 @@
 
     let cfg = loadConfig();
     let currentRssi = -56;      // simulated/measured signal strength (dBm)
+    let liveRssiSource = 'sim'; // 'wifi' | 'ble' | 'sim'
+    let belowThresholdStreak = 0;
+    let monitorBusy = false;
     let armed = false;
     let countdownSec = 0;
     let countdownTimer = null;
@@ -160,14 +163,18 @@
         const doors = ['FL', 'FR', 'RL', 'RR'];
         if (cfg.closeSunroof) doors.push('SR');
 
-        const bcmCommands = [profile.routines.lockAll || '31 01 B0 01'];
+        const bcmCommands = profile.family === 'PSA'
+            ? [profile.routines.lockAll || '31 01 B0 01', '2F 20 01 03 01', profile.routines.comfortRollUpAll || '31 01 05 01', '2F 20 05 03 01']
+            : [profile.routines.lockAll || '31 01 B0 01'];
         const sameHeaderDoors = doors.every(dKey => {
             const dAddr = (profile.doorAddrs && profile.doorAddrs[dKey]) || bcm;
             return dAddr.tx === bcm.tx && dAddr.rx === bcm.rx;
         });
 
         if (sameHeaderDoors) {
-            bcmCommands.push(profile.routines.comfortRollUpAll || '31 01 05 01');
+            if (profile.family !== 'PSA') {
+                bcmCommands.push(profile.routines.comfortRollUpAll || '31 01 05 01');
+            }
             if (cfg.closeSunroof) bcmCommands.push('31 01 05 05');
             if (cfg.foldMirrors && profile.dids && profile.dids.autoMirrorFold && !isRealCar) {
                 bcmCommands.push(`2E ${profile.dids.autoMirrorFold.did} ${profile.dids.autoMirrorFold.on}`);
@@ -269,6 +276,8 @@
 
     function setSimulatedRssi(val, brandOverride = 'AUTO') {
         currentRssi = Number(val);
+        liveRssiSource = 'sim';
+        belowThresholdStreak = 0;
         if (cfg.enabled && currentRssi <= cfg.rssiThreshold) {
             if (!countdownTimer) startWalkAwayCountdown(brandOverride);
         } else if (currentRssi > cfg.rssiThreshold + 3) {
@@ -279,6 +288,8 @@
 
     function simulateWalkAwayNow(brandOverride = 'AUTO') {
         currentRssi = cfg.rssiThreshold - 8;
+        liveRssiSource = 'sim';
+        belowThresholdStreak = 0;
         if (!cfg.enabled) {
             cfg.enabled = true;
             saveConfig();
@@ -298,18 +309,45 @@
     function startMonitor() {
         if (monitorTimer) return;
         armed = true;
-        // Watch OBD link / BLE proximity every 3s
-        monitorTimer = setInterval(() => {
-            if (!cfg.enabled) return;
-            // If real BLE/WiFi link dropped after walking away while stationary, auto-notify
-            if (currentRssi <= cfg.rssiThreshold && !countdownTimer && Date.now() - lastTriggerAt > 15000) {
-                startWalkAwayCountdown('AUTO');
+        belowThresholdStreak = 0;
+        // Poll real hardware WiFi/BLE RSSI every 1.5s when connected to a physical adapter
+        monitorTimer = setInterval(async () => {
+            if (!cfg.enabled || monitorBusy) return;
+            monitorBusy = true;
+            try {
+                const isRealHw = !!(window.OBDBridge && OBDBridge.isConnected && OBDBridge.isConnected() && !(OBDBridge.isVirtual && OBDBridge.isVirtual()));
+                if (isRealHw && typeof OBDBridge.getSignalStrength === 'function') {
+                    const sig = await OBDBridge.getSignalStrength();
+                    if (sig && sig.supported && typeof sig.rssi === 'number') {
+                        currentRssi = sig.rssi;
+                        liveRssiSource = sig.transport || 'hw';
+                        notifyUI();
+                        if (currentRssi <= cfg.rssiThreshold) {
+                            belowThresholdStreak++;
+                            if (belowThresholdStreak >= 2 && isVehicleStationarySafe() && !countdownTimer && Date.now() - lastTriggerAt > 15000) {
+                                startWalkAwayCountdown('AUTO');
+                            }
+                        } else if (currentRssi > cfg.rssiThreshold + 3) {
+                            belowThresholdStreak = 0;
+                            cancelCountdown();
+                        }
+                        return;
+                    }
+                }
+                liveRssiSource = 'sim';
+                if (currentRssi <= cfg.rssiThreshold && isVehicleStationarySafe() && !countdownTimer && Date.now() - lastTriggerAt > 15000) {
+                    startWalkAwayCountdown('AUTO');
+                }
+            } catch (_) {
+            } finally {
+                monitorBusy = false;
             }
-        }, 3000);
+        }, 1500);
     }
 
     function stopMonitor() {
         armed = false;
+        belowThresholdStreak = 0;
         if (monitorTimer) { clearInterval(monitorTimer); monitorTimer = null; }
     }
 
@@ -327,6 +365,7 @@
             ...cfg,
             armed,
             currentRssi,
+            liveRssiSource,
             countdownSec,
             stationarySafe: isVehicleStationarySafe(),
             lastTriggerAt,
