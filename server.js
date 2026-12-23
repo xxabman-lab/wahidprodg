@@ -341,9 +341,9 @@ app.use(express.json({ limit: '2mb' }));
 app.get('/api/health', (req, res) => {
     res.json({
         ok: true,
-        service: 'WahidProDG v9.0 Hyper-Pro Cloud & VCI Platform',
-        version: '2026.9.0',
-        innovationsCount: 63,
+        service: 'WahidProDG v10.0 Ultra Master Cloud & VCI Platform',
+        version: '2026.10.0',
+        innovationsCount: 113,
         cloudHosted: IS_CLOUD,
         environment: process.env.RAILWAY_ENVIRONMENT || process.env.NODE_ENV || 'local',
         dtcCount: Object.keys(dtcDatabase.codes || {}).length,
@@ -468,7 +468,10 @@ app.post('/api/updates/auto-sync-dtc', (req, res) => {
         const brand = String(body.brand || 'Vehicle').trim();
         const model = String(body.model || '').trim();
         const year = String(body.year || '').trim();
-        const dtcs = Array.isArray(body.dtcs) ? body.dtcs.map(c => String(c || '').toUpperCase().trim()).filter(Boolean) : [];
+        const rawList = Array.isArray(body.dtcs)
+            ? body.dtcs
+            : (Array.isArray(body.codes) ? body.codes : []);
+        const dtcs = rawList.map(c => String(c || '').toUpperCase().trim()).filter(Boolean);
         const codesObj = dtcDatabase.codes || {};
 
         const matchedCodes = dtcs.map(code => {
@@ -501,12 +504,12 @@ app.post('/api/updates/auto-sync-dtc', (req, res) => {
         if (/citro|peugeot|ds/i.test(brand)) {
             newPatches.push({ id: 'psa-bsi-safe', titleAr: 'تحديث توجيه PSA BSI2010 الآمن (752/652) ومنع وميض S+*', titleEn: 'PSA BSI2010 Safe CAN Routing (752/652) & AM6 S+* Guard' });
         }
-        newPatches.push({ id: 'global-v9-db', titleAr: `مزامنة أحدث موسوعة أعطال (${Object.keys(codesObj).length} كود — 2026.9.0)`, titleEn: `Latest DTC Encyclopedia Sync (${Object.keys(codesObj).length} codes — 2026.9.0)` });
+        newPatches.push({ id: 'global-v10-db', titleAr: `مزامنة أحدث موسوعة أعطال عالمية (${Object.keys(codesObj).length} كود — 2026.10.0)`, titleEn: `Latest Global DTC Encyclopedia Sync (${Object.keys(codesObj).length} codes — 2026.10.0)` });
 
         res.json({
             ok: true,
             syncedAt: new Date().toISOString(),
-            dbVersion: dtcDatabase.meta?.version || '2026.9.0',
+            dbVersion: dtcDatabase.meta?.version || '2026.10.0',
             totalCodes: Object.keys(codesObj).length,
             vehicle: `${brand} ${model} ${year}`.trim(),
             matchedCodes,

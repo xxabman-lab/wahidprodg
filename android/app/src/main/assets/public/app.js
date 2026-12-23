@@ -485,6 +485,7 @@ function setLanguage(lang, silent = false) {
     if (window.UniversalBodyKeyless && typeof UniversalBodyKeyless.render === 'function') UniversalBodyKeyless.render();
     if (window.KeyImmoPro && typeof KeyImmoPro.render === 'function') KeyImmoPro.render();
     if (window.InnovationsV9Pro && typeof InnovationsV9Pro.render === 'function') InnovationsV9Pro.render();
+    if (window.InnovationsV10Ultra && typeof InnovationsV10Ultra.render === 'function') InnovationsV10Ultra.render();
     if (window.GearboxProSuite && typeof GearboxProSuite.render === 'function') GearboxProSuite.render();
     if (window.AIInnovationsV6) {
         if (typeof AIInnovationsV6.render === 'function') AIInnovationsV6.render();
@@ -531,6 +532,7 @@ function updateBrand() {
     if (window.UniversalBodyKeyless && typeof UniversalBodyKeyless.render === 'function') UniversalBodyKeyless.render();
     if (window.KeyImmoPro && typeof KeyImmoPro.render === 'function') KeyImmoPro.render();
     if (window.InnovationsV9Pro && typeof InnovationsV9Pro.render === 'function') InnovationsV9Pro.render();
+    if (window.InnovationsV10Ultra && typeof InnovationsV10Ultra.render === 'function') InnovationsV10Ultra.render();
     if (window.EngineOilPro && typeof EngineOilPro.renderAllMounts === 'function') EngineOilPro.renderAllMounts();
     if (window.AutoRepairPro && typeof AutoRepairPro.renderAllMounts === 'function') AutoRepairPro.renderAllMounts();
     if (window.EnterpriseProHub && typeof EnterpriseProHub.render === 'function') EnterpriseProHub.render();
@@ -1104,17 +1106,29 @@ async function refreshBatteryVoltageQuick() {
 // ============================================================
 function syncVehicleCardUI() {
     const v = window.lastVehicleInfo || {};
+    const yrNum = parseInt(v.year, 10) || 0;
+    const isNew2020 = yrNum >= 2020;
+
     if (document.getElementById('dashBrand')) document.getElementById('dashBrand').textContent = `${v.flag ? v.flag + ' ' : ''}${v.brand || '--'}`;
     if (document.getElementById('dashModel')) document.getElementById('dashModel').textContent = v.model || '--';
     if (document.getElementById('dashEngine')) document.getElementById('dashEngine').textContent = v.engine || '--';
-    if (document.getElementById('dashYear')) document.getElementById('dashYear').textContent = v.year || '--';
+    const dashYearEl = document.getElementById('dashYear');
+    if (dashYearEl) {
+        if (isNew2020) {
+            dashYearEl.innerHTML = `${v.year} <span class="new-gen-2020-badge" style="margin-inline-start:6px; font-size:0.68rem;">✨ 2020+</span>`;
+        } else {
+            dashYearEl.textContent = v.year || '--';
+        }
+    }
     if (document.getElementById('dashVin')) document.getElementById('dashVin').textContent = v.vin || '--';
 
+    const topBtn = document.getElementById('topVehicleBtn');
+    if (topBtn) topBtn.classList.toggle('new-gen-2020-pill', isNew2020);
     const topLbl = document.getElementById('topVehicleLabel');
-    if (topLbl) topLbl.textContent = `${v.flag ? v.flag + ' ' : ''}${v.brand || 'Vehicle'} • ${v.model || ''}`;
+    if (topLbl) topLbl.textContent = `${isNew2020 ? '✨ ' : (v.flag ? v.flag + ' ' : '')}${v.brand || 'Vehicle'} • ${v.model || ''}${isNew2020 ? ' (2020+)' : ''}`;
 
     const modTag = document.getElementById('modulesVehicleTag');
-    if (modTag) modTag.textContent = `${v.brand || ''} ${v.model || ''} (${v.year || ''})`;
+    if (modTag) modTag.textContent = `${v.brand || ''} ${v.model || ''} (${v.year || ''})${isNew2020 ? ' ✨' : ''}`;
 }
 
 async function readVehicleIdentity() {
@@ -1143,6 +1157,7 @@ async function readVehicleIdentity() {
             if (window.UniversalBodyKeyless && typeof UniversalBodyKeyless.render === 'function') UniversalBodyKeyless.render();
     if (window.KeyImmoPro && typeof KeyImmoPro.render === 'function') KeyImmoPro.render();
     if (window.InnovationsV9Pro && typeof InnovationsV9Pro.render === 'function') InnovationsV9Pro.render();
+    if (window.InnovationsV10Ultra && typeof InnovationsV10Ultra.render === 'function') InnovationsV10Ultra.render();
             renderPrintableReportSheet();
             showToast(`🚗 VIN: ${vin} (${window.lastVehicleInfo.brand} ${window.lastVehicleInfo.model})`, 'success');
         }
@@ -1175,7 +1190,8 @@ function openGlobalVehicleModal() {
     const curYear = parseInt(window.lastVehicleInfo.year, 10) || 2023;
     const years = [];
     for (let y = 2027; y >= 1996; y--) {
-        years.push(`<option value="${y}" ${y === curYear ? 'selected' : ''}>${y}</option>`);
+        const is2020 = y >= 2020;
+        years.push(`<option value="${y}" ${y === curYear ? 'selected' : ''}>${is2020 ? '✨ ' + y + ' (جديد 2020+)' : y}</option>`);
     }
 
     body.innerHTML = `
@@ -1198,6 +1214,7 @@ function openGlobalVehicleModal() {
                 <div class="flex-between" style="flex-wrap:wrap; gap:8px;">
                     <div class="vehicle-picker-regions" id="vehicleRegionTabs">
                         <button type="button" class="region-tab-btn active" data-reg="ALL" onclick="setPickerRegion('ALL')">🌍 All (${count})</button>
+                        <button type="button" class="region-tab-btn new-gen-2020-tab" data-reg="NEW2020" onclick="setPickerRegion('NEW2020')">✨ سيارات 2020+ (New Gen)</button>
                         <button type="button" class="region-tab-btn" data-reg="Europe" onclick="setPickerRegion('Europe')">🇪🇺 Europe</button>
                         <button type="button" class="region-tab-btn" data-reg="Japan & Korea" onclick="setPickerRegion('Japan & Korea')">🇯🇵🇰🇷 Japan &amp; Korea</button>
                         <button type="button" class="region-tab-btn" data-reg="America" onclick="setPickerRegion('America')">🇺🇸 America</button>
@@ -1317,7 +1334,12 @@ function updatePickerPreviewText() {
     const brandObj = db.BRANDS.find(b => b.id === pickerSelectedBrandId) || db.BRANDS[0];
     const model = document.getElementById('pickerModel')?.value || '';
     const year = document.getElementById('pickerYear')?.value || '';
-    prev.textContent = `${brandObj.flag} ${brandObj.name} ${model} (${year}) — 10 ECUs Ready`;
+    const is2020 = parseInt(year, 10) >= 2020;
+    if (is2020) {
+        prev.innerHTML = `<span class="new-gen-2020-badge" style="margin-inline-end:6px;">✨ 2020+ NEW GEN</span> ${brandObj.flag} ${escapeHtmlSimple(brandObj.name)} ${escapeHtmlSimple(model)} (${year}) — 10+ ECUs Ready`;
+    } else {
+        prev.textContent = `${brandObj.flag} ${brandObj.name} ${model} (${year}) — 10 ECUs Ready`;
+    }
 }
 
 function decodeManualVinField() {
@@ -1391,6 +1413,7 @@ function applyCurrentVehicleEverywhere() {
     if (window.UniversalBodyKeyless && typeof UniversalBodyKeyless.render === 'function') UniversalBodyKeyless.render();
     if (window.KeyImmoPro && typeof KeyImmoPro.render === 'function') KeyImmoPro.render();
     if (window.InnovationsV9Pro && typeof InnovationsV9Pro.render === 'function') InnovationsV9Pro.render();
+    if (window.InnovationsV10Ultra && typeof InnovationsV10Ultra.render === 'function') InnovationsV10Ultra.render();
     if (window.EngineOilPro && typeof EngineOilPro.renderAllMounts === 'function') EngineOilPro.renderAllMounts();
     if (window.AutoRepairPro && typeof AutoRepairPro.renderAllMounts === 'function') AutoRepairPro.renderAllMounts();
     if (window.EnterpriseProHub && typeof EnterpriseProHub.render === 'function') EnterpriseProHub.render();
@@ -2846,13 +2869,14 @@ function clearAllData() {
 }
 
 function showAbout() {
+    const dtcTotal = (window.CloudSync && typeof CloudSync.getTotalLoadedCount === 'function' ? CloudSync.getTotalLoadedCount() : 6774) || 6774;
     alert(
-        'WahidProDG 2026+ (v5.0 Global Cloud & VCI Edition)\n' +
-        '• Full-Stack Express + WebSocket Cloud & Local Server (Railway Ready)\n' +
-        '• 20 World Languages Instant i18n Engine (RTL & LTR)\n' +
-        '• 112+ Global Car Brands Encyclopedia + Auto Mode 09 VIN Decoder\n' +
-        '• Online Smart Simulator + WebBluetooth + WebSerial USB + WiFi TCP Bridge\n' +
-        '• 2,953+ DTCs + Interactive SVG Component Locator + Printable PDF Reports'
+        'WahidProDG v10.0 Ultra Master Edition\n' +
+        '• 113 Exclusive AI & Workshop Innovations (13 v7 + 30 v8 + 20 v9 + 50 NEW v10)\n' +
+        `• ${dtcTotal.toLocaleString()}+ Global Bilingual DTCs (P0/P1/P2/P3/B/C/U + EV/ADAS/CAN-FD)\n` +
+        '• Color-Coded 2020+ New Generation Cars Hub & Live NHTSA vPIC Discovery\n' +
+        '• 20 World Languages (RTL & LTR) • 112+ Car Brands • Zero Duplicate Pages (21 Organized)\n' +
+        '• WiFi / Bluetooth BLE / Classic SPP / USB WebSerial / Smart Simulator'
     );
 }
 

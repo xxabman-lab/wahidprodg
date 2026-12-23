@@ -1730,12 +1730,59 @@ const V80_ENTERPRISE_WORLD = {
     id: { enterprise: 'Suite Enterprise (30 Alat v8)', dock_enterprise: 'Enterprise v8' }
 };
 
-Object.assign(BASE_EN, V63_BCM_KEYLESS_EN, V70_MASTER_EN, V80_ENTERPRISE_EN);
+const V10_ULTRA_EN = {
+    nav_hub: '3. Innovations & 2020+ Updates',
+    nav_sys: '4. Appearance, Security & Settings',
+    v10_quick_bar: '⚡ v10.0 Quick Shortcuts:',
+    innovations: '113 Global Innovations Lab',
+    dock_innovations: '113 Lab',
+    innovations_page_title: '🚀 113 Global AI & Workshop Innovations Lab (WAHID PRO DG v10.0)',
+    innovations_page_sub: 'Unified without duplicates into 4 suites: 50 New (v10.0) + 20 (v9.0) + 30 Enterprise (v8.0) + 13 AI (v7.0).',
+    updates: 'Updates & 2020+ Cars',
+    dock_updates: '2020+ Sync',
+    themes: 'Themes & Background',
+    dtc_db_title: '📚 Global DTC Encyclopedia (6,700+ Codes)',
+    ai_chat_status: 'Connected to Vehicle • 6,700+ Codes'
+};
+
+const V10_ULTRA_WORLD = {
+    en: V10_ULTRA_EN,
+    ar: {
+        nav_hub: '3. الابتكارات والتحديثات 2020+',
+        nav_sys: '4. المظهر والحماية والإعدادات',
+        v10_quick_bar: '⚡ اختصارات v10.0 السريعة:',
+        innovations: 'مختبر 113 ابتكار عالمي',
+        dock_innovations: '113 ابتكار',
+        innovations_page_title: '🚀 مختبر 113 ابتكاراً عالمياً للورش والذكاء الاصطناعي (WAHID PRO DG v10.0)',
+        innovations_page_sub: 'مُجمّع ومنظم بدون تكرار في 4 أجنحة احترافية: 50 ابتكاراً جديداً (v10.0) + 20 (v9.0) + 30 أداة مؤسسات (v8.0) + 13 ابتكار AI (v7.0).',
+        updates: 'التحديثات وسيارات 2020+',
+        dock_updates: 'تحديث 2020+',
+        themes: 'المظهر والخلفية',
+        dtc_db_title: '📚 موسوعة أكواد الأعطال العالمية (6,700+ كود)',
+        ai_chat_status: 'متصل ببيانات السيارة • 6,700+ كود'
+    },
+    fr: {
+        nav_hub: '3. Innovations & Mises à jour 2020+',
+        nav_sys: '4. Apparence, Sécurité & Réglages',
+        v10_quick_bar: '⚡ Raccourcis v10.0 :',
+        innovations: 'Labo 113 Innovations',
+        dock_innovations: '113 Labo',
+        innovations_page_title: '🚀 Labo 113 Innovations IA & Atelier (WAHID PRO DG v10.0)',
+        innovations_page_sub: 'Unifié sans doublons en 4 suites : 50 Nouvelles (v10.0) + 20 (v9.0) + 30 Entreprise (v8.0) + 13 IA (v7.0).',
+        updates: 'Mises à jour & 2020+',
+        dock_updates: 'Sync 2020+',
+        themes: 'Thèmes & Fond',
+        dtc_db_title: '📚 Encyclopédie Mondiale DTC (6 700+ Codes)',
+        ai_chat_status: 'Connecté au véhicule • 6 700+ Codes'
+    }
+};
+
+Object.assign(BASE_EN, V63_BCM_KEYLESS_EN, V70_MASTER_EN, V80_ENTERPRISE_EN, V10_ULTRA_EN);
 LANG_PACKS.en = { ...BASE_EN };
-LANG_PACKS.ar = { ...LANG_PACKS.ar, ...V63_BCM_KEYLESS_WORLD.ar, ...V70_MASTER_WORLD.ar, ...V80_ENTERPRISE_WORLD.ar };
-LANG_PACKS.fr = { ...LANG_PACKS.fr, ...V63_BCM_KEYLESS_WORLD.fr, ...V70_MASTER_WORLD.fr, ...V80_ENTERPRISE_WORLD.fr };
+LANG_PACKS.ar = { ...LANG_PACKS.ar, ...V63_BCM_KEYLESS_WORLD.ar, ...V70_MASTER_WORLD.ar, ...V80_ENTERPRISE_WORLD.ar, ...V10_ULTRA_WORLD.ar };
+LANG_PACKS.fr = { ...LANG_PACKS.fr, ...V63_BCM_KEYLESS_WORLD.fr, ...V70_MASTER_WORLD.fr, ...V80_ENTERPRISE_WORLD.fr, ...V10_ULTRA_WORLD.fr };
 for (const [code, overrides] of Object.entries(COMPACT_WORLD)) {
-    LANG_PACKS[code] = { ...BASE_EN, ...overrides, ...(V63_BCM_KEYLESS_WORLD[code] || {}), ...(V70_MASTER_WORLD[code] || {}), ...(V80_ENTERPRISE_WORLD[code] || {}) };
+    LANG_PACKS[code] = { ...BASE_EN, ...overrides, ...(V63_BCM_KEYLESS_WORLD[code] || {}), ...(V70_MASTER_WORLD[code] || {}), ...(V80_ENTERPRISE_WORLD[code] || {}), ...(V10_ULTRA_WORLD[code] || {}) };
 }
 
 const WorldI18n = {

@@ -15,10 +15,10 @@
 const https = require('https');
 
 const LATEST_RELEASE = {
-    version: '2026.12.6',
-    build: '20261214-V6.1',
+    version: '2026.10.0',
+    build: '20261223-V10.0',
     releasedAt: new Date().toISOString(),
-    channel: 'Global OEM, Gearbox, Maps & EV Auto-Sync Stream'
+    channel: 'Global OEM, 2020+ New Cars, Gearbox, Maps & EV Auto-Sync Stream'
 };
 
 const NEW_WORLD_MAP_UPDATES = [
@@ -343,8 +343,108 @@ const NEW_2025_2027_VEHICLES = [
         badge: 'new',
         highlightsAr: 'دعم المعمارية المناطقية Gen-2 Zonal ECUs لسيارات ريفيان 2026–2027.',
         highlightsEn: 'Gen-2 7-ECU Zonal topology, 4695 cylindrical pack BMS & heat-pump actuator tests.'
+    },
+    // ==================== 2020–2025 NEW GENERATION CARS (+16 More = 32 Total) ====================
+    {
+        id: 'veh-2020-peugeot-208-ii', brandId: 'peugeot', brandName: 'Peugeot', flag: '🇫🇷', region: 'Europe', groupKey: 'PSA', wmi: 'VR3',
+        model: '208 II / e-208 (CMP Platform)', year: '2020', engine: '1.2L PureTech / 1.5L BlueHDi / 50kWh EV',
+        protocol: 'UDS PSA CMP CAN-HS', ecuCount: 10, badge: 'new',
+        highlightsAr: 'سيارة جيل جديد 2020+: دعم شاشة i-Cockpit 3D ووحدة BSI2010 وبطارية e-208.', highlightsEn: '2020+ CMP platform, i-Cockpit 3D, BSI2010 & e-208 BMS diagnostics.'
+    },
+    {
+        id: 'veh-2023-peugeot-408', brandId: 'peugeot', brandName: 'Peugeot', flag: '🇫🇷', region: 'Europe', groupKey: 'PSA', wmi: 'VR3',
+        model: '408 Fastback PHEV 225', year: '2023', engine: '1.6L Plug-In Hybrid 225 e-EAT8',
+        protocol: 'UDS Stellantis EMP2 V3', ecuCount: 11, badge: 'new',
+        highlightsAr: 'دعم ناقل الحركة e-EAT8 الهجين ومراقبة شحن البطارية ومساعد القيادة Drive Assist 2.0.', highlightsEn: 'EMP2 V3 e-EAT8 PHEV powertrain & Drive Assist 2.0 ADAS calibration.'
+    },
+    {
+        id: 'veh-2021-citroen-c4-iii', brandId: 'citroen', brandName: 'Citroën', flag: '🇫🇷', region: 'Europe', groupKey: 'PSA', wmi: 'VR7',
+        model: 'C4 III / ë-C4 Electric', year: '2021', engine: '1.5L BlueHDi / 1.2L PureTech / 50kWh EV',
+        protocol: 'UDS Stellantis CMP', ecuCount: 10, badge: 'new',
+        highlightsAr: 'سيارة جيل جديد 2021+: فحص نظام التعليق الهيدروليكي التقدمي ووحدة BSI الجديدة.', highlightsEn: 'Progressive Hydraulic Cushions chassis, BSI & ë-C4 HV pack diagnostics.'
+    },
+    {
+        id: 'veh-2022-citroen-c5x', brandId: 'citroen', brandName: 'Citroën', flag: '🇫🇷', region: 'Europe', groupKey: 'PSA', wmi: 'VR7',
+        model: 'C5 X / C5 Aircross Hybrid', year: '2022', engine: '1.6L PHEV 225 / 1.2L Hybrid 136 e-DCS6',
+        protocol: 'UDS Stellantis EMP2 V3', ecuCount: 11, badge: 'new',
+        highlightsAr: 'دعم التعليق النشط الهجين ومعايرة شاشة HUD والرادار الأمامي.', highlightsEn: 'Active suspension, Extended HUD & front radar ADAS routines.'
+    },
+    {
+        id: 'veh-2025-citroen-ec3', brandId: 'citroen', brandName: 'Citroën', flag: '🇫🇷', region: 'Europe', groupKey: 'PSA', wmi: 'VR7',
+        model: 'ë-C3 / C3 Aircross (Smart Car)', year: '2025', engine: '44kWh LFP EV (113HP) / 1.2L Hybrid',
+        protocol: 'UDS Smart Car CAN-FD', ecuCount: 9, badge: 'new',
+        highlightsAr: 'دعم منصة Smart Car الاقتصادية 2025 وبطارية LFP 44kWh.', highlightsEn: 'Smart Car CAN-FD platform & 44kWh LFP EV battery BMS.'
+    },
+    {
+        id: 'veh-2022-ds4-ii', brandId: 'ds', brandName: 'DS Automobiles', flag: '🇫🇷', region: 'Europe', groupKey: 'PSA', wmi: 'VR1',
+        model: 'DS 4 II / DS 7 E-Tense 360', year: '2022', engine: '1.6L E-Tense PHEV / 1.5L BlueHDi',
+        protocol: 'UDS EMP2 V3 / SGW Ready', ecuCount: 12, badge: 'new',
+        highlightsAr: 'دعم مصابيح Matrix LED Vision وكاميرا الرؤية الليلية ونظام Scan Suspension.', highlightsEn: 'DS Matrix LED Vision, Night Vision IR & Active Scan Suspension ECU.'
+    },
+    {
+        id: 'veh-2026-ds-no8', brandId: 'ds', brandName: 'DS Automobiles', flag: '🇫🇷', region: 'Europe', groupKey: 'PSA', wmi: 'VR1',
+        model: 'DS N°8 Electric AWD (STLA Medium)', year: '2026', engine: '97.2kWh Long-Range EV (750km)',
+        protocol: 'UDS STLA Brain CAN-FD', ecuCount: 12, badge: 'new',
+        highlightsAr: 'أحدث سيارات DS الكهربائية 2026 ببطارية 97.2kWh ومنصة STLA Medium.', highlightsEn: 'Flagship 2026 DS N°8 97.2kWh STLA Medium EV BMS & thermal management.'
+    },
+    {
+        id: 'veh-2020-renault-clio5', brandId: 'renault', brandName: 'Renault', flag: '🇫🇷', region: 'Europe', groupKey: 'Renault', wmi: 'VF1',
+        model: 'Clio V / Captur II (CMF-B)', year: '2020', engine: '1.0L TCe / 1.5L Blue dCi / 1.6L E-Tech Hybrid',
+        protocol: 'UDS Renault CMF-B (SGW)', ecuCount: 10, badge: 'new',
+        highlightsAr: 'سيارة جيل جديد 2020+: معمارية CMF-B ونظام EasyLink مع كشف بوابة SGW.', highlightsEn: 'CMF-B architecture, E-Tech hybrid dog-clutch & SGW detection.'
+    },
+    {
+        id: 'veh-2023-renault-austral', brandId: 'renault', brandName: 'Renault', flag: '🇫🇷', region: 'Europe', groupKey: 'Renault', wmi: 'VF1',
+        model: 'Austral / Espace VI E-Tech 200', year: '2023', engine: '1.2L TCe E-Tech Full Hybrid 200HP',
+        protocol: 'UDS CMF-CD (SGW)', ecuCount: 11, badge: 'new',
+        highlightsAr: 'دعم نظام التوجيه الرباعي 4Control Advanced ووحدة OpenR Link.', highlightsEn: '4Control Advanced 4-wheel steering & E-Tech 200 hybrid diagnostics.'
+    },
+    {
+        id: 'veh-2025-renault-r5-ev', brandId: 'renault', brandName: 'Renault', flag: '🇫🇷', region: 'Europe', groupKey: 'Renault', wmi: 'VF1',
+        model: 'Renault 5 E-Tech & Rafale 300', year: '2025', engine: '52kWh AmpR Small EV / 1.2L E-Tech PHEV 300',
+        protocol: 'UDS AmpR Small CAN-FD', ecuCount: 11, badge: 'new',
+        highlightsAr: 'دعم سيارة رينو 5 الكهربائية الجديدة ورافاييل هجين 300 حصان.', highlightsEn: 'AmpR Small 52kWh EV V2G charger & Rafale 300HP PHEV rear e-axle.'
+    },
+    {
+        id: 'veh-2021-dacia-sandero3', brandId: 'dacia', brandName: 'Dacia', flag: '🇷🇴', region: 'Europe', groupKey: 'Renault', wmi: 'UU1',
+        model: 'Sandero III / Stepway / Jogger', year: '2021', engine: '1.0L ECO-G 100 LPG / 1.0L TCe / Hybrid 140',
+        protocol: 'UDS CMF-B (SGW)', ecuCount: 9, badge: 'new',
+        highlightsAr: 'دعم الجيل الثالث CMF-B ومنظومة الغاز ECO-G والهجين Jogger 140.', highlightsEn: 'Sandero III ECO-G LPG injection & Jogger Hybrid 140 ECU coverage.'
+    },
+    {
+        id: 'veh-2020-vw-golf8', brandId: 'volkswagen', brandName: 'Volkswagen', flag: '🇩🇪', region: 'Europe', groupKey: 'VAG', wmi: 'WVW',
+        model: 'Golf 8 / ID.4 Pro (MQB Evo / MEB)', year: '2020', engine: '1.5L eTSI 48V / 2.0L TDI / 77kWh EV',
+        protocol: 'UDS MQB-Evo (SFD)', ecuCount: 13, badge: 'new',
+        highlightsAr: 'أيقونة 2020+: دعم بوابة SFD ونظام eTSI 48V الهجين الخفيف.', highlightsEn: 'MQB-Evo SFD security gateway awareness, 48V eTSI & Travel Assist.'
+    },
+    {
+        id: 'veh-2022-mb-w206', brandId: 'mercedes', brandName: 'Mercedes-Benz', flag: '🇩🇪', region: 'Europe', groupKey: 'Mercedes', wmi: 'W1K',
+        model: 'C-Class (W206) / E-Class (W214)', year: '2022', engine: '2.0L M254 EQ-Boost 48V / OM654M Diesel',
+        protocol: 'DoIP / UDS ISO 14229', ecuCount: 14, badge: 'new',
+        highlightsAr: 'دعم نظام 48V EQ-Boost وشاشة MBUX الجيل الثاني/الثالث وعلبة 9G-Tronic.', highlightsEn: 'MBUX NTG7, 9G-Tronic, 48V ISG & AIRMATIC DoIP diagnostics.'
+    },
+    {
+        id: 'veh-2024-bmw-g60', brandId: 'bmw', brandName: 'BMW', flag: '🇩🇪', region: 'Europe', groupKey: 'BMW', wmi: 'WBA',
+        model: '5 Series (G60) / i5 / i4 (G26)', year: '2024', engine: '2.0L B48 48V / 2.0L B47 / eDrive40 EV',
+        protocol: 'DoIP / UDS Secure Coding 2.0', ecuCount: 13, badge: 'new',
+        highlightsAr: 'دعم الجيل الثامن من iDrive ونظام 48V الهجين ومنصة i4/i5 الكهربائية.', highlightsEn: 'iDrive 8.5, Secure Coding 2.0 awareness & eDrive40 HV-BMS.'
+    },
+    {
+        id: 'veh-2022-kia-sportage-nq5', brandId: 'kia', brandName: 'Kia', flag: '🇰🇷', region: 'Japan & Korea', groupKey: 'Hyundai', wmi: 'KNA',
+        model: 'Sportage NQ5 / Tucson NX4 Hybrid', year: '2022', engine: '1.6L T-GDi HEV / PHEV / 1.6L CRDi',
+        protocol: 'UDS CAN-FD', ecuCount: 11, badge: 'new',
+        highlightsAr: 'دعم الجيل الخامس NQ5/NX4 ومعايرة الكاميرا المحيطية وناقل 6AT/7DCT.', highlightsEn: 'Smartstream 1.6T Hybrid/PHEV, 7DCT clutch kiss-point & CAN-FD topology.'
+    },
+    {
+        id: 'veh-2024-tesla-m3-highland', brandId: 'tesla', brandName: 'Tesla', flag: '🇺🇸', region: 'America', groupKey: 'Tesla', wmi: '5YJ',
+        model: 'Model 3 Highland / BYD Atto 3', year: '2024', engine: 'LFP Blade Structural Pack AWD/RWD EV',
+        protocol: 'UDS CAN / DoIP Gateway', ecuCount: 10, badge: 'new',
+        highlightsAr: 'دعم بطاريات LFP ومنصة Highland المحدثة ونظام المضخة الحرارية Octovalve.', highlightsEn: 'LFP SOC drift calibration, Highland zonal body nodes & Octovalve tests.'
     }
-];
+].map(v => {
+    const yr = parseInt(v.year, 10) || 2020;
+    return { ...v, yearNum: yr, isNewGen2020Plus: yr >= 2020 };
+});
 
 // ============================================================
 // 2. +125 Latest EV, Hybrid, Euro-7 SCR/DPF, ADAS & CAN-FD DTCs
@@ -728,6 +828,13 @@ async function fetchLiveNhtsaRecalls() {
 
 const CHANGELOG_HISTORY = [
     {
+        version: '2026.10.0',
+        date: '2026-12-23',
+        titleAr: 'إصدار v10.0 Ultra Master: 6,774 كود عطل عالمي، 113 ابتكاراً حصرياً، وقسم سيارات 2020+ المميز مع البحث الحي',
+        titleEn: 'v10.0 Ultra Master: 6,774 Global DTCs, 113 Exclusive Innovations & Color-Coded 2020+ New Cars Hub',
+        stats: { vehicles: NEW_2025_2027_VEHICLES.length, dtcs: 6774, patches: CODING_PATCHES.length }
+    },
+    {
         version: '2026.12.4',
         date: '2026-12-11',
         titleAr: 'الحزمة العالمية الرابعة: سيارات 2025–2027 + أكواد السيارات الكهربائية والهجينة و Euro-7',
@@ -889,11 +996,68 @@ function registerLiveUpdatesRoutes(app, dtcDatabaseRef) {
             }
         });
     });
+    // 4. GET /api/updates/discover-new-cars — Live NHTSA vPIC lookup for 2020–2028+ cars
+    app.get('/api/updates/discover-new-cars', async (req, res) => {
+        const make = String(req.query.make || 'Toyota').trim().slice(0, 48);
+        const rawYear = parseInt(req.query.year || '2025', 10);
+        const year = Math.max(2020, Math.min(2028, isNaN(rawYear) ? 2025 : rawYear));
+        let models = [];
+        let source = 'curated_2020plus_fallback';
+
+        try {
+            const vpicUrl = `https://vpic.nhtsa.dot.gov/api/vehicles/GetModelsForMakeYear/make/${encodeURIComponent(make)}/modelyear/${year}?format=json`;
+            const data = await fetchJsonHttps(vpicUrl, 4000);
+            if (data && Array.isArray(data.Results) && data.Results.length > 0) {
+                const uniq = [...new Set(data.Results.map(r => String(r.Model_Name || '').trim()).filter(Boolean))];
+                models = uniq.slice(0, 28).map(m => ({
+                    brand: make,
+                    model: m,
+                    year: String(year),
+                    isNewGen2020Plus: true
+                }));
+                source = 'nhtsa_vpic_live';
+            }
+        } catch (_) {}
+
+        if (models.length === 0) {
+            const mLow = make.toLowerCase();
+            const matching = NEW_2025_2027_VEHICLES.filter(v =>
+                v.brandName.toLowerCase().includes(mLow) || v.brandId.includes(mLow)
+            );
+            if (matching.length > 0) {
+                models = matching.map(v => ({
+                    brand: v.brandName,
+                    model: v.model,
+                    year: String(year),
+                    engine: v.engine,
+                    protocol: v.protocol,
+                    isNewGen2020Plus: true
+                }));
+            } else {
+                models = [
+                    { brand: make, model: `${make} New Gen Hybrid`, year: String(year), isNewGen2020Plus: true },
+                    { brand: make, model: `${make} Electric EV`, year: String(year), isNewGen2020Plus: true },
+                    { brand: make, model: `${make} Turbo / Diesel`, year: String(year), isNewGen2020Plus: true }
+                ];
+            }
+        }
+
+        res.json({
+            ok: true,
+            make,
+            year,
+            isNewGen2020Plus: year >= 2020,
+            source,
+            count: models.length,
+            models
+        });
+    });
 }
 
 module.exports = {
     LATEST_RELEASE,
     NEW_2025_2027_VEHICLES,
+    NEW_2020_PLUS_VEHICLES: NEW_2025_2027_VEHICLES,
     NEW_125_DTCS,
     CODING_PATCHES,
     registerLiveUpdatesRoutes

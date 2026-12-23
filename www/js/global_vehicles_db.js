@@ -207,10 +207,67 @@ const GLOBAL_VEHICLES_DB = (function () {
         });
     }
 
+    const NEWGEN_STORAGE_KEY = 'wahid_newgen_2020_cars_v10';
+
+    function isNewGen2020Plus(year) {
+        const y = parseInt(year, 10);
+        return !isNaN(y) && y >= 2020;
+    }
+
+    function getNewGen2020Vehicles() {
+        try {
+            if (typeof localStorage === 'undefined') return [];
+            const raw = localStorage.getItem(NEWGEN_STORAGE_KEY);
+            const arr = raw ? JSON.parse(raw) : [];
+            return Array.isArray(arr) ? arr : [];
+        } catch (_) {
+            return [];
+        }
+    }
+
+    function addNewGen2020Vehicle(v = {}) {
+        const brandName = String(v.brandName || v.brand || 'Custom').trim();
+        const model = String(v.model || '').trim();
+        const yearNum = Math.max(2020, parseInt(v.year, 10) || 2025);
+        if (!model) return null;
+        const brandId = String(v.brandId || brandName.toLowerCase().replace(/[^a-z0-9]/g, '') || 'custom');
+        const entry = {
+            id: v.id || `ng2020-${brandId}-${model.toLowerCase().replace(/[^a-z0-9]/g, '')}-${yearNum}`,
+            brandId,
+            brandName,
+            flag: v.flag || '✨',
+            region: v.region || 'Europe',
+            groupKey: v.groupKey || 'VAG',
+            wmi: v.wmi || 'WVW',
+            model,
+            year: String(yearNum),
+            yearNum,
+            engine: v.engine || '2020+ Hybrid / Turbo / EV',
+            protocol: v.protocol || 'UDS CAN-FD / DoIP',
+            ecuCount: v.ecuCount || 11,
+            isNewGen2020Plus: true
+        };
+        try {
+            if (typeof localStorage !== 'undefined') {
+                const list = getNewGen2020Vehicles();
+                if (!list.some(x => x.id === entry.id)) {
+                    list.unshift(entry);
+                    localStorage.setItem(NEWGEN_STORAGE_KEY, JSON.stringify(list.slice(0, 120)));
+                }
+            }
+        } catch (_) {}
+        mergeLiveVehicles([entry]);
+        return entry;
+    }
+
     function searchBrands(query = '', region = 'ALL') {
         const q = String(query || '').trim().toLowerCase();
         return BRANDS.filter(b => {
-            if (region && region !== 'ALL' && b.region !== region) return false;
+            if (region === 'NEW2020') {
+                if (!b.hasNewGen2020 && !b.isLiveSynced) return false;
+            } else if (region && region !== 'ALL' && b.region !== region) {
+                return false;
+            }
             if (!q) return true;
             return b.name.toLowerCase().includes(q) ||
                 b.id.includes(q) ||
@@ -223,19 +280,25 @@ const GLOBAL_VEHICLES_DB = (function () {
         if (!Array.isArray(vehiclesList)) return 0;
         let mergedCount = 0;
         for (const v of vehiclesList) {
-            if (!v || !v.brandId || !v.model) continue;
-            let brandObj = BRANDS.find(b => b.id === v.brandId || b.name.toLowerCase() === String(v.brandName || '').toLowerCase());
+            if (!v || (!v.brandId && !v.brandName && !v.brand) || !v.model) continue;
+            const bName = v.brandName || v.brand || v.brandId;
+            const bId = v.brandId || String(bName).toLowerCase().replace(/[^a-z0-9]/g, '') || 'custom';
+            const yrNum = parseInt(v.year, 10) || 0;
+            const isNew2020 = !!(v.isNewGen2020Plus || yrNum >= 2020);
+            let brandObj = BRANDS.find(b => b.id === bId || b.name.toLowerCase() === String(bName).toLowerCase());
             if (!brandObj) {
                 brandObj = {
-                    id: v.brandId,
-                    name: v.brandName || v.brandId,
+                    id: bId,
+                    name: bName,
                     flag: v.flag || '🚗',
                     region: v.region || 'China & Global EV',
                     groupKey: v.groupKey || 'BYD',
                     wmi: v.wmi || 'WVW',
                     models: [v.model],
                     engines: v.engine ? [v.engine] : ['Electric / Hybrid'],
-                    isLiveSynced: true
+                    isLiveSynced: true,
+                    hasNewGen2020: isNew2020,
+                    newGenYears: isNew2020 && yrNum ? [yrNum] : []
                 };
                 BRANDS.unshift(brandObj);
                 mergedCount++;
@@ -247,18 +310,36 @@ const GLOBAL_VEHICLES_DB = (function () {
                 if (v.engine && !brandObj.engines.includes(v.engine)) {
                     brandObj.engines.unshift(v.engine);
                 }
+                if (isNew2020) {
+                    brandObj.hasNewGen2020 = true;
+                    if (!Array.isArray(brandObj.newGenYears)) brandObj.newGenYears = [];
+                    if (yrNum >= 2020 && !brandObj.newGenYears.includes(yrNum)) brandObj.newGenYears.push(yrNum);
+                }
             }
         }
         return mergedCount;
     }
 
+    // Mark flagship 2020+ brands by default & hydrate user-added 2020+ cars
+    ['peugeot','citroen','ds','renault','dacia','volkswagen','mercedes','bmw','audi','toyota','hyundai','kia','tesla','ford','byd','geely','chery','mg','rivian','nio','xpeng','zeekr','polestar','cupra','togg','leapmotor','xiaomi'].forEach(id => {
+        const b = BRANDS.find(x => x.id === id);
+        if (b) { b.hasNewGen2020 = true; b.newGenYears = [2020, 2021, 2022, 2023, 2024, 2025, 2026]; }
+    });
+    try {
+        const saved2020 = getNewGen2020Vehicles();
+        if (saved2020.length > 0) mergeLiveVehicles(saved2020);
+    } catch (_) {}
+
     return {
         BRANDS,
-        REGIONS: ['ALL', 'Europe', 'Japan & Korea', 'America', 'China & Global EV'],
+        REGIONS: ['ALL', 'NEW2020', 'Europe', 'Japan & Korea', 'America', 'China & Global EV'],
         searchBrands,
         generateVinForVehicle,
         getEcuTopologyForVehicle,
-        mergeLiveVehicles
+        mergeLiveVehicles,
+        isNewGen2020Plus,
+        getNewGen2020Vehicles,
+        addNewGen2020Vehicle
     };
 })();
 

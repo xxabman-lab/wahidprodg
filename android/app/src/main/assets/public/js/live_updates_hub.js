@@ -26,11 +26,17 @@
         checking: false,
         downloading: false,
         hasUpdate: true,
-        latestVersion: '2026.12.6',
+        latestVersion: '2026.10.0',
         installedVersion: '',
         liveInternetConnected: true,
         lastSyncedAt: '',
-        activeFilter: 'all', // 'all' | 'vehicles' | 'dtcs' | 'coding' | 'maps' | 'recalls'
+        activeFilter: 'all', // 'all' | 'new2020' | 'vehicles' | 'dtcs' | 'coding' | 'maps' | 'recalls'
+        discoverMake: 'Peugeot',
+        discoverYear: '2025',
+        discoverCustomModel: '',
+        discoveredModels: [],
+        discoverSource: '',
+        discoverLoading: false,
         dtcSearchQuery: '',
         counts: { newVehicles: 16, newDtcs: 125, codingPatches: 8, mapPacks: 4, tsbRecalls: 6 },
         notifications: [],
@@ -588,6 +594,99 @@
         if (typeof window.showToast === 'function') window.showToast(`✅ ${isAr() ? patch.titleAr : patch.titleEn}`, 'success');
     }
 
+    async function discoverNew2020Cars() {
+        const makeEl = document.getElementById('discoverMakeInput');
+        const yearEl = document.getElementById('discoverYearSelect');
+        const make = String(makeEl ? makeEl.value : state.discoverMake || 'Peugeot').trim() || 'Peugeot';
+        const year = String(yearEl ? yearEl.value : state.discoverYear || '2025');
+        state.discoverMake = make;
+        state.discoverYear = year;
+        state.discoverLoading = true;
+        renderHubPage();
+        try {
+            const base = getApiBase();
+            const resp = await fetchWithTimeout(`${base}/api/updates/discover-new-cars?make=${encodeURIComponent(make)}&year=${encodeURIComponent(year)}`, {}, 10000);
+            const data = await safeParseJsonResponse(resp);
+            state.discoveredModels = Array.isArray(data.models) ? data.models : [];
+            state.discoverSource = data.source || 'curated_2020plus_fallback';
+            if (typeof window.showToast === 'function') {
+                window.showToast(pick(
+                    `✨ تم رصد ${state.discoveredModels.length} سيارة جديدة (${make} ${year} — 2020+)`,
+                    `✨ Discovered ${state.discoveredModels.length} new 2020+ models (${make} ${year})`,
+                    `✨ ${state.discoveredModels.length} nouveaux modèles 2020+ trouvés (${make} ${year})`
+                ), 'success');
+            }
+        } catch (err) {
+            state.discoveredModels = [
+                { brand: make, model: `${make} Hybrid / PHEV`, year, isNewGen2020Plus: true },
+                { brand: make, model: `${make} Electric EV`, year, isNewGen2020Plus: true }
+            ];
+            state.discoverSource = 'offline_fallback';
+            if (typeof window.showToast === 'function') window.showToast(`📡 ${err.message}`, 'warning');
+        } finally {
+            state.discoverLoading = false;
+            renderHubPage();
+        }
+    }
+
+    function addDiscoveredCarToDb(brand, model, year) {
+        const cleanBrand = String(brand || '').trim();
+        const cleanModel = String(model || '').trim();
+        const cleanYear = String(Math.max(2020, parseInt(year, 10) || 2025));
+        if (!cleanBrand || !cleanModel) return;
+        let addedObj = null;
+        if (window.GLOBAL_VEHICLES_DB && typeof window.GLOBAL_VEHICLES_DB.addNewGen2020Vehicle === 'function') {
+            addedObj = window.GLOBAL_VEHICLES_DB.addNewGen2020Vehicle({
+                brandName: cleanBrand,
+                model: cleanModel,
+                year: cleanYear,
+                isNewGen2020Plus: true,
+                flag: '✨'
+            });
+        }
+        const entry = addedObj || {
+            id: `ng2020-${cleanBrand.toLowerCase().replace(/[^a-z0-9]/g, '')}-${cleanYear}-${Date.now()}`,
+            brandId: cleanBrand.toLowerCase().replace(/[^a-z0-9]/g, '') || 'custom',
+            brandName: cleanBrand,
+            model: cleanModel,
+            year: cleanYear,
+            engine: '2020+ Hybrid / Turbo / EV',
+            protocol: 'UDS CAN-FD / DoIP',
+            ecuCount: 11,
+            flag: '✨',
+            groupKey: 'VAG',
+            wmi: 'WVW',
+            isNewGen2020Plus: true
+        };
+        if (!state.feed.vehicles.some(v => v.brandName === entry.brandName && v.model === entry.model && String(v.year) === String(entry.year))) {
+            state.feed.vehicles.unshift(entry);
+            state.counts.newVehicles = state.feed.vehicles.length;
+        }
+        if (typeof window.showToast === 'function') {
+            window.showToast(pick(
+                `✅ تمت إضافة ${cleanBrand} ${cleanModel} (${cleanYear} ✨ 2020+) وحفظها دائماً!`,
+                `✅ Added & saved ${cleanBrand} ${cleanModel} (${cleanYear} ✨ 2020+)!`,
+                `✅ ${cleanBrand} ${cleanModel} (${cleanYear} ✨ 2020+) ajouté et sauvegardé !`
+            ), 'success');
+        }
+        renderHubPage();
+    }
+
+    function addCustom2020CarFromInputs() {
+        const make = (document.getElementById('discoverMakeInput')?.value || state.discoverMake || '').trim();
+        const year = (document.getElementById('discoverYearSelect')?.value || state.discoverYear || '2025');
+        const model = (document.getElementById('discoverCustomModelInput')?.value || '').trim();
+        if (!make || !model) {
+            if (typeof window.showToast === 'function') {
+                window.showToast(pick('أدخل اسم الشركة والموديل لإضافته.', 'Enter make and model name to add.', 'Saisissez la marque et le modèle.'), 'warning');
+            }
+            return;
+        }
+        addDiscoveredCarToDb(make, model, year);
+        const inp = document.getElementById('discoverCustomModelInput');
+        if (inp) inp.value = '';
+    }
+
     // ============================================================
     // Render Full 5-Section Live Updates Hub Workspace
     // ============================================================
@@ -642,14 +741,95 @@
 
         const ar = isAr();
         const isInstalled = !state.hasUpdate && !!state.installedVersion;
-        const totalDtcDbCount = (window.CloudSync && window.CloudSync.getTotalLoadedCount()) || 3078;
+        const totalDtcDbCount = (window.CloudSync && window.CloudSync.getTotalLoadedCount()) || 6774;
         const totalBrandCount = (window.GLOBAL_VEHICLES_DB && window.GLOBAL_VEHICLES_DB.BRANDS.length) || 112;
 
+        const showNew2020 = state.activeFilter === 'all' || state.activeFilter === 'new2020';
         const showVeh = state.activeFilter === 'all' || state.activeFilter === 'vehicles';
         const showDtc = state.activeFilter === 'all' || state.activeFilter === 'dtcs';
         const showCod = state.activeFilter === 'all' || state.activeFilter === 'coding';
         const showMap = state.activeFilter === 'all' || state.activeFilter === 'maps';
         const showRec = state.activeFilter === 'all' || state.activeFilter === 'recalls';
+
+        const saved2020Cars = (window.GLOBAL_VEHICLES_DB && typeof window.GLOBAL_VEHICLES_DB.getNewGen2020Vehicles === 'function')
+            ? window.GLOBAL_VEHICLES_DB.getNewGen2020Vehicles()
+            : [];
+        const merged2020List = [...saved2020Cars];
+        state.feed.vehicles.forEach(v => {
+            if (parseInt(v.year, 10) >= 2020 && !merged2020List.some(x => x.brandName === v.brandName && x.model === v.model && String(x.year) === String(v.year))) {
+                merged2020List.push(v);
+            }
+        });
+        merged2020List.sort((a, b) => (parseInt(b.year, 10) || 2020) - (parseInt(a.year, 10) || 2020));
+
+        const new2020YearOpts = ['2027', '2026', '2025', '2024', '2023', '2022', '2021', '2020']
+            .map(y => `<option value="${y}" ${String(state.discoverYear) === y ? 'selected' : ''}>✨ ${y}</option>`).join('');
+
+        const discoveredHtml = state.discoveredModels.length > 0 ? `
+            <div style="margin-top:12px; display:grid; grid-template-columns:repeat(auto-fill, minmax(215px, 1fr)); gap:8px;">
+                ${state.discoveredModels.map(dm => `
+                    <div class="new-gen-2020-card" style="padding:10px;">
+                        <div class="flex-between" style="gap:6px;">
+                            <strong style="font-size:0.86rem;">${esc(dm.brand)} ${esc(dm.model)}</strong>
+                            <span class="new-gen-2020-badge" dir="ltr">✨ ${esc(dm.year)}</span>
+                        </div>
+                        <button type="button" class="btn btn-success btn-xs" style="width:100%; margin-top:8px;"
+                            onclick="LiveUpdatesHub.addDiscoveredCarToDb('${esc(dm.brand).replace(/'/g, '')}', '${esc(dm.model).replace(/'/g, '')}', '${esc(dm.year)}')">
+                            ${pick('➕ إضافة وحفظ في سياراتي 2020+', '➕ Add & Save to 2020+ Cars', '➕ Ajouter (2020+)')}
+                        </button>
+                    </div>
+                `).join('')}
+            </div>` : '';
+
+        const new2020Html = showNew2020 ? `
+            <div class="upd-section-block new-gen-2020-section">
+                <div class="upd-section-header flex-between" style="flex-wrap:wrap; gap:8px;">
+                    <h3>✨ ${pick('سيارات الجيل الجديد (صُنعت من 2020 فأحدث)', 'New Generation Cars (Manufactured 2020+)', 'Véhicules Nouvelle Génération (2020+)')}</h3>
+                    <span class="new-gen-2020-badge" dir="ltr">✨ ${merged2020List.length} MODELS • 2020–2027+</span>
+                </div>
+
+                <!-- Live 2020+ Internet Car Sync & Custom Add Bar -->
+                <div class="glass-card" style="padding:12px; margin-bottom:12px; border:1px solid rgba(251,191,36,0.38); background:rgba(16,185,129,0.06);">
+                    <div style="font-size:0.84rem; font-weight:700; color:#fde68a; margin-bottom:8px;">
+                        🌐 ${pick('بحث وإضافة أي سيارة جديدة صنعت من 2020+ أونلاين (تُضاف فوراً لقاعدة التطبيق)', 'Live Search & Add Any 2020–2027+ New Car Online', 'Recherche en direct & ajout véhicules 2020–2027+')}
+                    </div>
+                    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:8px; align-items:center;">
+                        <input type="text" id="discoverMakeInput" class="pro-input" dir="ltr" placeholder="Peugeot, BYD, Renault, Toyota..."
+                            value="${esc(state.discoverMake)}" oninput="LiveUpdatesHub.getState().discoverMake=this.value">
+                        <select id="discoverYearSelect" class="pro-input" dir="ltr" onchange="LiveUpdatesHub.getState().discoverYear=this.value">
+                            ${new2020YearOpts}
+                        </select>
+                        <button type="button" class="btn btn-warning btn-sm" onclick="LiveUpdatesHub.discoverNew2020Cars()">
+                            ${state.discoverLoading ? '⏳ ...' : pick('🌐 جلب الموديلات أونلاين', '🌐 Fetch New Models', '🌐 Rechercher')}
+                        </button>
+                    </div>
+                    <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:8px;">
+                        <input type="text" id="discoverCustomModelInput" class="pro-input" style="flex:1; min-width:190px;" dir="ltr"
+                            placeholder="${pick('أو اكتب موديل جديد يدوياً (مثل: Rafale 2025 / Seal 07)...', 'Or enter custom model (e.g., Rafale 2025 / Seal 07)...', 'Ou saisir modèle (ex: Rafale 2025)...')}">
+                        <button type="button" class="btn btn-success btn-sm" onclick="LiveUpdatesHub.addCustom2020CarFromInputs()">
+                            ${pick('➕ إضافة فورية (2020+)', '➕ Add 2020+ Car', '➕ Ajouter')}
+                        </button>
+                    </div>
+                    ${discoveredHtml}
+                </div>
+
+                <div class="live-upd-grid">
+                    ${merged2020List.map(v => `
+                        <div class="new-gen-2020-card">
+                            <div class="flex-between" style="gap:6px; flex-wrap:wrap;">
+                                <strong style="font-size:0.92rem;">${v.flag || '✨'} ${esc(v.brandName)} — <span style="color:#6ee7b7;">${esc(v.model)}</span></strong>
+                                <span class="new-gen-2020-badge" dir="ltr">✨ ${esc(v.year)} • 2020+</span>
+                            </div>
+                            <div style="font-size:0.78rem; color:#fde68a; margin-top:6px;" dir="ltr">⚡ ${esc(v.engine || 'Hybrid / EV / Turbo')}</div>
+                            <div style="font-size:0.74rem; color:#93c5fd; margin-top:3px;" dir="ltr">🔌 ${esc(v.protocol || 'UDS CAN-FD / DoIP')} (${v.ecuCount || 11} ECUs)</div>
+                            <button type="button" class="btn btn-success btn-xs" style="margin-top:10px; width:100%;" onclick="LiveUpdatesHub.selectSyncedVehicle('${esc(v.id)}')">
+                                ${pick('✅ اختيار وفحص هذه السيارة الآن', '✅ Select & Diagnose This 2020+ Car', '✅ Sélectionner ce véhicule 2020+')}
+                            </button>
+                        </div>
+                    `).join('')}
+                </div>
+            </div>
+        ` : '';
 
         const mapPacks = state.feed.mapUpdates.length ? state.feed.mapUpdates : [
             { id: 'map-africa-2026q2', regionId: 'africa', version: '2026/2027 Q2', sizeGb: 4.8, badge: 'new', titleAr: 'خرائط أفريقيا والمغرب العربي (المغرب، الجزائر، تونس، مصر)', titleEn: 'Africa & Maghreb Maps (Morocco, Algeria, Tunisia, Egypt)', titleFr: 'Cartes Afrique & Maghreb (Maroc, Algérie, Tunisie, Égypte)', units: 'PSA NAC/RT6, Renault MediaNav/R-Link2, VW MIB, Mercedes, BMW, Android iGO' },
@@ -849,6 +1029,7 @@
 
             <div class="upd-filter-tabs">
                 <button type="button" class="region-tab-btn ${state.activeFilter === 'all' ? 'active' : ''}" onclick="LiveUpdatesHub.setFilter('all')">${esc(t('upd_tab_all'))}</button>
+                <button type="button" class="region-tab-btn new-gen-2020-tab ${state.activeFilter === 'new2020' ? 'active' : ''}" onclick="LiveUpdatesHub.setFilter('new2020')">✨ ${pick('سيارات جديدة 2020+', 'New Cars 2020+', 'Voitures 2020+')}</button>
                 <button type="button" class="region-tab-btn ${state.activeFilter === 'maps' ? 'active' : ''}" onclick="LiveUpdatesHub.setFilter('maps')">${esc(t('upd_sec5_maps'))}</button>
                 <button type="button" class="region-tab-btn ${state.activeFilter === 'vehicles' ? 'active' : ''}" onclick="LiveUpdatesHub.setFilter('vehicles')">${esc(t('upd_sec1_vehicles'))}</button>
                 <button type="button" class="region-tab-btn ${state.activeFilter === 'dtcs' ? 'active' : ''}" onclick="LiveUpdatesHub.setFilter('dtcs')">${esc(t('upd_sec2_dtcs'))}</button>
@@ -856,6 +1037,7 @@
                 <button type="button" class="region-tab-btn ${state.activeFilter === 'recalls' ? 'active' : ''}" onclick="LiveUpdatesHub.setFilter('recalls')">${esc(t('upd_sec4_recalls'))}</button>
             </div>
 
+            ${new2020Html}
             ${mapsHtml}
             ${vehiclesHtml}
             ${dtcsHtml}
@@ -905,6 +1087,9 @@
         setAutoUpdateEnabled,
         setChimeEnabled,
         selectSyncedVehicle,
+        discoverNew2020Cars,
+        addDiscoveredCarToDb,
+        addCustom2020CarFromInputs,
         inspectSyncedDtc,
         runSyncedCodingPatch,
         renderHubPage,

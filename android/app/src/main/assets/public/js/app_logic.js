@@ -64,10 +64,50 @@ function openSidebar() {
     syncSidebarBackdrop(true);
 }
 
+function switchInnovationSuite(suite = 'v10') {
+    const clean = ['v7', 'v8', 'v9', 'v10'].includes(suite) ? suite : 'v10';
+    window._activeInnovationSuite = clean;
+    const panels = {
+        v7: document.getElementById('innovationsWorkspace'),
+        v8: document.getElementById('enterpriseWorkspace'),
+        v9: document.getElementById('v9InnovationsWorkspace'),
+        v10: document.getElementById('v10InnovationsWorkspace')
+    };
+    Object.entries(panels).forEach(([k, el]) => {
+        if (el) el.style.display = (k === clean) ? 'block' : 'none';
+    });
+    document.querySelectorAll('#innovationSuiteSwitcher .suite-switch-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.suite === clean);
+    });
+    if (clean === 'v7' && window.AIInnovationsV6) window.AIInnovationsV6.render();
+    else if (clean === 'v8' && window.EnterpriseProHub) window.EnterpriseProHub.render();
+    else if (clean === 'v9' && window.InnovationsV9Pro) window.InnovationsV9Pro.render();
+    else if (clean === 'v10' && window.InnovationsV10Ultra) window.InnovationsV10Ultra.render();
+}
+window.switchInnovationSuite = switchInnovationSuite;
+
 function switchPage(pageName) {
-    let pageId = pageName || 'dashboardPage';
-    if (!pageId.endsWith('Page')) pageId += 'Page';
-    if (pageId === 'homePage') pageId = 'dashboardPage';
+    let rawName = String(pageName || 'dashboardPage').replace(/Page$/, '');
+    if (rawName === 'home') rawName = 'dashboard';
+
+    // Seamless deduplication aliases (24 -> 21 distinct pages!)
+    let targetSuite = null;
+    let scrollToBg = false;
+    if (rawName === 'background') {
+        rawName = 'themes';
+        scrollToBg = true;
+    } else if (rawName === 'enterprise') {
+        rawName = 'innovations';
+        targetSuite = 'v8';
+    } else if (rawName === 'v9innovations') {
+        rawName = 'innovations';
+        targetSuite = 'v9';
+    } else if (rawName === 'v10innovations') {
+        rawName = 'innovations';
+        targetSuite = 'v10';
+    }
+
+    const pageId = rawName + 'Page';
 
     const pages = document.querySelectorAll('.page, section[id$="Page"]');
     pages.forEach(p => {
@@ -75,7 +115,7 @@ function switchPage(pageName) {
         p.classList.remove('active');
     });
 
-    const navId = pageId.replace('Page', '');
+    const navId = rawName;
 
     // 1. Desktop / Drawer Sidebar active state
     document.querySelectorAll('.nav-item').forEach(btn => {
@@ -91,7 +131,7 @@ function switchPage(pageName) {
         }
     });
 
-    // 3. Unified 17-Icon Mobile Bottom Dock active highlight + auto-center scroll
+    // 3. Unified 21-Icon Mobile Bottom Dock active highlight + auto-center scroll
     document.querySelectorAll('#mobileDockTrack .dock-btn').forEach(btn => {
         const isAct = btn.dataset.dock === navId;
         btn.classList.toggle('active', isAct);
@@ -119,8 +159,14 @@ function switchPage(pageName) {
         window.renderEcuModulesPage();
     } else if (navId === 'updates' && window.LiveUpdatesHub) {
         window.LiveUpdatesHub.renderHubPage();
-    } else if ((navId === 'background' || navId === 'themes') && window.BgStudio) {
+    } else if (navId === 'themes' && window.BgStudio) {
         window.BgStudio.renderAllMounts();
+        if (scrollToBg) {
+            setTimeout(() => {
+                const el = document.getElementById('pageBgStudioMount');
+                if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }, 90);
+        }
     } else if (navId === 'bcmkeyless' && window.UniversalBodyKeyless) {
         window.UniversalBodyKeyless.render();
     } else if (navId === 'keyimmo' && window.KeyImmoPro) {
@@ -129,12 +175,8 @@ function switchPage(pageName) {
         window.GearboxProSuite.render();
     } else if (navId === 'maps' && window.WorldMapsCenter) {
         window.WorldMapsCenter.render();
-    } else if (navId === 'innovations' && window.AIInnovationsV6) {
-        window.AIInnovationsV6.render();
-    } else if (navId === 'enterprise' && window.EnterpriseProHub) {
-        window.EnterpriseProHub.render();
-    } else if (navId === 'v9innovations' && window.InnovationsV9Pro) {
-        window.InnovationsV9Pro.render();
+    } else if (navId === 'innovations') {
+        switchInnovationSuite(targetSuite || window._activeInnovationSuite || 'v10');
     } else if (navId === 'security') {
         if (window.WahidSecurityLock) window.WahidSecurityLock.renderAllMounts();
         if (window.WahidOwnerControl) window.WahidOwnerControl.renderOwnerPanel();

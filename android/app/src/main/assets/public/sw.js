@@ -1,4 +1,4 @@
-const CACHE_NAME = 'wahidprodg-v9.0.0';
+const CACHE_NAME = 'wahidprodg-v10.0.0';
 const urlsToCache = [
     './',
     './index.html',
@@ -53,7 +53,8 @@ const urlsToCache = [
     './js/workshop_business_pro.js',
     './js/auto_repair_pro.js',
     './js/key_immo_pro.js',
-    './js/innovations_v9_pro.js'
+    './js/innovations_v9_pro.js',
+    './js/innovations_v10_50.js'
 ];
 
 self.addEventListener('install', event => {

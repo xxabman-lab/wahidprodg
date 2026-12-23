@@ -5,8 +5,8 @@
     <meta charset="UTF-8">
     <meta name="viewport"
         content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">
-    <title>WahidProDG v9.0 Hyper-Pro | 63 AI &amp; Workshop Diagnostic Suite</title>
-    <meta name="description" content="WahidProDG v8.0 Global Enterprise — Full-Stack Cloud & Field OBD-II / UDS / Engine Oil Pro / Gearbox / BCM / 43 AI & Enterprise Workshop Suite">
+    <title>WahidProDG v10.0 Ultra Master | 113 AI &amp; Workshop Suite • 6,700+ DTCs</title>
+    <meta name="description" content="WahidProDG v10.0 Ultra Master — 6,700+ Global DTCs, 113 Exclusive Innovations, 2020+ New Cars Hub, Engine Oil Pro, Gearbox, BCM, Key/IMMO &amp; Cloud Suite">
 
     <!-- PWA Manifest -->
     <link rel="manifest" href="manifest.json?v=8.0">
@@ -55,7 +55,7 @@
     <div id="splash-screen" class="pro-splash">
         <div class="splash-box">
             <img src="logo.png?v=8.0" id="splash-logo" alt="WahidProDG Official">
-            <div class="splash-title">WAHID PRO DG <span>v9.0 HYPER-PRO EDITION</span></div>
+            <div class="splash-title">WAHID PRO DG <span>v10.0 ULTRA MASTER</span></div>
             <div class="splash-bar"><div class="splash-bar-fill"></div></div>
         </div>
     </div>
@@ -84,14 +84,14 @@
                 <img src="logo.png?v=8.0" alt="WahidProDG Official" class="logo-image masked-brand-badge">
                 <div>
                     <h1 id="appTitle">WahidProDG</h1>
-                    <span class="pro-edition-tag" id="sidebarEditionTag" dir="ltr">HYPER-PRO V9.0</span>
+                    <span class="pro-edition-tag" id="sidebarEditionTag" dir="ltr">ULTRA MASTER V10.0</span>
                 </div>
             </div>
             <button type="button" class="close-btn" aria-label="Close Menu">✕</button>
         </div>
 
         <nav class="sidebar-nav">
-            <div class="nav-group-label" data-lang="nav_core">منظومة الفحص الأساسية</div>
+            <div class="nav-group-label" data-lang="nav_core">1. الفحص الأساسي</div>
             <button type="button" class="nav-item active" data-page="dashboard" onclick="switchPage('dashboard')">
                 <span class="nav-icon">📡</span>
                 <span class="nav-text" data-text="dashboard">الاتصال والمحاكي</span>
@@ -120,44 +120,27 @@
                 <span class="nav-icon">📄</span>
                 <span class="nav-text" data-text="reports">تقرير PDF الاحترافي</span>
             </button>
-            <button type="button" class="nav-item nav-item-updates" data-page="updates" onclick="switchPage('updates')">
-                <span class="nav-icon">🌐</span>
-                <span class="nav-text" data-text="updates">مركز التحديثات الحية</span>
-                <span class="nav-live-pill has-new" id="sidebarUpdatesBadge" dir="ltr">NEW</span>
-            </button>
 
-            <div class="nav-group-label" data-lang="nav_adv">وظائف الورش المتقدمة</div>
+            <div class="nav-group-label" data-lang="nav_adv">2. الأنظمة المتخصصة</div>
+            <button type="button" class="nav-item" data-page="modules" onclick="switchPage('modules')">
+                <span class="nav-icon">🔌</span>
+                <span class="nav-text" data-text="modules">وحدات كمبيوتر السيارة</span>
+            </button>
+            <button type="button" class="nav-item" data-page="gearbox" onclick="switchPage('gearbox')">
+                <span class="nav-icon">⚙️</span>
+                <span class="nav-text" data-text="gearbox">علبة السرعة (بواط فيتاس)</span>
+            </button>
             <button type="button" class="nav-item" data-page="bcmkeyless" onclick="switchPage('bcmkeyless')">
                 <span class="nav-icon">🔑</span>
                 <span class="nav-text" data-text="bcmkeyless">البصمة والنوافذ (BCM Pro)</span>
             </button>
             <button type="button" class="nav-item" data-page="keyimmo" onclick="switchPage('keyimmo')">
                 <span class="nav-icon">🗝️</span>
-                <span class="nav-text" data-text="keyimmo">برمجة وفحص المفاتيح (IMMO Pro)</span>
-            </button>
-            <button type="button" class="nav-item" data-page="gearbox" onclick="switchPage('gearbox')">
-                <span class="nav-icon">⚙️</span>
-                <span class="nav-text" data-text="gearbox">علبة السرعة (بواط فيتاس)</span>
-            </button>
-            <button type="button" class="nav-item" data-page="innovations" onclick="switchPage('innovations')">
-                <span class="nav-icon">🚀</span>
-                <span class="nav-text" data-text="innovations">مختبر 13 ابتكار AI (v7)</span>
-            </button>
-            <button type="button" class="nav-item nav-item-ai" data-page="enterprise" onclick="switchPage('enterprise')">
-                <span class="nav-icon">🏢</span>
-                <span class="nav-text" data-text="enterprise">جناح المؤسسات (30 أداة v8.0)</span>
-            </button>
-            <button type="button" class="nav-item nav-item-ai" data-page="v9innovations" onclick="switchPage('v9innovations')">
-                <span class="nav-icon">🌟</span>
-                <span class="nav-text" data-text="v9innovations">20 ابتكار v9.0 Hyper-Pro</span>
-            </button>
-            <button type="button" class="nav-item" data-page="modules" onclick="switchPage('modules')">
-                <span class="nav-icon">🔌</span>
-                <span class="nav-text" data-text="modules">وحدات كمبيوتر السيارة</span>
+                <span class="nav-text" data-text="keyimmo">برمجة المفاتيح (IMMO Pro)</span>
             </button>
             <button type="button" class="nav-item" data-page="coding" onclick="switchPage('coding')">
                 <span class="nav-icon">🛠️</span>
-                <span class="nav-text" data-text="coding">التكويد والبرمجة</span>
+                <span class="nav-text" data-text="coding">التكويد والبرمجة والزيت</span>
             </button>
             <button type="button" class="nav-item" data-page="tests" onclick="switchPage('tests')">
                 <span class="nav-icon">🧪</span>
@@ -171,17 +154,26 @@
                 <span class="nav-icon">📈</span>
                 <span class="nav-text" data-text="datalog">تسجيل البيانات (CSV)</span>
             </button>
+
+            <div class="nav-group-label" data-lang="nav_hub">3. الابتكارات والتحديثات 2020+</div>
+            <button type="button" class="nav-item nav-item-ai" data-page="innovations" onclick="switchPage('innovations')">
+                <span class="nav-icon">🚀</span>
+                <span class="nav-text" data-text="innovations">مختبر 113 ابتكار عالمي</span>
+            </button>
+            <button type="button" class="nav-item nav-item-updates" data-page="updates" onclick="switchPage('updates')">
+                <span class="nav-icon">🌐</span>
+                <span class="nav-text" data-text="updates">التحديثات وسيارات 2020+</span>
+                <span class="nav-live-pill has-new" id="sidebarUpdatesBadge" dir="ltr">NEW</span>
+            </button>
             <button type="button" class="nav-item" data-page="maps" onclick="switchPage('maps')">
                 <span class="nav-icon">🗺️</span>
                 <span class="nav-text" data-text="maps">تحديث الخرائط</span>
             </button>
+
+            <div class="nav-group-label" data-lang="nav_sys">4. المظهر والحماية والإعدادات</div>
             <button type="button" class="nav-item" data-page="themes" onclick="switchPage('themes')">
                 <span class="nav-icon">🎨</span>
-                <span class="nav-text" data-text="themes">تخصيص المظهر</span>
-            </button>
-            <button type="button" class="nav-item" data-page="background" onclick="switchPage('background')">
-                <span class="nav-icon">🖼️</span>
-                <span class="nav-text" data-text="bg_studio_nav">خلفية التطبيق</span>
+                <span class="nav-text" data-text="themes">المظهر والخلفية</span>
             </button>
             <button type="button" class="nav-item" data-page="security" onclick="switchPage('security')">
                 <span class="nav-icon">🔐</span>
@@ -409,16 +401,16 @@
                 <!-- Engine Oil Level & Vidange Decision Summary Card (v7.0) -->
                 <div id="dashboardOilHealthMount" style="margin-bottom:14px;"></div>
 
-                <!-- v7.0 Ultimate Master Quick Tools Ribbon -->
+                <!-- v10.0 Ultra Master Quick Tools Ribbon -->
                 <div class="glass-card" style="padding:10px 12px; margin-bottom:14px; display:flex; gap:8px; flex-wrap:wrap; align-items:center; justify-content:space-between;">
-                    <span style="font-size:0.84rem; font-weight:700; color:#38bdf8;" data-lang="v7_quick_bar">⚡ أدوات Master v7.0 السريعة:</span>
+                    <span style="font-size:0.84rem; font-weight:700; color:#38bdf8;" data-lang="v10_quick_bar">⚡ اختصارات v10.0 السريعة:</span>
                     <div style="display:flex; gap:6px; flex-wrap:wrap;">
-                        <button type="button" class="btn btn-success btn-xs" onclick="switchPage('innovations'); AIInnovationsV6.setTab('pretrip'); WahidMasterExtras.runPreTripSafetyCheck();">✈️ <span data-lang="btn_pretrip_quick">فحص السفر (15ث)</span></button>
-                        <button type="button" class="btn btn-info btn-xs" onclick="WahidMasterExtras.launchNightHud()">🌙 <span data-lang="btn_hud_quick">شاشة HUD الليلية</span></button>
-                        <button type="button" class="btn btn-primary btn-xs" onclick="switchPage('innovations'); AIInnovationsV6.setTab('garage');">🏢 <span data-lang="btn_garage_quick">كراج العملاء CRM</span></button>
-                        <button type="button" class="btn btn-warning btn-xs" onclick="switchPage('coding')">🛢️ <span data-lang="btn_oil_quick">الزيت والفيدونج Pro</span></button>
-                        <button type="button" class="btn btn-glass btn-xs" onclick="switchPage('keyimmo')">🗝️ <span data-lang="btn_keyimmo_quick">برمجة مفاتيح DS5 / IMMO</span></button>
-                        <button type="button" class="btn btn-primary btn-xs" onclick="switchPage('v9innovations')">🌟 <span data-lang="btn_v9_quick">20 ابتكار v9.0</span></button>
+                        <button type="button" class="btn btn-warning btn-xs" onclick="switchPage('innovations'); switchInnovationSuite('v10');">💎 <span>113 ابتكار (v10)</span></button>
+                        <button type="button" class="btn btn-success btn-xs new-gen-2020-tab" onclick="LiveUpdatesHub.openHubSection('new2020')">✨ <span>سيارات 2020+</span></button>
+                        <button type="button" class="btn btn-success btn-xs" onclick="switchPage('innovations'); switchInnovationSuite('v7'); AIInnovationsV6.setTab('pretrip'); WahidMasterExtras.runPreTripSafetyCheck();">✈️ <span data-lang="btn_pretrip_quick">فحص السفر (15ث)</span></button>
+                        <button type="button" class="btn btn-info btn-xs" onclick="WahidMasterExtras.launchNightHud()">🌙 <span data-lang="btn_hud_quick">شاشة HUD</span></button>
+                        <button type="button" class="btn btn-primary btn-xs" onclick="switchPage('coding')">🛢️ <span data-lang="btn_oil_quick">الزيت والفيدونج</span></button>
+                        <button type="button" class="btn btn-glass btn-xs" onclick="switchPage('keyimmo')">🗝️ <span data-lang="btn_keyimmo_quick">مفاتيح IMMO</span></button>
                     </div>
                 </div>
 
@@ -577,10 +569,10 @@
                     <div class="empty-state" data-lang="dtc_ready_prompt">اضغط "بدء الفحص الشامل" لفحص جميع أنظمة السيارة فوراً.</div>
                 </div>
 
-                <!-- Built-in 2,953+ Global DTC Encyclopedia Search -->
+                <!-- Built-in 6,774+ Global DTC Encyclopedia Search -->
                 <div class="glass-card" style="margin-top:20px;">
                     <div class="card-header flex-between" style="flex-wrap:wrap; gap:10px;">
-                        <h3 data-lang="dtc_db_title">📚 موسوعة أكواد الأعطال العالمية (3,100+ كود)</h3>
+                        <h3 data-lang="dtc_db_title">📚 موسوعة أكواد الأعطال العالمية (6,700+ كود)</h3>
                         <div style="display:flex; gap:8px; flex:1; min-width:240px; max-width:460px;">
                             <input type="text" id="dtcEncyclopediaInput" class="pro-input" placeholder="P0300, P0234, C0035, U0100, MAF, Turbo..."
                                    dir="ltr" oninput="searchDtcEncyclopedia(this.value)">
@@ -880,39 +872,14 @@
                 <div class="coding-actions">
                     <button type="button" class="btn btn-primary" onclick="backupCoding()" data-lang="backup">📥 نسخ احتياطي للتكويد</button>
                     <button type="button" class="btn btn-glass" onclick="restoreCoding()" data-lang="restore">📤 استعادة</button>
-                    <button type="button" class="btn btn-warning" onclick="resetAdaptations()" data-lang="reset_adapt">🔄 إعادة ضبط التكيفات</button>
                 </div>
 
-                <div class="coding-section glass-card">
-                    <h3>🪟 UDS Body Actuation — Windows &amp; Central Locking</h3>
-                    <div class="feature-grid">
-                        <div class="feature-card">
-                            <div class="window-controls">
-                                <div class="window-status"><span dir="ltr">🪟 FL:</span><strong id="winFL" class="status-closed">Closed ✓</strong></div>
-                                <div class="window-status"><span dir="ltr">🪟 FR:</span><strong id="winFR" class="status-closed">Closed ✓</strong></div>
-                                <div class="window-status"><span dir="ltr">🪟 RL:</span><strong id="winRL" class="status-closed">Closed ✓</strong></div>
-                                <div class="window-status"><span dir="ltr">🪟 RR:</span><strong id="winRR" class="status-closed">Closed ✓</strong></div>
-                            </div>
-                            <div class="window-actions">
-                                <button type="button" class="btn btn-sm btn-success" onclick="controlWindows('closeAll')">⬆️ Close All</button>
-                                <button type="button" class="btn btn-sm btn-primary" onclick="controlWindows('openAll')">⬇️ Open All</button>
-                            </div>
-                        </div>
-                        <div class="feature-card">
-                            <div class="door-status-grid">
-                                <div class="door-item"><span dir="ltr">🚪 FL:</span><strong id="doorFL" class="locked">Locked 🔒</strong></div>
-                                <div class="door-item"><span dir="ltr">🚪 FR:</span><strong id="doorFR" class="locked">Locked 🔒</strong></div>
-                                <div class="door-item"><span dir="ltr">🚪 RL:</span><strong id="doorRL" class="locked">Locked 🔒</strong></div>
-                                <div class="door-item"><span dir="ltr">🚪 RR:</span><strong id="doorRR" class="locked">Locked 🔒</strong></div>
-                                <div class="door-item"><span dir="ltr">🚗 Trunk:</span><strong id="trunk" class="locked">Locked 🔒</strong></div>
-                            </div>
-                            <div class="door-actions">
-                                <button type="button" class="btn btn-sm btn-danger" onclick="controlDoors('lockAll')">🔒 Lock</button>
-                                <button type="button" class="btn btn-sm btn-success" onclick="controlDoors('unlockAll')">🔓 Unlock</button>
-                                <button type="button" class="btn btn-sm btn-info" onclick="controlDoors('trunk')">🚗 Trunk</button>
-                            </div>
-                        </div>
+                <div class="coding-section glass-card" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+                    <div>
+                        <h3 style="margin:0 0 4px;">🪟🔑 التحكم بالنوافذ والأبواب والبصمة (BCM / Keyless Pro)</h3>
+                        <small style="color:var(--text-gray);">تم توحيد أدوات فتح/إغلاق النوافذ والأبواب وفحص مقبض البصمة في صفحة واحدة منظمة.</small>
                     </div>
+                    <button type="button" class="btn btn-info btn-sm" onclick="switchPage('bcmkeyless')">🔑 فتح البصمة والنوافذ (BCM Pro)</button>
                 </div>
                 <!-- v6.0 Hidden Ready Modules (EPB, ABS Bleed, AdBlue, DPF Soot, Hidden Codings) + TPMS/ADAS/IMMO/SGW -->
                 <div id="codingV6ExtensionsMount"></div>
@@ -1047,9 +1014,6 @@
                             <small dir="ltr">KM (UDS 220103)</small>
                         </div>
                     </div>
-                    <button type="button" class="btn btn-primary" onclick="startMileageCheck()" style="width: 100%; margin-top: 16px;">
-                        <span data-lang="start_mileage_btn">🔍 فحص ومطابقة الـ 4 وحدات الآن</span>
-                    </button>
                     <div id="mileageStatus" style="margin-top: 16px; padding: 14px; border-radius: 10px; text-align: center; display: none;"></div>
                 </div>
             </section>
@@ -1063,9 +1027,9 @@
                 <div id="worldMapsWorkspace"></div>
             </section>
 
-            <!-- ==================== THEMES PAGE ==================== -->
+            <!-- ==================== THEMES & CUSTOM BACKGROUND STUDIO PAGE ==================== -->
             <section class="page page-content" id="themesPage">
-                <h3 style="margin-bottom: 16px;" data-lang="theme_title">🎨 تخصيص ألوان وثيم منصة الفحص</h3>
+                <h3 style="margin-bottom: 16px;" data-lang="theme_title">🎨 تخصيص ألوان وثيم منصة الفحص واستوديو الخلفية</h3>
                 <div class="dashboard-grid">
                     <div class="dash-card glass-card">
                         <div class="card-header"><h3 data-lang="ready_themes">💾 أنماط أجهزة الفحص العالمية</h3></div>
@@ -1087,6 +1051,13 @@
                             <button type="button" class="btn btn-success btn-sm" onclick="saveTheme()">💾 Save Theme</button>
                         </div>
                     </div>
+                </div>
+                <div class="glass-card" style="margin-top:16px; padding:18px;">
+                    <h3 style="margin:0 0 6px; color:#38bdf8;" data-lang="bg_studio_title">🖼️ استوديو خلفية التطبيق (تخصيص بأي صورة)</h3>
+                    <p class="panel-helper-text" style="margin-bottom:12px;" data-lang="bg_studio_sub">
+                        اختر أي صورة من هاتفك أو جهازك مع ضغط ذكي تلقائي وحفظ دائم وطبقة تعتيم وضبابية للحفاظ على وضوح العدادات والأكواد 100%.
+                    </p>
+                    <div id="pageBgStudioMount"></div>
                 </div>
             </section>
 
@@ -1180,7 +1151,10 @@
 
                 <div class="settings-section glass-card">
                     <h3 data-lang="settings_sec_title">🔐 حماية التطبيق برقم سري مرتبط بالإيميل</h3>
-                    <div id="settingsSecurityLockMount"></div>
+                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+                        <p class="panel-helper-text" style="margin:0;">إعدادات القفل بالرقم السري ورمز الاستعادة عبر الإيميل ولوحة المالك الأصلية موحدة في صفحة الحماية.</p>
+                        <button type="button" class="btn btn-primary btn-sm" onclick="switchPage('security')">🔐 فتح صفحة الحماية والتحكم عن بُعد</button>
+                    </div>
                     <div id="settingsMasterShortcutWrap" style="margin-top:12px; display:none;">
                         <button type="button" class="btn btn-info btn-sm" onclick="switchPage('security')" data-lang="open_master_btn">👑 فتح لوحة المالك الأصلية (إصدار النسخ والتحكم عن بُعد)</button>
                     </div>
@@ -1190,8 +1164,8 @@
                     <h3 data-lang="system">⚙️ النظام</h3>
                     <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
                         <button type="button" class="btn btn-glass btn-sm" onclick="clearAllData()" data-lang="clear_data">🗑️ مسح البيانات المحفوظة</button>
-                        <button type="button" class="btn btn-glass btn-sm" onclick="showAbout()" data-lang="about_app">ℹ️ حول WahidProDG v6.1</button>
-                        <button type="button" class="preset-chip" dir="ltr" style="margin-inline-start:auto; opacity:0.65;" onclick="WahidOwnerControl && WahidOwnerControl.openMasterUnlockModal()" title="Edition Verification">Build v6.1.0</button>
+                        <button type="button" class="btn btn-glass btn-sm" onclick="showAbout()" data-lang="about_app">ℹ️ حول WahidProDG v10.0</button>
+                        <button type="button" class="preset-chip" dir="ltr" style="margin-inline-start:auto; opacity:0.75;" onclick="WahidOwnerControl && WahidOwnerControl.openMasterUnlockModal()" title="Edition Verification">Build v10.0.0</button>
                     </div>
                 </div>
             </section>
@@ -1246,19 +1220,6 @@
                 <div id="liveUpdatesWorkspace"></div>
             </section>
 
-            <!-- ==================== 13. CUSTOM APPLICATION BACKGROUND IMAGE STUDIO PAGE ==================== -->
-            <section class="page page-content" id="backgroundPage">
-                <div class="page-title-card pro-panel">
-                    <h2 data-lang="bg_studio_title">🖼️ استوديو خلفية التطبيق (تخصيص بأي صورة)</h2>
-                    <p class="panel-helper-text" data-lang="bg_studio_sub">
-                        اختر أي صورة من هاتفك أو جهازك مع ضغط ذكي تلقائي وحفظ دائم وطبقة تعتيم وضبابية للحفاظ على وضوح العدادات والأكواد 100%.
-                    </p>
-                </div>
-                <div class="glass-card">
-                    <div id="pageBgStudioMount"></div>
-                </div>
-            </section>
-
             <!-- ==================== 14. UNIVERSAL MULTI-BRAND BCM, KEYLESS & COMFORT WINDOW PRO (v6.3) ==================== -->
             <section class="page page-content" id="bcmkeylessPage">
                 <div class="page-title-card pro-panel">
@@ -1286,31 +1247,34 @@
                 <div id="gearboxWorkspace"></div>
             </section>
 
-            <!-- ==================== 15. 13 EXCLUSIVE AI & MASTER WORKSHOP INNOVATIONS HUB ==================== -->
+            <!-- ==================== 15. UNIFIED 113-INNOVATION GLOBAL MASTER HUB (v7 + v8 + v9 + v10) ==================== -->
             <section class="page page-content" id="innovationsPage">
                 <div class="page-title-card pro-panel">
-                    <h2 data-lang="innovations_page_title">🚀 مختبر الابتكارات الحصرية الـ 13 للورش والذكاء الاصطناعي (WAHID PRO DG v8.0)</h2>
-                    <p class="panel-helper-text" data-lang="innovations_page_sub">جواز السيارة المستعملة (QR)، التشخيص الصوتي، الخبير عن بُعد، رادار التنبؤ، جودة الوقود، كاميرا AR، كاشف الكلتش، جدول الصيانة الذكي، فحص السفر (15ث)، كراج CRM، سحب البطارية، وشاشة HUD الليلية.</p>
+                    <h2 data-lang="innovations_page_title">🚀 مختبر 113 ابتكاراً عالمياً للورش والذكاء الاصطناعي (WAHID PRO DG v10.0)</h2>
+                    <p class="panel-helper-text" data-lang="innovations_page_sub">مُجمّع ومنظم بدون تكرار في 4 أجنحة احترافية: 50 ابتكاراً جديداً (v10.0) + 20 (v9.0) + 30 أداة مؤسسات (v8.0) + 13 ابتكار AI (v7.0).</p>
                 </div>
-                <div id="innovationsWorkspace"></div>
-            </section>
-
-            <!-- ==================== 15B. ENTERPRISE PRO SUITE (30 NEW v8.0 TOOLS — 43 TOTAL) ==================== -->
-            <section class="page page-content" id="enterprisePage">
-                <div class="page-title-card pro-panel">
-                    <h2 data-lang="enterprise_page_title">🏢 جناح المؤسسات والورش المتقدم — 30 أداة احترافية (WAHID PRO DG v8.0)</h2>
-                    <p class="panel-helper-text" data-lang="enterprise_page_sub">مختبر الميكانيك (التيربو، البخاخات، التبريد، MAF، السلف، O2، EGR)، ماسح الطبلون والأوامر الصوتية والفواتير PDF، الداينو والفرملة، خزنة الأمان SHA-256 و ECU Vault، وتراخيص SaaS والمزامنة الأوفلاين.</p>
+                <div class="master-suite-switcher" id="innovationSuiteSwitcher">
+                    <button type="button" class="suite-switch-btn suite-v10 active" data-suite="v10" onclick="switchInnovationSuite('v10')">
+                        <span>💎 50 ابتكار v10.0</span>
+                        <small>جديد • بدون تكرار</small>
+                    </button>
+                    <button type="button" class="suite-switch-btn" data-suite="v9" onclick="switchInnovationSuite('v9')">
+                        <span>🌟 20 ابتكار v9.0</span>
+                        <small>Hyper-Pro Lab</small>
+                    </button>
+                    <button type="button" class="suite-switch-btn" data-suite="v8" onclick="switchInnovationSuite('v8')">
+                        <span>🏢 30 أداة v8.0</span>
+                        <small>Enterprise Suite</small>
+                    </button>
+                    <button type="button" class="suite-switch-btn" data-suite="v7" onclick="switchInnovationSuite('v7')">
+                        <span>🚀 13 ابتكار AI v7</span>
+                        <small>Core AI Hub</small>
+                    </button>
                 </div>
-                <div id="enterpriseWorkspace"></div>
-            </section>
-
-            <!-- ==================== 15C. HYPER-PRO v9.0 — 20 NEW INNOVATIONS (63 TOTAL) ==================== -->
-            <section class="page page-content" id="v9innovationsPage">
-                <div class="page-title-card pro-panel">
-                    <h2 data-lang="v9_page_title">🌟 مختبر 20 ابتكاراً جديداً خارقاً — WAHID PRO DG v9.0 Hyper-Pro (63 ميزة إجمالاً)</h2>
-                    <p class="panel-helper-text" data-lang="v9_page_sub">ضغط الأسطوانات النسبي، توقع رماد DPF، تمدد الكاتينة، التيربو/الإنتركولر، مضخة Common-Rail، تموج الدينامو AC/BPGA، خريطة CAN، Start-Stop، حاسبة الفيوز mA، الفحص التقني، شجرة السبب الجذري، الاستدعاءات الحية VIN، مقارنة A/B، الواتساب، وتقييم سرعة قطعة OBD-II.</p>
-                </div>
-                <div id="v9InnovationsWorkspace"></div>
+                <div id="v10InnovationsWorkspace" style="display:block;"></div>
+                <div id="v9InnovationsWorkspace" style="display:none;"></div>
+                <div id="enterpriseWorkspace" style="display:none;"></div>
+                <div id="innovationsWorkspace" style="display:none;"></div>
             </section>
 
             <!-- ==================== 16. APP SECURITY LOCK & ORIGINAL MASTER EDITION CONTROL ==================== -->
@@ -1354,7 +1318,7 @@
         <span class="loading-text" data-lang="loading_lbl">جاري المعالجة...</span>
     </div>
 
-    <!-- Unified 17-Icon Touch-Swipeable Mobile Bottom Dock (100% Desktop Parity) -->
+    <!-- Unified 21-Icon Touch-Swipeable Mobile Bottom Dock (Exact 1:1 Desktop Parity, Zero Duplicates) -->
     <nav class="navbar scroll-fade-shell no-print" id="bottomNavBar" aria-label="All Diagnostic Modules">
         <div class="banner-content mobile-dock-track" id="mobileDockTrack">
             <button type="button" class="dock-btn active" data-dock="dashboard" onclick="switchPage('dashboard')"><span>📡</span><small data-lang="dock_dashboard">السيارة والمحاكي</small></button>
@@ -1364,27 +1328,24 @@
             <button type="button" class="dock-btn" data-dock="battery" onclick="switchPage('battery')"><span>🔋</span><small data-lang="dock_battery">البطارية</small></button>
             <button type="button" class="dock-btn" data-dock="aiadvisor" onclick="switchPage('aiadvisor')"><span>🤖</span><small data-lang="dock_aiadvisor">المساعد AI</small></button>
             <button type="button" class="dock-btn" data-dock="reports" onclick="switchPage('reports')"><span>📄</span><small data-lang="dock_reports">تقرير PDF</small></button>
+            <button type="button" class="dock-btn" data-dock="modules" onclick="switchPage('modules')"><span>🔌</span><small data-lang="dock_modules">وحدات ECU</small></button>
+            <button type="button" class="dock-btn" data-dock="gearbox" onclick="switchPage('gearbox')"><span>⚙️</span><small data-lang="dock_gearbox">بواط فيتاس</small></button>
             <button type="button" class="dock-btn" data-dock="bcmkeyless" onclick="switchPage('bcmkeyless')"><span>🔑</span><small data-lang="dock_bcmkeyless">البصمة BCM</small></button>
             <button type="button" class="dock-btn" data-dock="keyimmo" onclick="switchPage('keyimmo')"><span>🗝️</span><small data-lang="dock_keyimmo">المفاتيح IMMO</small></button>
-            <button type="button" class="dock-btn" data-dock="gearbox" onclick="switchPage('gearbox')"><span>⚙️</span><small data-lang="dock_gearbox">بواط فيتاس</small></button>
-            <button type="button" class="dock-btn" data-dock="innovations" onclick="switchPage('innovations')"><span>🚀</span><small data-lang="dock_innovations">ابتكارات AI</small></button>
-            <button type="button" class="dock-btn" data-dock="enterprise" onclick="switchPage('enterprise')"><span>🏢</span><small data-lang="dock_enterprise">المؤسسات v8</small></button>
-            <button type="button" class="dock-btn" data-dock="v9innovations" onclick="switchPage('v9innovations')"><span>🌟</span><small data-lang="dock_v9innovations">ابتكارات v9</small></button>
-            <button type="button" class="dock-btn" data-dock="modules" onclick="switchPage('modules')"><span>🔌</span><small data-lang="dock_modules">وحدات ECU</small></button>
-            <button type="button" class="dock-btn" data-dock="coding" onclick="switchPage('coding')"><span>🛠️</span><small data-lang="dock_coding">التكويد والضبط</small></button>
+            <button type="button" class="dock-btn" data-dock="coding" onclick="switchPage('coding')"><span>🛠️</span><small data-lang="dock_coding">التكويد والزيت</small></button>
             <button type="button" class="dock-btn" data-dock="tests" onclick="switchPage('tests')"><span>🧪</span><small data-lang="dock_tests">الاختبارات</small></button>
             <button type="button" class="dock-btn" data-dock="mileage" onclick="switchPage('mileage')"><span>🛡️</span><small data-lang="dock_mileage">فحص العداد</small></button>
             <button type="button" class="dock-btn" data-dock="datalog" onclick="switchPage('datalog')"><span>📈</span><small data-lang="dock_datalog">سجل CSV</small></button>
-            <button type="button" class="dock-btn" data-dock="maps" onclick="switchPage('maps')"><span>🗺️</span><small data-lang="dock_maps">الخرائط</small></button>
-            <button type="button" class="dock-btn" data-dock="themes" onclick="switchPage('themes')"><span>🎨</span><small data-lang="dock_themes">المظهر</small></button>
-            <button type="button" class="dock-btn" data-dock="background" onclick="switchPage('background')"><span>🖼️</span><small data-lang="dock_background">الخلفية</small></button>
-            <button type="button" class="dock-btn" data-dock="security" onclick="switchPage('security')"><span>🔐</span><small data-lang="dock_security">الحماية</small></button>
-            <button type="button" class="dock-btn" data-dock="settings" onclick="switchPage('settings')"><span>⚡</span><small data-lang="dock_settings">الإعدادات</small></button>
+            <button type="button" class="dock-btn" data-dock="innovations" onclick="switchPage('innovations')"><span>🚀</span><small data-lang="dock_innovations">113 ابتكار</small></button>
             <button type="button" class="dock-btn dock-btn-updates" data-dock="updates" onclick="switchPage('updates')">
                 <span>🌐</span>
-                <small data-lang="dock_updates">التحديثات</small>
+                <small data-lang="dock_updates">تحديث 2020+</small>
                 <i class="dock-live-dot" id="dockUpdatesDot"></i>
             </button>
+            <button type="button" class="dock-btn" data-dock="maps" onclick="switchPage('maps')"><span>🗺️</span><small data-lang="dock_maps">الخرائط</small></button>
+            <button type="button" class="dock-btn" data-dock="themes" onclick="switchPage('themes')"><span>🎨</span><small data-lang="dock_themes">المظهر</small></button>
+            <button type="button" class="dock-btn" data-dock="security" onclick="switchPage('security')"><span>🔐</span><small data-lang="dock_security">الحماية</small></button>
+            <button type="button" class="dock-btn" data-dock="settings" onclick="switchPage('settings')"><span>⚡</span><small data-lang="dock_settings">الإعدادات</small></button>
         </div>
     </nav>
 
@@ -1396,7 +1357,7 @@
                     <span class="ai-icon">🤖</span>
                     <div>
                         <h3 data-lang="ai_chat_title">خبير التشخيص الذكي Wahid AI</h3>
-                        <span class="ai-status" data-lang="ai_chat_status">متصل ببيانات السيارة • 2,953+ كود</span>
+                        <span class="ai-status" data-lang="ai_chat_status">متصل ببيانات السيارة • 6,700+ كود</span>
                     </div>
                 </div>
                 <button type="button" class="ai-close-btn" onclick="closeWahidAI()">✕</button>
@@ -1532,22 +1493,23 @@
                 <!-- Virtual Car Section -->
                 <div id="virtualSettings" style="display:none;">
                     <div class="conn-input-group">
-                        <label class="conn-label">Cloud Smart Simulator Scenario</label>
+                        <label class="conn-label">Smart Simulator Scenario</label>
                         <select id="modalVirtualScenario" class="conn-input">
-                            <option value="misfire_lean">🔥 Ignition Misfire &amp; Lean O2 (P0300 / P0171)</option>
-                            <option value="healthy">🟢 Healthy Vehicle (0 Faults — 100% Clean)</option>
-                            <option value="turbo_boost">🚀 Turbo Overboost &amp; DPF Soot (P0234 / P2002)</option>
-                            <option value="battery_abs">🔋 Weak Battery &amp; ABS Sensor (C0035 / P0562)</option>
+                            <option value="misfire_lean">🔥 Misfire &amp; Lean O2 (P0300 / P0171)</option>
+                            <option value="healthy">🟢 Healthy Car (0 Faults)</option>
+                            <option value="turbo_boost">🚀 Turbo &amp; DPF (P0234 / P2002)</option>
+                            <option value="battery_abs">🔋 Battery &amp; ABS (C0035 / P0562)</option>
                         </select>
                     </div>
                 </div>
 
-                <!-- Live Hardware & Adapter LED Verification Tool (v8.1) -->
-                <div style="margin-top:10px; padding:10px; border-radius:10px; background:rgba(14,165,233,0.08); border:1px solid rgba(56,189,248,0.3);">
-                    <button type="button" class="btn btn-info btn-sm" style="width:100%;" onclick="runLiveHardwareLedTest()">
-                        ⚡ اختبار القطعة الحقيقية ومصابيح الاتصال الآن (ATZ / ATI / AT RV / 0100)
+                <!-- Live Hardware & Adapter LED Verification Tool (Overflow-Safe Two-Line Design v10.0) -->
+                <div style="margin-top:8px; padding:10px; border-radius:12px; background:rgba(14,165,233,0.09); border:1px solid rgba(56,189,248,0.35); max-width:100%; box-sizing:border-box;">
+                    <button type="button" class="btn btn-info hw-test-btn" onclick="runLiveHardwareLedTest()">
+                        <span class="hw-test-btn-title">⚡ اختبار القطعة الحقيقية ومصابيح الاتصال الآن</span>
+                        <span class="hw-test-btn-sub" dir="ltr">ATZ • ATI • AT RV • 0100</span>
                     </button>
-                    <div id="hwLedTestOutput" style="display:none; margin-top:8px; padding:8px; border-radius:8px; background:#060c18; border:1px solid #1e293b; font-size:0.78rem;"></div>
+                    <div id="hwLedTestOutput" style="display:none; margin-top:8px; padding:8px; border-radius:8px; background:#060c18; border:1px solid #1e293b; font-size:0.78rem; overflow-wrap:anywhere;"></div>
                 </div>
 
                 <!-- Protocol Selector -->
@@ -1636,10 +1598,11 @@
     <script src="js/security_vault_pro.js"></script>
     <script src="js/workshop_business_pro.js"></script>
 
-    <!-- WahidProDG v8.2 / v8.3 / v9.0 Hyper-Pro Auto-Repair, Key/IMMO & 20 New Innovations -->
+    <!-- WahidProDG v8.2 / v8.3 / v9.0 / v10.0 Ultra Master (113 Innovations Total) -->
     <script src="js/auto_repair_pro.js"></script>
     <script src="js/key_immo_pro.js"></script>
     <script src="js/innovations_v9_pro.js"></script>
+    <script src="js/innovations_v10_50.js"></script>
 
     <!-- Main Controller -->
     <script src="app.js"></script>
