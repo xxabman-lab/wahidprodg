@@ -4,7 +4,7 @@ ios/
 .git/
 .github/
 node_modules/
-data/
+/data/
 *.apk
 *.ipa
 *.pdf

@@ -484,6 +484,7 @@ function setLanguage(lang, silent = false) {
     // Re-render ALL v6.0 / v6.1 / v6.3 Pro Workshop dynamic workspaces immediately on language change!
     if (window.UniversalBodyKeyless && typeof UniversalBodyKeyless.render === 'function') UniversalBodyKeyless.render();
     if (window.KeyImmoPro && typeof KeyImmoPro.render === 'function') KeyImmoPro.render();
+    if (window.InnovationsV9Pro && typeof InnovationsV9Pro.render === 'function') InnovationsV9Pro.render();
     if (window.GearboxProSuite && typeof GearboxProSuite.render === 'function') GearboxProSuite.render();
     if (window.AIInnovationsV6) {
         if (typeof AIInnovationsV6.render === 'function') AIInnovationsV6.render();
@@ -529,6 +530,7 @@ function updateBrand() {
     if (window.PIDParser) PIDParser.setBrand(brand);
     if (window.UniversalBodyKeyless && typeof UniversalBodyKeyless.render === 'function') UniversalBodyKeyless.render();
     if (window.KeyImmoPro && typeof KeyImmoPro.render === 'function') KeyImmoPro.render();
+    if (window.InnovationsV9Pro && typeof InnovationsV9Pro.render === 'function') InnovationsV9Pro.render();
     if (window.EngineOilPro && typeof EngineOilPro.renderAllMounts === 'function') EngineOilPro.renderAllMounts();
     if (window.AutoRepairPro && typeof AutoRepairPro.renderAllMounts === 'function') AutoRepairPro.renderAllMounts();
     if (window.EnterpriseProHub && typeof EnterpriseProHub.render === 'function') EnterpriseProHub.render();
@@ -1140,6 +1142,7 @@ async function readVehicleIdentity() {
             renderEcuModulesPage();
             if (window.UniversalBodyKeyless && typeof UniversalBodyKeyless.render === 'function') UniversalBodyKeyless.render();
     if (window.KeyImmoPro && typeof KeyImmoPro.render === 'function') KeyImmoPro.render();
+    if (window.InnovationsV9Pro && typeof InnovationsV9Pro.render === 'function') InnovationsV9Pro.render();
             renderPrintableReportSheet();
             showToast(`🚗 VIN: ${vin} (${window.lastVehicleInfo.brand} ${window.lastVehicleInfo.model})`, 'success');
         }
@@ -1387,6 +1390,7 @@ function applyCurrentVehicleEverywhere() {
     if (window.AIMechanicAdvisor) AIMechanicAdvisor.analyzeAndRender();
     if (window.UniversalBodyKeyless && typeof UniversalBodyKeyless.render === 'function') UniversalBodyKeyless.render();
     if (window.KeyImmoPro && typeof KeyImmoPro.render === 'function') KeyImmoPro.render();
+    if (window.InnovationsV9Pro && typeof InnovationsV9Pro.render === 'function') InnovationsV9Pro.render();
     if (window.EngineOilPro && typeof EngineOilPro.renderAllMounts === 'function') EngineOilPro.renderAllMounts();
     if (window.AutoRepairPro && typeof AutoRepairPro.renderAllMounts === 'function') AutoRepairPro.renderAllMounts();
     if (window.EnterpriseProHub && typeof EnterpriseProHub.render === 'function') EnterpriseProHub.render();

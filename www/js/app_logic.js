@@ -133,6 +133,8 @@ function switchPage(pageName) {
         window.AIInnovationsV6.render();
     } else if (navId === 'enterprise' && window.EnterpriseProHub) {
         window.EnterpriseProHub.render();
+    } else if (navId === 'v9innovations' && window.InnovationsV9Pro) {
+        window.InnovationsV9Pro.render();
     } else if (navId === 'security') {
         if (window.WahidSecurityLock) window.WahidSecurityLock.renderAllMounts();
         if (window.WahidOwnerControl) window.WahidOwnerControl.renderOwnerPanel();

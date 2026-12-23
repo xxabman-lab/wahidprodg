@@ -341,8 +341,9 @@ app.use(express.json({ limit: '2mb' }));
 app.get('/api/health', (req, res) => {
     res.json({
         ok: true,
-        service: 'WahidProDG v6.0 Pro Workshop Cloud & VCI Platform',
-        version: '2026.6.0',
+        service: 'WahidProDG v9.0 Hyper-Pro Cloud & VCI Platform',
+        version: '2026.9.0',
+        innovationsCount: 63,
         cloudHosted: IS_CLOUD,
         environment: process.env.RAILWAY_ENVIRONMENT || process.env.NODE_ENV || 'local',
         dtcCount: Object.keys(dtcDatabase.codes || {}).length,
@@ -459,6 +460,121 @@ app.post('/api/obd/auto-connect', async (req, res) => {
 
 // 6b. Live Global Updates & Auto-Sync Hub Endpoints (/api/updates/check, /feed, /download)
 registerLiveUpdatesRoutes(app, dtcDatabase);
+
+// 6b-v9. Automatic Post-Scan DTC Sync & Selectable Programming Recommendations
+app.post('/api/updates/auto-sync-dtc', (req, res) => {
+    try {
+        const body = req.body || {};
+        const brand = String(body.brand || 'Vehicle').trim();
+        const model = String(body.model || '').trim();
+        const year = String(body.year || '').trim();
+        const dtcs = Array.isArray(body.dtcs) ? body.dtcs.map(c => String(c || '').toUpperCase().trim()).filter(Boolean) : [];
+        const codesObj = dtcDatabase.codes || {};
+
+        const matchedCodes = dtcs.map(code => {
+            const e = codesObj[code];
+            return {
+                code,
+                found: !!e,
+                ar: e ? e.ar : `كود عطل نظام ${code}`,
+                en: e ? e.en : `System Fault Code ${code}`,
+                sev: e ? (e.sev || 'medium') : 'medium',
+                partAr: e ? (e.pAr || '') : '',
+                partEn: e ? (e.pEn || '') : '',
+                price: e ? (e.pr || '$35 - $180') : '$35 - $180',
+                zone: e ? (e.zone || 'engine') : 'engine'
+            };
+        });
+
+        const recSet = new Set(['safe_clear', 'cloud_update']);
+        dtcs.forEach(c => {
+            if (/^(P0562|P0563|B1624|B162C|B1620)/.test(c)) recSet.add('bms_reg');
+            if (/^(P07|P08|P17|U1109|U1209)/.test(c)) recSet.add('tcu_relearn');
+            if (/^(P01|P06|P21)/.test(c)) recSet.add('throttle_adapt');
+            if (/^(C11|C15|U1105)/.test(c)) recSet.add('sas_zero');
+            if (/^(P20|P24|P143|P144|P145)/.test(c)) recSet.add('dpf_check');
+            if (/^(B1422|B1004|B11D8)/.test(c)) recSet.add('comfort_win');
+            if (/^(P15A|P052)/.test(c)) recSet.add('oil_reset');
+        });
+
+        const newPatches = [];
+        if (/citro|peugeot|ds/i.test(brand)) {
+            newPatches.push({ id: 'psa-bsi-safe', titleAr: 'تحديث توجيه PSA BSI2010 الآمن (752/652) ومنع وميض S+*', titleEn: 'PSA BSI2010 Safe CAN Routing (752/652) & AM6 S+* Guard' });
+        }
+        newPatches.push({ id: 'global-v9-db', titleAr: `مزامنة أحدث موسوعة أعطال (${Object.keys(codesObj).length} كود — 2026.9.0)`, titleEn: `Latest DTC Encyclopedia Sync (${Object.keys(codesObj).length} codes — 2026.9.0)` });
+
+        res.json({
+            ok: true,
+            syncedAt: new Date().toISOString(),
+            dbVersion: dtcDatabase.meta?.version || '2026.9.0',
+            totalCodes: Object.keys(codesObj).length,
+            vehicle: `${brand} ${model} ${year}`.trim(),
+            matchedCodes,
+            newPatches,
+            recommendedProgrammings: Array.from(recSet)
+        });
+    } catch (err) {
+        res.status(500).json({ ok: false, error: err.message });
+    }
+});
+
+// 6b-v9. Live VIN Recalls & Factory TSB Proxy (NHTSA Public API + Safe OEM Fallback)
+app.get('/api/recalls/:vin', async (req, res) => {
+    const vin = String(req.params.vin || '').toUpperCase().replace(/[^A-HJ-NPR-Z0-9]/g, '');
+    if (vin.length !== 17) {
+        return res.status(400).json({ ok: false, error: 'Valid 17-character VIN required' });
+    }
+    const parser = getPidParser();
+    const info = parser ? parser.decodeVINInfo(vin) : null;
+    const make = info?.brand || String(req.query.make || 'Vehicle');
+    const model = info?.model || String(req.query.model || '');
+    const year = info?.year && info.year !== '--' ? info.year : String(req.query.year || '2020');
+
+    let recalls = [];
+    let source = 'factory_tsb_fallback';
+    try {
+        if (typeof fetch === 'function' && info && info.brand && info.model) {
+            const ctrl = new AbortController();
+            const tid = setTimeout(() => ctrl.abort(), 5000);
+            const cleanModel = String(model).split('/')[0].trim();
+            const nhtsaUrl = `https://api.nhtsa.gov/recalls/recallsByVehicle?make=${encodeURIComponent(make)}&model=${encodeURIComponent(cleanModel)}&modelYear=${encodeURIComponent(year)}`;
+            const nr = await fetch(nhtsaUrl, { signal: ctrl.signal });
+            clearTimeout(tid);
+            if (nr.ok) {
+                const nj = await nr.json();
+                if (Array.isArray(nj.results) && nj.results.length > 0) {
+                    source = 'nhtsa_live';
+                    recalls = nj.results.slice(0, 12).map(r => ({
+                        id: r.NHTSACampaignNumber || 'NHTSA',
+                        component: r.Component || 'Safety System',
+                        summary: r.Summary || '',
+                        consequence: r.Consequence || '',
+                        remedy: r.Remedy || '',
+                        date: r.ReportReceivedDate || ''
+                    }));
+                }
+            }
+        }
+    } catch (_) {}
+
+    if (recalls.length === 0) {
+        const bLow = make.toLowerCase();
+        if (/citro|peugeot|ds/.test(bLow)) {
+            recalls = [
+                { id: 'TSB-PSA-BPGA', component: 'BPGA Battery Protection Unit (B1624)', summary: 'Intermittent internal main power relay fault causing "Défaut circuit électrique" & gearbox S+* warning on DS5 / 508 / C4.', remedy: 'Load-test 12V battery & alternator (13.8-14.5V); replace BPGA box if B1624 persists.' },
+                { id: 'TSB-PSA-FAP', component: 'AdBlue / Eolys FAP System (P20E8 / P1435)', summary: 'Urea pump pressure drop or depleted Eolys additive pouch triggering emissions countdown.', remedy: 'Check tank pressure, inspect urea injector tip for crystals, reset additive counter after service.' },
+                { id: 'TSB-PSA-AM6', component: 'Aisin AM6 Automatic Gearbox Oil Level', summary: 'Check ATF level strictly at 58–68°C oil temperature window with engine idling in Park.', remedy: 'Verify live ATF temp in Gearbox Pro Suite before adjusting level or resetting oil wear counter.' }
+            ];
+        } else {
+            recalls = [
+                { id: 'TSB-GEN-VOLT', component: '12V Battery & Charging System', summary: 'Always verify battery resting voltage (>=12.4V) and charging voltage (13.8–14.5V) before ECU programming or clearing faults.', remedy: 'Use a stabilized battery maintainer for extended diagnostics.' },
+                { id: 'TSB-GEN-IM', component: 'Emissions I/M Readiness Check', summary: 'Drive cycle required after clearing DTCs before passing periodic technical inspection.', remedy: 'Run the Inspection Pass Simulator in Innovations v9.0.' }
+            ];
+        }
+    }
+
+    res.json({ ok: true, vin, vehicle: { brand: make, model, year }, source, count: recalls.length, recalls });
+});
 
 // 6c. WahidProDG v6.0 Pro Workshop Cloud Services (Security OTP, Owner Kill-Switch, World Maps, Passport QR, Remote Mechanic)
 let v6WsHandlers = null;

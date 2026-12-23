@@ -426,7 +426,12 @@ const BASE_EN = {
     dock_keyimmo: 'Keys IMMO',
     btn_keyimmo_quick: 'DS5 Key & IMMO Pro',
     keyimmo_page_title: '🗝️ Key Programming, Remote Sync & IMMO Pro (DS5 2012 & All Brands)',
-    keyimmo_page_sub: 'Read paired keys & BSI/IMMO status, learn new keys with OEM Security PIN, non-destructive Citroën DS5 2012 remote re-sync wizard, and 112-brand transponder matrix.'
+    keyimmo_page_sub: 'Read paired keys & BSI/IMMO status, learn new keys with OEM Security PIN, non-destructive Citroën DS5 2012 remote re-sync wizard, and 112-brand transponder matrix.',
+    v9innovations: '20 v9.0 Hyper-Pro Innovations',
+    dock_v9innovations: 'v9 Pro Lab',
+    btn_v9_quick: '20 v9.0 Tools',
+    v9_page_title: '🌟 WAHID PRO DG v9.0 Hyper-Pro — 20 New Innovations (63 Total)',
+    v9_page_sub: 'Relative compression, DPF ash forecast, timing stretch, turbo/intercooler lab, common-rail pump, AC ripple/BPGA, CAN heatmap, Start-Stop, fuse mA calc, inspection pass, root-cause graph, live VIN recalls, A/B delta, WhatsApp card & VCI speed benchmark.'
 };
 
 const FULL_AR = {
@@ -829,7 +834,12 @@ const FULL_AR = {
     dock_keyimmo: 'المفاتيح IMMO',
     btn_keyimmo_quick: 'برمجة مفاتيح DS5 / IMMO',
     keyimmo_page_title: '🗝️ برمجة المفاتيح ومزامنة ريموت البصمة وفحص الإيموبلايزر (DS5 2012 & All Brands)',
-    keyimmo_page_sub: 'قراءة عدد المفاتيح وحالة BSI/IMMO، برمجة مفتاح جديد عبر كود الأمان PIN، ومعالج مزامنة ريموت Citroën DS5 2012 بدون حذف المفاتيح، بالإضافة لجدول شرائح 112 ماركة.'
+    keyimmo_page_sub: 'قراءة عدد المفاتيح وحالة BSI/IMMO، برمجة مفتاح جديد عبر كود الأمان PIN، ومعالج مزامنة ريموت Citroën DS5 2012 بدون حذف المفاتيح، بالإضافة لجدول شرائح 112 ماركة.',
+    v9innovations: '20 ابتكار v9.0 Hyper-Pro',
+    dock_v9innovations: 'ابتكارات v9',
+    btn_v9_quick: '20 ابتكار v9.0',
+    v9_page_title: '🌟 مختبر 20 ابتكاراً جديداً خارقاً — WAHID PRO DG v9.0 Hyper-Pro (63 ميزة إجمالاً)',
+    v9_page_sub: 'ضغط الأسطوانات النسبي، توقع رماد DPF، تمدد الكاتينة، التيربو/الإنتركولر، مضخة Common-Rail، تموج الدينامو AC/BPGA، خريطة CAN، Start-Stop، حاسبة الفيوز mA، الفحص التقني، شجرة السبب الجذري، الاستدعاءات الحية VIN، مقارنة A/B، الواتساب، وتقييم سرعة قطعة OBD-II.'
 };
 
 // 100% Complete Native Automotive French Pack (ZERO English/Arabic leftovers)
@@ -1233,7 +1243,12 @@ const FULL_FR = {
     dock_keyimmo: 'Clés IMMO',
     btn_keyimmo_quick: 'Clé & IMMO DS5',
     keyimmo_page_title: '🗝️ Programmation Clés, Resynchro Télécommande & IMMO Pro (DS5 2012 & Toutes Marques)',
-    keyimmo_page_sub: 'Lisez le nombre de clés et l’état BSI/IMMO, programmez une clé avec code PIN, resynchronisez la télécommande DS5 2012 sans effacement, et consultez la matrice 112 marques.'
+    keyimmo_page_sub: 'Lisez le nombre de clés et l’état BSI/IMMO, programmez une clé avec code PIN, resynchronisez la télécommande DS5 2012 sans effacement, et consultez la matrice 112 marques.',
+    v9innovations: '20 Innovations v9.0 Hyper-Pro',
+    dock_v9innovations: 'Labo v9 Pro',
+    btn_v9_quick: '20 Outils v9.0',
+    v9_page_title: '🌟 WAHID PRO DG v9.0 Hyper-Pro — 20 Nouvelles Innovations (63 Total)',
+    v9_page_sub: 'Compression relative, prévision cendre FAP, calage VVT, labo turbo/intercooler, pompe Common-Rail, ondulation AC/BPGA, carte CAN, Start-Stop, calcul fusible mA, simulateur CT, graphe cause racine, rappels VIN live, comparateur A/B, WhatsApp & test VCI.'
 };
 
 const LANG_PACKS = {
