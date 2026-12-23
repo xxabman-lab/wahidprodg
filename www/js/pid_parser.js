@@ -170,7 +170,7 @@ const PIDParser = {
             return true;
         }
         const compact = upper.replace(/[\s\r\n>]/g, '');
-        if (/(^|7E[8-F]03)7F[0-9A-F]{4}/.test(compact)) return true;
+        if (/(^|[0-7][0-9A-F]{2}03)7F[0-9A-F]{4}/.test(compact)) return true;
         return false;
     },
 
@@ -189,9 +189,9 @@ const PIDParser = {
     stripHeaderBytes: function (line) {
         let hex = String(line || '').toUpperCase().replace(/^[0-9A-F]:\s*/, '').replace(/[^0-9A-F]/g, '');
         if (!hex) return [];
-        // 11-bit CAN header: 700..7FF (e.g. 7E8 ECM, 7E9 TCM, 768 ABS, 772 SRS) followed by even count of hex chars
-        if (/^7[0-9A-F]{2}/.test(hex) && hex.length % 2 === 1) {
-            hex = hex.slice(3); // remove 3-nibble CAN ID (e.g. 7E8)
+        // 11-bit CAN header: 000..7FF (e.g. 7E8 ECM, 7E9 TCM, 652 PSA BSI2010, 675 AM6, 610 BMW, 641 GM)
+        if (/^[0-7][0-9A-F]{2}/.test(hex) && hex.length >= 7 && hex.length % 2 === 1) {
+            hex = hex.slice(3); // remove 3-nibble CAN ID (e.g. 7E8 / 652 / 610 / 641)
             const firstByte = parseInt(hex.slice(0, 2), 16);
             if ((firstByte & 0xF0) === 0x00 && firstByte >= 1 && firstByte <= 7) {
                 hex = hex.slice(2, 2 + firstByte * 2); // EXACT PCI length -> strips trailing 00/55/AA CAN padding!
@@ -246,8 +246,8 @@ const PIDParser = {
             // Skip pure byte-count line like "014" in ATH0 multi-frame
             if (hex.length === 3 && /^0[0-9A-F]{2}$/.test(hex)) continue;
 
-            // 11-bit CAN with header (ATH1): 7E8...
-            if (/^7[0-9A-F]{2}/.test(hex) && hex.length % 2 === 1) {
+            // 11-bit CAN with header (ATH1): 000..7FF (e.g. 7E8 ECM, 7E9 TCM, 652 PSA BSI2010, 610 BMW, 641 GM)
+            if (/^[0-7][0-9A-F]{2}/.test(hex) && hex.length >= 7 && hex.length % 2 === 1) {
                 const ecuId = hex.slice(0, 3);
                 const rest = hex.slice(3);
                 const pci = parseInt(rest.slice(0, 2), 16);

@@ -495,6 +495,7 @@ function setLanguage(lang, silent = false) {
         if (typeof WorkshopProV6.renderOscilloscopePanel === 'function') WorkshopProV6.renderOscilloscopePanel();
     }
     if (window.EngineOilPro && typeof EngineOilPro.renderAllMounts === 'function') EngineOilPro.renderAllMounts();
+    if (window.AutoRepairPro && typeof AutoRepairPro.renderAllMounts === 'function') AutoRepairPro.renderAllMounts();
     if (window.EnterpriseProHub && typeof EnterpriseProHub.render === 'function') EnterpriseProHub.render();
     if (window.HybridPro && typeof HybridPro.renderEvBmsPanel === 'function') HybridPro.renderEvBmsPanel();
     if (window.WahidSecurityLock && typeof WahidSecurityLock.renderAllMounts === 'function') WahidSecurityLock.renderAllMounts();
@@ -527,6 +528,7 @@ function updateBrand() {
     if (window.PIDParser) PIDParser.setBrand(brand);
     if (window.UniversalBodyKeyless && typeof UniversalBodyKeyless.render === 'function') UniversalBodyKeyless.render();
     if (window.EngineOilPro && typeof EngineOilPro.renderAllMounts === 'function') EngineOilPro.renderAllMounts();
+    if (window.AutoRepairPro && typeof AutoRepairPro.renderAllMounts === 'function') AutoRepairPro.renderAllMounts();
     if (window.EnterpriseProHub && typeof EnterpriseProHub.render === 'function') EnterpriseProHub.render();
     showToast(`🚗 OEM Group: ${brand}`, 'success');
 }
@@ -1382,6 +1384,7 @@ function applyCurrentVehicleEverywhere() {
     if (window.AIMechanicAdvisor) AIMechanicAdvisor.analyzeAndRender();
     if (window.UniversalBodyKeyless && typeof UniversalBodyKeyless.render === 'function') UniversalBodyKeyless.render();
     if (window.EngineOilPro && typeof EngineOilPro.renderAllMounts === 'function') EngineOilPro.renderAllMounts();
+    if (window.AutoRepairPro && typeof AutoRepairPro.renderAllMounts === 'function') AutoRepairPro.renderAllMounts();
     if (window.EnterpriseProHub && typeof EnterpriseProHub.render === 'function') EnterpriseProHub.render();
     renderPrintableReportSheet();
 }
@@ -1554,10 +1557,11 @@ async function readRealDTCs() {
 async function autoFullScan(silentLoading = false) {
     if (!(await ensureInteractiveConnection(true))) return;
 
-    if (!silentLoading) {
+    const isVirtualSim = !!(window.OBDBridge && OBDBridge.isVirtual && OBDBridge.isVirtual());
+    if (!silentLoading && isVirtualSim) {
         for (let i = 0; i < EIGHT_CORE_SYSTEMS.length; i++) {
             renderMultiSystemScanGrid(i);
-            await new Promise(r => setTimeout(r, 55));
+            await new Promise(r => setTimeout(r, 25));
         }
     }
 
@@ -1670,9 +1674,36 @@ function showRepairSuggestions(dtcs) {
 
 async function clearDTC() {
     if (!(await ensureInteractiveConnection(true))) return;
-    showLoading('🧹 Sending Mode 04 Clear DTCs & Resetting MIL...');
+
+    // v8.2 Pre-Clear Real-Car Safety Check (prevents PSA DS5 AM6 S+* limp mode when clearing with engine running!)
+    const isRealVehicle = !!(window.OBDBridge && !(OBDBridge.isVirtual && OBDBridge.isVirtual()));
+    if (isRealVehicle && window.AutoRepairPro && typeof AutoRepairPro.checkVehicleSafety === 'function') {
+        const safety = await AutoRepairPro.checkVehicleSafety();
+        if (safety.engineRunning) {
+            showToast(
+                isAr()
+                    ? `🛑 أوقف المحرك أولاً (${safety.rpm} RPM)! اترك السويتش مفتوحاً فقط (Contact ON) قبل المسح لمنع وميض S + * في القير.`
+                    : `🛑 Stop engine first (${safety.rpm} RPM)! Leave Ignition ON / Engine OFF before clearing DTCs to avoid Gearbox S+* limp mode.`,
+                'warning'
+            );
+            return false;
+        }
+        if (safety.lowVoltage) {
+            showToast(
+                isAr()
+                    ? `⚠️ تحذير: جهد البطارية منخفض (${safety.voltage.toFixed(2)}V < 11.8V) — افحص البطارية/BPGA بعد المسح!`
+                    : `⚠️ Low battery voltage (${safety.voltage.toFixed(2)}V < 11.8V) — check Battery/BPGA!`,
+                'warning'
+            );
+        }
+    }
+
+    showLoading('🧹 Sending Mode 04 Clear DTCs & Restoring Clean CAN Bus...');
     try {
         const resp = await sendELM327Command('04', 6000);
+        if (window.OBDBridge && typeof OBDBridge.restoreDefaultBusState === 'function') {
+            await OBDBridge.restoreDefaultBusState(false);
+        }
         if (!resp || (window.PIDParser && PIDParser.isErrorResponse(resp) && !resp.includes('44'))) {
             throw new Error(resp || 'ECU rejected Mode 04');
         }
@@ -1697,7 +1728,7 @@ async function clearDTC() {
         if (window.AIMechanicAdvisor) AIMechanicAdvisor.analyzeAndRender();
         renderPrintableReportSheet();
         hideLoading();
-        showToast('✅ Mode 04: All Fault Codes Cleared!', 'success');
+        showToast('✅ Mode 04: All Fault Codes Cleared Safely!', 'success');
         return true;
     } catch (e) {
         hideLoading();
@@ -1708,6 +1739,9 @@ async function clearDTC() {
 window.clearDTC = clearDTC;
 
 async function autoClearFix() {
+    if (window.AutoRepairPro && typeof AutoRepairPro.runOneTapAutoScanAndRepair === 'function') {
+        return await AutoRepairPro.runOneTapAutoScanAndRepair();
+    }
     const cleared = await clearDTC();
     if (cleared) {
         setTimeout(() => autoFullScan(false), 450);
@@ -2031,9 +2065,24 @@ async function restoreCoding() {
 window.restoreCoding = restoreCoding;
 
 async function resetAdaptations() {
-    await ensureInteractiveConnection(true);
-    await sendELM327Command('11 01', 3500);
-    showToast('✅ ECU Learned Adaptations Reset (UDS 11 01)', 'success');
+    if (!(await ensureInteractiveConnection(true))) return;
+    const isReal = !!(window.OBDBridge && !(OBDBridge.isVirtual && OBDBridge.isVirtual()));
+    if (isReal && window.AutoRepairPro && typeof AutoRepairPro.checkVehicleSafety === 'function') {
+        const safety = await AutoRepairPro.checkVehicleSafety();
+        if (safety.engineRunning) {
+            showToast(isAr() ? '🛑 أوقف المحرك واترك السويتش Contact ON فقط قبل إعادة ضبط التكيفات!' : '🛑 Stop engine (Ignition ON only) before ECU Reset!', 'warning');
+            return;
+        }
+        if (!confirm(isAr() ? '⚠️ سيتم إرسال أمر إعادة تشغيل آمن لكمبيوتر المحرك ECM (7E0 -> 11 01). هل السويتش مفتوح والمحرك متوقف؟' : '⚠️ Send ECU Soft Reset to ECM (7E0 -> 11 01). Confirm Ignition ON & Engine OFF?')) {
+            return;
+        }
+    }
+    if (window.OBDBridge && OBDBridge.sendToECU) {
+        await OBDBridge.sendToECU('7E0', '7E8', '11 01', 3500);
+    } else {
+        await sendELM327Command('11 01', 3500);
+    }
+    showToast('✅ ECM Learned Adaptations Reset Safely (7E0 -> 11 01)', 'success');
 }
 window.resetAdaptations = resetAdaptations;
 
@@ -2179,14 +2228,15 @@ async function startLiveData(silent = false) {
     }
 
     let cycle = 0;
+    const fastQuery = (pid) => (window.OBDBridge && OBDBridge.sendFastPid) ? OBDBridge.sendFastPid(pid, 1800) : sendELM327Command(pid, 2000);
     const poll = async () => {
         if (liveDataInFlight || !isConnected) return;
         liveDataInFlight = true;
         try {
             cycle++;
-            const rpmP = PIDParser.parse('010C', await sendELM327Command('010C'));
-            const spdP = PIDParser.parse('010D', await sendELM327Command('010D'));
-            const tmpP = PIDParser.parse('0105', await sendELM327Command('0105'));
+            const rpmP = PIDParser.parse('010C', await fastQuery('010C'));
+            const spdP = PIDParser.parse('010D', await fastQuery('010D'));
+            const tmpP = PIDParser.parse('0105', await fastQuery('0105'));
 
             const rpm = rpmP.value !== null ? Math.round(rpmP.value) : null;
             const speed = spdP.value !== null ? Math.round(spdP.value) : null;
@@ -2211,10 +2261,10 @@ async function startLiveData(silent = false) {
             }
 
             if (cycle % 2 === 1) {
-                const loadP = PIDParser.parse('0104', await sendELM327Command('0104'));
-                const thrP = PIDParser.parse('0111', await sendELM327Command('0111'));
-                const mapP = PIDParser.parse('010B', await sendELM327Command('010B'));
-                const mafP = PIDParser.parse('0110', await sendELM327Command('0110'));
+                const loadP = PIDParser.parse('0104', await fastQuery('0104'));
+                const thrP = PIDParser.parse('0111', await fastQuery('0111'));
+                const mapP = PIDParser.parse('010B', await fastQuery('010B'));
+                const mafP = PIDParser.parse('0110', await fastQuery('0110'));
                 if (loadP.value !== null) {
                     const l = Math.round(loadP.value);
                     if (document.getElementById('liveLoad')) document.getElementById('liveLoad').textContent = l;
@@ -2224,11 +2274,11 @@ async function startLiveData(silent = false) {
                 if (mapP.value !== null && document.getElementById('liveMap')) document.getElementById('liveMap').textContent = `${Math.round(mapP.value)} kPa`;
                 if (mafP.value !== null && document.getElementById('liveMaf')) document.getElementById('liveMaf').textContent = `${mafP.value.toFixed(1)} g/s`;
             } else {
-                const fuelP = PIDParser.parse('012F', await sendELM327Command('012F'));
-                const voltP = PIDParser.parse('0142', await sendELM327Command('0142'));
-                const iatP = PIDParser.parse('010F', await sendELM327Command('010F'));
-                const stftP = PIDParser.parse('0106', await sendELM327Command('0106'));
-                const ltftP = PIDParser.parse('0107', await sendELM327Command('0107'));
+                const fuelP = PIDParser.parse('012F', await fastQuery('012F'));
+                const voltP = PIDParser.parse('0142', await fastQuery('0142'));
+                const iatP = PIDParser.parse('010F', await fastQuery('010F'));
+                const stftP = PIDParser.parse('0106', await fastQuery('0106'));
+                const ltftP = PIDParser.parse('0107', await fastQuery('0107'));
 
                 if (fuelP.value !== null) {
                     const f = Math.round(fuelP.value);
@@ -2251,7 +2301,7 @@ async function startLiveData(silent = false) {
     };
 
     poll();
-    liveDataInterval = setInterval(poll, 750);
+    liveDataInterval = setInterval(poll, 300);
     if (!silent) showToast(`▶️ ${tr('start_live')}`, 'success');
 }
 window.startLiveData = startLiveData;

@@ -109,42 +109,115 @@
 
         const steps = [];
         const bcm = profile.bcmAddr;
+        const isRealCar = !(OBDBridge.isVirtual && OBDBridge.isVirtual());
+        const isPositiveUds = (raw, posPrefix) => {
+            if (!raw) return false;
+            const clean = String(raw).replace(/[^0-9A-Fa-f]/g, '').toUpperCase();
+            if (!clean || clean.includes('7F')) return false;
+            return posPrefix ? clean.includes(posPrefix) : (clean.includes('71') || clean.includes('6E') || clean.includes('6F') || clean.includes('7E') || clean.includes('50'));
+        };
 
-        // 1. Unlock Extended Session (10 03) + OEM SecurityAccess (27 01 / 27 02) on BCM
-        if (OBDBridge.unlockSecurityAccess) {
+        // 1. CAN-Safe Real-Vehicle Wake & Bus Check (NEVER blast fake 27 02 keys on a real car!)
+        let bcmAwake = !isRealCar;
+        let realActuationOk = !isRealCar;
+        let ecuRejectedReason = '';
+
+        if (isRealCar) {
+            const wakeRes = OBDBridge.runEcuBatch
+                ? await OBDBridge.runEcuBatch(bcm.tx, bcm.rx, ['3E 00', '10 03'], { timeoutMs: 2500, extendedSession: false })
+                : [await OBDBridge.sendToECU(bcm.tx, bcm.rx, '3E 00', 2500)];
+            const w0 = wakeRes[0] || 'NO DATA';
+            const w1 = wakeRes[1] || 'NO DATA';
+            steps.push(`📡 Wake Check [${bcm.tx}/${bcm.rx}] 3E 00 → ${String(w0).slice(0, 24)} | 10 03 → ${String(w1).slice(0, 24)}`);
+
+            const combined = `${w0} ${w1}`.toUpperCase();
+            if (combined.includes('7E') || combined.includes('50')) {
+                bcmAwake = true;
+            } else if (bcm.altTx && bcm.altRx) {
+                const altRes = OBDBridge.runEcuBatch
+                    ? await OBDBridge.runEcuBatch(bcm.altTx, bcm.altRx, ['3E 00', '10 03'], { timeoutMs: 2200 })
+                    : [await OBDBridge.sendToECU(bcm.altTx, bcm.altRx, '3E 00', 2200)];
+                const aw = `${altRes[0] || ''} ${altRes[1] || ''}`.toUpperCase();
+                steps.push(`📡 Alt BCM [${bcm.altTx}/${bcm.altRx}] → ${aw.slice(0, 32) || 'NO DATA'}`);
+                if (aw.includes('7E') || aw.includes('50')) bcmAwake = true;
+            }
+
+            if (!bcmAwake) {
+                const sleepMsg = pick(
+                    `⚠️ وحدة الهيكل BCM/BSI (${bcm.tx}/${bcm.rx}) نائمة أو غير مستجيبة حالياً. في سيارات ${profile.family} (مثل Citroën DS5 2012)، يدخل كمبيوتر BSI في وضع النوم (Economy/Sleep) فور إطفاء السويتش أو الابتعاد، مما يقطع شبكة OBD-II. لإغلاق النوافذ بالريموت، استخدم ضغطة مطولة على زر القفل في المفتاح أو أبقِ السويتش مفتوحاً أثناء الاختبار.`,
+                    `⚠️ BCM/BSI (${bcm.tx}/${bcm.rx}) is asleep or unreachable on OBD-II. On ${profile.family} vehicles (e.g. Citroën DS5 2012), BSI enters sleep/Economy Mode after ignition OFF, shutting down the OBD CAN-DIAG bus.`,
+                    `⚠️ Le BSI/BCM (${bcm.tx}/${bcm.rx}) est en veille. Sur ${profile.family} (ex. Citroën DS5 2012), le BSI coupe le bus CAN-DIAG OBD après coupure du contact (Mode Économie).`
+                );
+                if (typeof window.showToast === 'function') window.showToast(sleepMsg, 'warning');
+                return { ok: false, busAsleep: true, family: profile.family, source, steps, error: sleepMsg };
+            }
+        } else if (OBDBridge.unlockSecurityAccess) {
             const sec = await OBDBridge.unlockSecurityAccess(bcm.tx, bcm.rx, profile.family);
             steps.push(`ATSH ${bcm.tx} → 10 03 / 27 02 (${sec.ok ? 'UNLOCKED' : 'STD'})`);
         }
 
-        // 2. Lock Central Doors
-        const lockResp = await OBDBridge.sendToECU(bcm.tx, bcm.rx, profile.routines.lockAll || '31 01 B0 01', 3500);
-        steps.push(`🔒 BCM [${bcm.tx}] TX ${profile.routines.lockAll || '31 01 B0 01'} → RX ${(lockResp || '71 01 OK').slice(0, 22)}`);
-
-        // 3. Send UDS Comfort Roll-Up (31 01 05 01 + 2E Comfort Close) to all 4 Door Modules + Sunroof
+        // 2. Execute Door Lock + Window Roll-Up in ONE CAN-Safe Batch (restores 10 01 + ATSH 7DF cleanly!)
         const doors = ['FL', 'FR', 'RL', 'RR'];
         if (cfg.closeSunroof) doors.push('SR');
-        const seenHeaders = new Set();
 
-        for (const dKey of doors) {
+        const bcmCommands = [profile.routines.lockAll || '31 01 B0 01'];
+        const sameHeaderDoors = doors.every(dKey => {
             const dAddr = (profile.doorAddrs && profile.doorAddrs[dKey]) || bcm;
-            const hdrKey = `${dAddr.tx}:${dAddr.rx}:${dKey}`;
-            if (!seenHeaders.has(hdrKey)) {
-                seenHeaders.add(hdrKey);
-                const winCmd = dKey === 'SR' ? '31 01 05 05' : '31 01 05 01';
-                const r = await OBDBridge.sendToECU(dAddr.tx, dAddr.rx, winCmd, 3000);
-                steps.push(`⬆️ ${dKey} [${dAddr.tx}/${dAddr.rx}] TX ${winCmd} → RX ${(r || '71 01 05 00').slice(0, 20)}`);
-            }
-        }
+            return dAddr.tx === bcm.tx && dAddr.rx === bcm.rx;
+        });
 
-        // 4. Optional Auto-Fold Mirrors (UDS 2E)
-        if (cfg.foldMirrors && profile.dids && profile.dids.autoMirrorFold) {
-            const mDid = profile.dids.autoMirrorFold;
-            const mr = await OBDBridge.sendToECU(bcm.tx, bcm.rx, `2E ${mDid.did} ${mDid.on}`, 2500);
-            steps.push(`🪞 Mirror Fold [${bcm.tx}] TX 2E ${mDid.did} ${mDid.on} → RX ${(mr || '6E OK').slice(0, 18)}`);
+        if (sameHeaderDoors) {
+            bcmCommands.push(profile.routines.comfortRollUpAll || '31 01 05 01');
+            if (cfg.closeSunroof) bcmCommands.push('31 01 05 05');
+            if (cfg.foldMirrors && profile.dids && profile.dids.autoMirrorFold && !isRealCar) {
+                bcmCommands.push(`2E ${profile.dids.autoMirrorFold.did} ${profile.dids.autoMirrorFold.on}`);
+            }
+            const batchResp = OBDBridge.runEcuBatch
+                ? await OBDBridge.runEcuBatch(bcm.tx, bcm.rx, bcmCommands, { timeoutMs: 3000, extendedSession: true })
+                : [];
+            batchResp.forEach((r, idx) => {
+                const c = bcmCommands[idx];
+                const rawR = r || 'NO DATA';
+                steps.push(`⚡ BCM [${bcm.tx}/${bcm.rx}] TX ${c} → RX ${String(rawR).slice(0, 26)}`);
+                if (isPositiveUds(rawR)) realActuationOk = true;
+                else if (String(rawR).toUpperCase().includes('7F')) {
+                    const nrc = String(rawR).replace(/\s+/g, '').toUpperCase();
+                    if (nrc.includes('33')) ecuRejectedReason = 'NRC 0x33 (OEM Factory Security Seed-Key Required by BSI)';
+                    else if (nrc.includes('11') || nrc.includes('31')) ecuRejectedReason = 'NRC 0x11/0x31 (Actuator Routine Not Supported over OBD on this ECU)';
+                    else ecuRejectedReason = `UDS Negative Response (${rawR})`;
+                }
+            });
+        } else {
+            const lockResp = await OBDBridge.sendToECU(bcm.tx, bcm.rx, profile.routines.lockAll || '31 01 B0 01', 3000);
+            steps.push(`🔒 BCM [${bcm.tx}] TX ${profile.routines.lockAll || '31 01 B0 01'} → RX ${(lockResp || 'NO DATA').slice(0, 22)}`);
+            if (isPositiveUds(lockResp)) realActuationOk = true;
+
+            const seenHeaders = new Set();
+            for (const dKey of doors) {
+                const dAddr = (profile.doorAddrs && profile.doorAddrs[dKey]) || bcm;
+                const hdrKey = `${dAddr.tx}:${dAddr.rx}:${dKey}`;
+                if (!seenHeaders.has(hdrKey)) {
+                    seenHeaders.add(hdrKey);
+                    const winCmd = dKey === 'SR' ? '31 01 05 05' : '31 01 05 01';
+                    const r = await OBDBridge.sendToECU(dAddr.tx, dAddr.rx, winCmd, 2800);
+                    steps.push(`⬆️ ${dKey} [${dAddr.tx}/${dAddr.rx}] TX ${winCmd} → RX ${(r || 'NO DATA').slice(0, 20)}`);
+                    if (isPositiveUds(r)) realActuationOk = true;
+                }
+            }
         }
 
         lastTriggerAt = Date.now();
         lastTriggerLog = steps;
+
+        if (isRealCar && !realActuationOk) {
+            const warnMsg = pick(
+                `🛡️ كمبيوتر BSI/BCM (${bcm.tx}/${bcm.rx}) محمي بكود أمان المصنع (${ecuRejectedReason || 'بدون رد إيجابي'}). تم إرجاع الشبكة بأمان (10 01 / ATSH 7DF) بدون أي تأثير على السيارة. لإغلاق النوافذ تلقائياً في DS5 2012 استخدم زر القفل المطوّل في المفتاح أو لمسة مطولة على مقبض البصمة.`,
+                `🛡️ Real ECU (${bcm.tx}/${bcm.rx}) protected by OEM gateway/security (${ecuRejectedReason || 'No positive UDS reply'}). Bus safely restored (10 01 / ATSH 7DF).`,
+                `🛡️ BSI/BCM (${bcm.tx}/${bcm.rx}) protégé par sécurité constructeur (${ecuRejectedReason || 'Aucune réponse positive'}). Bus CAN restauré en sécurité.`
+            );
+            if (typeof window.showToast === 'function') window.showToast(warnMsg, 'warning');
+            return { ok: false, ecuProtected: true, family: profile.family, source, steps, error: warnMsg };
+        }
 
         if (window.WahidVoice && typeof WahidVoice.speak === 'function') {
             try {

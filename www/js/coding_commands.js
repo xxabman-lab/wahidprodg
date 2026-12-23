@@ -10,17 +10,17 @@
 const UniversalCodingTables = {
     PSA: {
         family: 'PSA',
-        label: 'PSA / Stellantis (Peugeot, Citroën, DS, Opel, Fiat, Jeep, Alfa)',
-        bcmName: 'BSI2010 / BCM',
-        keylessName: 'ADML / RFHM Keyless',
-        bcmAddr: { tx: '765', rx: '76D', altTx: '752', altRx: '652' },
-        keylessAddr: { tx: '652', rx: '672', altTx: '765', altRx: '76D' },
+        label: 'PSA / Stellantis (Citroën DS5, Peugeot, DS, Opel, Fiat, Jeep, Alfa)',
+        bcmName: 'PSA BSI2010 (CAN2010 Master)',
+        keylessName: 'BSI2010 / ADML Hands-Free',
+        bcmAddr: { tx: '752', rx: '652', altTx: '765', altRx: '76D' },
+        keylessAddr: { tx: '752', rx: '652', altTx: '765', altRx: '76D' },
         doorAddrs: {
-            FL: { tx: '765', rx: '76D', name: 'BSI Driver Window (FL)' },
-            FR: { tx: '765', rx: '76D', name: 'BSI Pass Window (FR)' },
-            RL: { tx: '765', rx: '76D', name: 'BSI Rear Left (RL)' },
-            RR: { tx: '765', rx: '76D', name: 'BSI Rear Right (RR)' },
-            SR: { tx: '765', rx: '76D', name: 'BSI Sunroof / Velum' }
+            FL: { tx: '752', rx: '652', name: 'BSI2010 Driver Window (FL)' },
+            FR: { tx: '752', rx: '652', name: 'BSI2010 Pass Window (FR)' },
+            RL: { tx: '752', rx: '652', name: 'BSI2010 Rear Left (RL)' },
+            RR: { tx: '752', rx: '652', name: 'BSI2010 Rear Right (RR)' },
+            SR: { tx: '752', rx: '652', name: 'BSI2010 Sunroof / Velum' }
         },
         gatewayWarning: { type: 'SGW', minYear: 2018, noteEn: 'Stellantis SGW (2018+): Connect SGW Bypass Cable or AutoAuth for live UDS 2E writes.', noteAr: 'بوابة حماية Stellantis SGW (2018+): استخدم كابل Bypass أو AutoAuth للكتابة المباشرة.', noteFr: 'Passerelle SGW Stellantis (2018+) : Câble Bypass ou AutoAuth requis pour écriture UDS 2E.' },
         dids: {

@@ -115,13 +115,25 @@
 
     async function clearTcmDtcs() {
         await ensureConn();
+        const isReal = window.OBDBridge && !(OBDBridge.isVirtual && OBDBridge.isVirtual());
+        if (isReal) {
+            const rpmRaw = OBDBridge.sendFastPid ? await OBDBridge.sendFastPid('010C', 2000) : await OBDBridge.sendCommand('010C', 2000);
+            const rpmP = window.PIDParser ? PIDParser.parse('010C', rpmRaw) : null;
+            if (rpmP && rpmP.value !== null && rpmP.value > 100) {
+                const msg = isAr()
+                    ? '⚠️ أوقف المحرك أولاً واترك السويتش مفتوحاً (Contact ON فقط)! مسح كمبيوتر القير أثناء تشغيل المحرك قد يسبب وميض S + * في علبة السرعة.'
+                    : '⚠️ Stop the engine first (Ignition ON / Engine OFF)! Clearing TCM while running can trigger Gearbox Limp Mode (S + *).';
+                if (typeof showToast === 'function') showToast(msg, 'warning');
+                return;
+            }
+        }
         const addr = getTcmHeaderPair();
-        const resp = await OBDBridge.sendToECU(addr.tx, addr.rx, '14 FF FF FF', 4500);
+        const resp = await OBDBridge.sendToECU(addr.tx, addr.rx, '14 FF FF FF', 4000);
         tcmDtcs = [];
         const logEl = document.getElementById('gbxActionLog');
         if (logEl) {
             logEl.style.display = 'block';
-            logEl.innerHTML = `<strong style="color:#6ee7b7;">✅ TCM Faults Cleared Independently</strong> <code dir="ltr" class="mono-text" style="color:#38bdf8;">ATSH ${addr.tx} → 14 FF FF FF | RX: ${esc(resp || '54')}</code>`;
+            logEl.innerHTML = `<strong style="color:#6ee7b7;">✅ TCM Faults Cleared Independently (Safe Bus Restore 10 01 / 7DF)</strong> <code dir="ltr" class="mono-text" style="color:#38bdf8;">ATSH ${addr.tx} → 14 FF FF FF | RX: ${esc(resp || '54')}</code>`;
         }
         render();
         if (typeof showToast === 'function') showToast('✅ TCM Faults Cleared (UDS 14 FF FF FF)', 'success');
@@ -132,13 +144,11 @@
         tcmStreamBusy = true;
         try {
             const addr = getTcmHeaderPair();
-            const rAtf = await OBDBridge.sendToECU(addr.tx, addr.rx, '22 1E 1C', 2500);
-            const rGear = await OBDBridge.sendToECU(addr.tx, addr.rx, '22 1E 10', 2500);
-            const rTurb = await OBDBridge.sendToECU(addr.tx, addr.rx, '22 1E 14', 2500);
-            const rOut = await OBDBridge.sendToECU(addr.tx, addr.rx, '22 1E 15', 2500);
-            const rPres = await OBDBridge.sendToECU(addr.tx, addr.rx, '22 1E 20', 2500);
-            const rSol = await OBDBridge.sendToECU(addr.tx, addr.rx, '22 1E 30', 2500);
-            const rMan = await OBDBridge.sendToECU(addr.tx, addr.rx, '22 1E 40', 2500);
+            const cmds = ['22 1E 1C', '22 1E 10', '22 1E 14', '22 1E 15', '22 1E 20', '22 1E 30', '22 1E 40'];
+            const res = OBDBridge.runEcuBatch
+                ? await OBDBridge.runEcuBatch(addr.tx, addr.rx, cmds, { timeoutMs: 2000 })
+                : await Promise.all(cmds.map(c => OBDBridge.sendToECU(addr.tx, addr.rx, c, 2000)));
+            const [rAtf, rGear, rTurb, rOut, rPres, rSol, rMan] = res;
 
             const bAtf = extractBytesAfter(rAtf, '621E1C');
             if (bAtf.length >= 1) lastTcmTelemetry.atfTemp = parseInt(bAtf[0], 16) - 40;

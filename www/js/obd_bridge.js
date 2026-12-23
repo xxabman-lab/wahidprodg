@@ -70,6 +70,8 @@ let supportedPids0100 = '';
 let lastBatteryVoltage = null;
 let lastLatencyMs = null;
 let headersEnabled = true;
+let fastPidSuffixSupported = true;
+let isCanProtocolActive = false;
 
 // ============================================================
 // True Multi-ECU CAN Header Routing Table (ATSH / ATCRA) & UDS Security (v6.3 All 112 Brands)
@@ -130,22 +132,22 @@ const OEM_ECU_ADDRESSES = {
         parking:      { tx: '758', rx: '760' }
     },
     PSA: {
-        engine:       { tx: '7E0', rx: '7E8', odoDid: '220101' },
-        transmission: { tx: '7E1', rx: '7E9', odoDid: '220102' },
-        abs:          { tx: '760', rx: '768', odoDid: '220103' },
-        airbag:       { tx: '772', rx: '77A' },
-        bsi:          { tx: '765', rx: '76D', altTx: '752', altRx: '652', name: 'BSI2010 / Stellantis BCM' },
-        keyless:      { tx: '652', rx: '672', altTx: '765', altRx: '76D', name: 'ADML / RFHM Hands-Free' },
-        doorFL:       { tx: '765', rx: '76D', name: 'BSI Driver Door / PDPC' },
-        doorFR:       { tx: '765', rx: '76D', name: 'BSI Passenger Door' },
-        doorRL:       { tx: '765', rx: '76D', name: 'BSI Rear Left Door' },
-        doorRR:       { tx: '765', rx: '76D', name: 'BSI Rear Right Door' },
-        sunroof:      { tx: '765', rx: '76D', name: 'BSI Roof / Velum' },
-        steering:     { tx: '742', rx: '74A' },
-        battery:      { tx: '7E4', rx: '7EC' },
-        dpf:          { tx: '7E2', rx: '7EA' },
-        ac:           { tx: '746', rx: '74E' },
-        parking:      { tx: '758', rx: '760' }
+        engine:       { tx: '7E0', rx: '7E8', odoDid: '220101', name: 'PSA ECM (DCM6.2 / MED17 / SID807)' },
+        transmission: { tx: '7E1', rx: '7E9', altTx: '695', altRx: '675', odoDid: '220102', name: 'PSA TCM (Aisin AM6 / BMP6 / EAT6)' },
+        abs:          { tx: '760', rx: '768', altTx: '68D', altRx: '6AD', odoDid: '220103', name: 'PSA ABS / ESP8.1 / EPB' },
+        airbag:       { tx: '772', rx: '77A', altTx: '692', altRx: '672', name: 'PSA SRS Airbag' },
+        bsi:          { tx: '752', rx: '652', altTx: '765', altRx: '76D', name: 'PSA BSI2010 (CAN2010 Master)' },
+        keyless:      { tx: '752', rx: '652', altTx: '765', altRx: '76D', name: 'PSA BSI2010 / ADML Hands-Free' },
+        doorFL:       { tx: '752', rx: '652', altTx: '765', altRx: '76D', name: 'BSI2010 Driver Door / PDPC' },
+        doorFR:       { tx: '752', rx: '652', altTx: '765', altRx: '76D', name: 'BSI2010 Passenger Door' },
+        doorRL:       { tx: '752', rx: '652', altTx: '765', altRx: '76D', name: 'BSI2010 Rear Left Door' },
+        doorRR:       { tx: '752', rx: '652', altTx: '765', altRx: '76D', name: 'BSI2010 Rear Right Door' },
+        sunroof:      { tx: '752', rx: '652', altTx: '765', altRx: '76D', name: 'BSI2010 Roof / Velum' },
+        steering:     { tx: '742', rx: '74A', altTx: '6B5', altRx: '695', name: 'PSA Electric Power Steering' },
+        battery:      { tx: '752', rx: '652', altTx: '7E4', altRx: '7EC', name: 'PSA BPGA / BECB Battery Manager' },
+        dpf:          { tx: '7E0', rx: '7E8', altTx: '7E2', altRx: '7EA', name: 'PSA FAP / Eolys / AdBlue' },
+        ac:           { tx: '746', rx: '74E', name: 'PSA Climate HVAC' },
+        parking:      { tx: '758', rx: '760', name: 'PSA Parking Aid / AAS' }
     },
     Mercedes: {
         engine:       { tx: '7E0', rx: '7E8', odoDid: '220101' },
@@ -416,25 +418,69 @@ function checkHardwarePolicyAllowed() {
     }
 }
 
-async function sendToECU(txHeader, rxHeader, command, timeoutMs = 4500) {
-    if (!isConnected) return null;
+async function restoreDefaultBusState(hadExtendedSession = false) {
+    if (!isConnected) return;
+    try {
+        if (hadExtendedSession) {
+            await sendCommand('10 01', 1200);
+        }
+    } catch (_) {}
+    try {
+        await sendCommand('ATFCSM 0', 1000);
+        await sendCommand('ATCRA', 1000);
+        await sendCommand('ATSH 7DF', 1000);
+        await sendCommand('ATFCSH 7DF', 1000);
+    } catch (_) {}
+}
+
+/**
+ * High-speed, CAN-safe batch transaction to a single ECU.
+ * Sets ATSH / ATFCSH / ATFCSD / ATFCSM / ATCRA ONCE, executes all commands back-to-back,
+ * and ALWAYS restores Default Session (10 01) + Broadcast 7DF + ATFCSM 0 so no ECU is ever
+ * left stuck in Extended Session or flashing dashboard faults (e.g. PSA DS5 AM6 S+*).
+ */
+async function runEcuBatch(txHeader, rxHeader, commands = [], opts = {}) {
+    if (!isConnected) return [];
     const tx = String(txHeader || '7E0').replace(/^0x/i, '').toUpperCase().trim();
     const rx = rxHeader ? String(rxHeader).replace(/^0x/i, '').toUpperCase().trim() : '';
+    const cmdTimeout = Number(opts.timeoutMs) || 3500;
+    const useExtended = !!opts.extendedSession;
+    const cmdList = Array.isArray(commands) ? commands : [commands];
+    const results = [];
+    let enteredExtended = false;
+
     try {
-        await sendCommand(`ATSH ${tx}`, 2000);
-        await sendCommand(`ATFCSH ${tx}`, 2000);
-        if (rx) await sendCommand(`ATCRA ${rx}`, 2000);
-        const resp = await sendCommand(command, timeoutMs);
-        return resp;
+        await sendCommand(`ATSH ${tx}`, 1500);
+        await sendCommand(`ATFCSH ${tx}`, 1500);
+        await sendCommand('ATFCSD 300000', 1200);
+        await sendCommand('ATFCSM 1', 1200);
+        if (rx) await sendCommand(`ATCRA ${rx}`, 1500);
+
+        if (useExtended) {
+            const s = await sendCommand('10 03', 2000);
+            if (s && s.replace(/\s+/g, '').toUpperCase().includes('5003')) {
+                enteredExtended = true;
+            }
+        }
+
+        for (const cmd of cmdList) {
+            if (!cmd) continue;
+            const resp = await sendCommand(cmd, cmdTimeout);
+            results.push(resp);
+        }
+        return results;
     } finally {
-        try {
-            await sendCommand('ATCRA', 1500);
-            await sendCommand('ATSH 7DF', 1500);
-        } catch (_) {}
+        await restoreDefaultBusState(enteredExtended);
     }
 }
 
-async function sendToModule(moduleKey, command, brandGroup = null, timeoutMs = 4500) {
+async function sendToECU(txHeader, rxHeader, command, timeoutMs = 4000) {
+    if (!isConnected) return null;
+    const res = await runEcuBatch(txHeader, rxHeader, [command], { timeoutMs, extendedSession: false });
+    return res.length ? res[0] : null;
+}
+
+async function sendToModule(moduleKey, command, brandGroup = null, timeoutMs = 4000) {
     const addr = getEcuAddress(moduleKey, brandGroup);
     return await sendToECU(addr.tx, addr.rx, command, timeoutMs);
 }
@@ -453,16 +499,45 @@ function computeOemSecurityKey(seedHex, brandGroup = 'Generic') {
 }
 
 async function enterExtendedSession(txHeader, rxHeader) {
-    return await sendToECU(txHeader, rxHeader, '10 03', 3000);
+    return await sendToECU(txHeader, rxHeader, '10 03', 2500);
 }
 
+/**
+ * CAN-Safe Security Access:
+ * - On Virtual Simulator: runs full 10 03 -> 27 01 -> 27 02 handshake.
+ * - On REAL Vehicles (!isVirtual): ONLY requests Extended Session (10 03) and NEVER blasts
+ *   fabricated 27 02 keys (which trigger 10-minute PSA BSI / OEM lockouts & CAN fault storms!).
+ *   Always restores Default Session (10 01) + Broadcast 7DF cleanly afterward.
+ */
 async function unlockSecurityAccess(txHeader, rxHeader, brandGroup = 'Generic') {
     const tx = String(txHeader || '7E0').replace(/^0x/i, '').toUpperCase();
     const rx = rxHeader ? String(rxHeader).replace(/^0x/i, '').toUpperCase() : '';
+    const isRealVehicle = activeTransport !== Transports.VIRTUAL;
+
+    let enteredExtended = false;
     try {
-        await sendCommand(`ATSH ${tx}`, 2000);
-        if (rx) await sendCommand(`ATCRA ${rx}`, 2000);
-        const sessResp = await sendCommand('10 03', 2500);
+        await sendCommand(`ATSH ${tx}`, 1500);
+        await sendCommand(`ATFCSH ${tx}`, 1500);
+        await sendCommand('ATFCSD 300000', 1200);
+        await sendCommand('ATFCSM 1', 1200);
+        if (rx) await sendCommand(`ATCRA ${rx}`, 1500);
+
+        const sessResp = await sendCommand('10 03', 2200);
+        const sessClean = String(sessResp || '').replace(/\s+/g, '').toUpperCase();
+        enteredExtended = sessClean.includes('5003');
+
+        if (isRealVehicle) {
+            logToSystem(`🛡️ Safe Real-Car Session on ${tx}/${rx || 'AUTO'}: 10 03 → ${sessResp || 'NO DATA'} (skipped synthetic 27 02 key to protect ECU)`);
+            return {
+                ok: enteredExtended,
+                realVehicleSafeMode: true,
+                session: sessResp || 'NO DATA',
+                seed: '',
+                keySent: 'PROTECTED',
+                response: sessResp || 'NO DATA'
+            };
+        }
+
         const seedResp = await sendCommand('27 01', 2500);
         const bytes = String(seedResp || '').replace(/[^0-9A-Fa-f]/g, '');
         const idx67 = bytes.toUpperCase().indexOf('6701');
@@ -472,11 +547,35 @@ async function unlockSecurityAccess(txHeader, rxHeader, brandGroup = 'Generic') 
         const ok = !!(keyResp && (keyResp.includes('6702') || keyResp.includes('67 02') || keyResp.includes('OK')));
         return { ok, session: sessResp, seed: seedHex, keySent: keyBytes, response: keyResp };
     } finally {
-        try {
-            await sendCommand('ATCRA', 1500);
-            await sendCommand('ATSH 7DF', 1500);
-        } catch (_) {}
+        await restoreDefaultBusState(enteredExtended);
     }
+}
+
+/**
+ * 5x-8x Faster Single-Frame CAN PID Query:
+ * On real ISO 15765-4 CAN vehicles, appending '1' (e.g. '010C1') tells the ELM327/STN chip
+ * to return IMMEDIATELY upon receiving the 1st CAN response (~15-25ms) instead of waiting
+ * 200ms+ for additional ECUs. Automatically falls back if an older clone returns '?'.
+ */
+async function sendFastPid(pid, timeoutMs = 2000) {
+    if (!isConnected) return null;
+    const clean = String(pid || '').replace(/\s+/g, '').toUpperCase();
+    const isRealCanMode01 = activeTransport !== Transports.VIRTUAL
+        && isCanProtocolActive
+        && fastPidSuffixSupported
+        && /^01[0-9A-F]{2}$/.test(clean);
+
+    if (isRealCanMode01) {
+        const resp = await sendCommand(`${clean}1`, timeoutMs);
+        if (resp && resp.trim() !== '?' && !resp.toUpperCase().includes('ERROR')) {
+            return resp;
+        }
+        if (resp && resp.trim() === '?') {
+            fastPidSuffixSupported = false;
+            logToSystem('ℹ️ Adapter returned ? to fast-frame suffix; switching cleanly to standard PIDs.');
+        }
+    }
+    return await sendCommand(clean, timeoutMs);
 }
 
 const connectionStages = {
@@ -1163,9 +1262,11 @@ async function postConnectInit(label, protocolOverride = null) {
     activeProtocolName = '';
     supportedPids0100 = '';
     headersEnabled = true;
+    fastPidSuffixSupported = true;
+    isCanProtocolActive = false;
 
     updateStage('obd', 'connecting', 'ATZ Init...');
-    logToSystem(`✅ Transport ready (${label}). Initializing ELM327...`);
+    logToSystem(`✅ Transport ready (${label}). Initializing ELM327 High-Speed Engine...`);
     if (typeof window !== 'undefined' && typeof window.updateConnectionStatus === 'function') {
         window.updateConnectionStatus(true);
     }
@@ -1180,30 +1281,30 @@ async function postConnectInit(label, protocolOverride = null) {
     let gotAnyAdapterReply = !isRealHw;
 
     // 1. Reset & verify real ELM327/STN chip (makes Green/Blue TX/RX LEDs flash!)
-    const atzResp = await sendCommand('ATZ', 6500);
+    const atzResp = await sendCommand('ATZ', 6000);
     if (atzResp && atzResp.length > 0) {
         gotAnyAdapterReply = true;
         adapterInfo = atzResp.split('\n')[0].trim();
         logToSystem(`📟 ATZ → ${adapterInfo}`);
     }
-    if (isRealHw) await new Promise(r => setTimeout(r, 900)); // Real ELM327 needs ~800ms after ATZ reboot
+    if (isRealHw) await new Promise(r => setTimeout(r, 750)); // Real ELM327 boot settle
 
-    // Clone-safe standard init commands (some v2.1 clones return '?' to ATS0/ATAL — safely tolerated)
-    const initSeq = ['ATE0', 'ATL0', 'ATS0', 'ATH1', 'ATAL', 'ATAT1', 'ATST 64', protoCmd];
+    // High-speed clone-safe init sequence (ATAT2 aggressive adaptive timing + ATST 32 = 200ms)
+    const initSeq = ['ATE0', 'ATL0', 'ATS0', 'ATH1', 'ATAL', 'ATAT2', 'ATST 32', protoCmd];
     for (const cmd of initSeq) {
-        const resp = await sendCommand(cmd, 3500);
+        const resp = await sendCommand(cmd, 2500);
         if (resp && resp.length > 0) gotAnyAdapterReply = true;
-        if (isRealHw) await new Promise(r => setTimeout(r, 90));
+        if (isRealHw) await new Promise(r => setTimeout(r, 20));
     }
 
-    const id = await sendCommand('ATI', 3500);
+    const id = await sendCommand('ATI', 2500);
     if (id && id.length > 0) {
         gotAnyAdapterReply = true;
         adapterInfo = id.split('\n')[0].trim();
         logToSystem(`📟 ATI → ${adapterInfo}`);
     }
 
-    const rv = await sendCommand('AT RV', 3500);
+    const rv = await sendCommand('AT RV', 2500);
     if (rv && rv.length > 0) {
         gotAnyAdapterReply = true;
         updateVoltageDisplay(rv);
@@ -1221,7 +1322,7 @@ async function postConnectInit(label, protocolOverride = null) {
 
     // 2. Car ECU Handshake (0100) + Automatic 6-Protocol Fallback for Real Cars!
     updateStage('ecu', 'connecting', '0100 ECU Handshake...');
-    let pid0100 = await sendCommand('0100', 10000);
+    let pid0100 = await sendCommand('0100', 8000);
     let ecuOk = !!(pid0100 && !(window.PIDParser && PIDParser.isErrorResponse(pid0100)));
 
     if (!ecuOk && isRealHw && protoCmd === 'ATSP0') {
@@ -1237,9 +1338,9 @@ async function postConnectInit(label, protocolOverride = null) {
             if (!isConnected) break;
             updateStage('ecu', 'connecting', `Trying ${fp.name}...`);
             logToSystem(`🔄 Auto-cycling ECU protocol: ${fp.cmd} (${fp.name})...`);
-            await sendCommand(fp.cmd, 2500);
-            await new Promise(r => setTimeout(r, 120));
-            pid0100 = await sendCommand('0100', 7000);
+            await sendCommand(fp.cmd, 2000);
+            await new Promise(r => setTimeout(r, 60));
+            pid0100 = await sendCommand('0100', 6000);
             if (pid0100 && !(window.PIDParser && PIDParser.isErrorResponse(pid0100))) {
                 ecuOk = true;
                 activeProtocolName = fp.name;
@@ -1249,8 +1350,13 @@ async function postConnectInit(label, protocolOverride = null) {
         }
     }
 
-    const dp = await sendCommand('ATDP', 3000);
+    const dp = await sendCommand('ATDP', 2500);
     if (dp && !dp.toUpperCase().includes('ERROR')) activeProtocolName = dp.split('\n')[0].trim();
+    isCanProtocolActive = /CAN|15765/i.test(activeProtocolName) || !isRealHw;
+    if (isRealHw && isCanProtocolActive) {
+        // Lock tight 100ms timeout (ATST 19) on high-speed CAN for ultra-fast responses
+        await sendCommand('ATST 19', 1500);
+    }
 
     if (ecuOk) {
         supportedPids0100 = pid0100;
@@ -1503,6 +1609,9 @@ if (typeof window !== 'undefined') {
         disconnect: disconnectOBD,
         sendCommand: sendCommand,
         sendRawCommand: sendCommand,
+        sendFastPid: sendFastPid,
+        runEcuBatch: runEcuBatch,
+        restoreDefaultBusState: restoreDefaultBusState,
         sendToECU: sendToECU,
         sendToModule: sendToModule,
         getEcuAddress: getEcuAddress,

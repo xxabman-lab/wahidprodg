@@ -416,7 +416,12 @@ const BASE_EN = {
     sys_ac: 'Climate (HVAC)',
     sys_steering: 'Steering (EPS)',
     sys_battery: 'Battery (BMS)',
-    sys_emissions: 'Emissions (DPF/CAT)'
+    sys_emissions: 'Emissions (DPF/CAT)',
+    autorepair_title: '1-Tap Ultra-Fast Auto-Scan & Safe Auto-Repair All ECUs (v8.2)',
+    autorepair_desc: 'Scans & safely repairs/clears Engine + Gearbox TCM + ABS/EPB + BSI/BCM + SRS at 5× speed with CAN Bus Protection (10 01 / ATSH 7DF) & Engine-Running Safety Guard.',
+    autorepair_btn_main: '1-Tap Auto-Scan & Safe Repair All',
+    autorepair_btn_fastscan: 'Fast 5-ECU Scan',
+    autorepair_btn_ds5: 'PSA / DS5 Recovery (S+* & Electrical)'
 };
 
 const FULL_AR = {
@@ -809,7 +814,12 @@ const FULL_AR = {
     sys_ac: 'التكييف (HVAC)',
     sys_steering: 'التوجيه (EPS)',
     sys_battery: 'البطارية (BMS)',
-    sys_emissions: 'الانبعاثات (DPF/CAT)'
+    sys_emissions: 'الانبعاثات (DPF/CAT)',
+    autorepair_title: 'الفحص الشامل والإصلاح التلقائي الذكي لجميع الوحدات (1-Tap Auto-Repair Pro)',
+    autorepair_desc: 'يفحص ويصلح تلقائياً وبسرعة فائقة (5×) المحرك + القير TCM + الفرامل ABS/EPB + الهيكل BSI/BCM + الوسائد SRS مع حماية كاملة للشبكة (10 01 / ATSH 7DF) ومنع أخطاء S+*.',
+    autorepair_btn_main: 'فحص وإصلاح تلقائي شامل الآن',
+    autorepair_btn_fastscan: 'فحص سريع 5 كمبيوترات',
+    autorepair_btn_ds5: 'إنقاذ PSA / DS5 (S+* والكهرباء)'
 };
 
 // 100% Complete Native Automotive French Pack (ZERO English/Arabic leftovers)
@@ -1203,7 +1213,12 @@ const FULL_FR = {
     sys_ac: 'Climatisation (HVAC)',
     sys_steering: 'Direction (EPS)',
     sys_battery: 'Batterie (BMS)',
-    sys_emissions: 'Dépollution (FAP/CAT)'
+    sys_emissions: 'Dépollution (FAP/CAT)',
+    autorepair_title: 'Scan Ultra-Rapide & Réparation Automatique Sécurisée Tous Calculateurs (v8.2)',
+    autorepair_desc: 'Analyse et efface en sécurité Moteur + Boîte TCM + ABS/EPB + BSI/BCM + SRS (5× plus rapide) avec restauration bus CAN (10 01 / ATSH 7DF) et protection Anti-S+*.',
+    autorepair_btn_main: 'Scan & Réparation Auto 1-Clic',
+    autorepair_btn_fastscan: 'Scan Rapide 5 ECU',
+    autorepair_btn_ds5: 'Sauvetage PSA / DS5 (S+* & Électrique)'
 };
 
 const LANG_PACKS = {

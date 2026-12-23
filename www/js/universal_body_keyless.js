@@ -257,9 +257,17 @@
         livePollBusy = true;
         try {
             const p = getActiveProfile();
-            const rHandles = await OBDBridge.sendToECU(p.keylessAddr.tx, p.keylessAddr.rx, '22 B0 10', 2500);
-            const rAntLock = await OBDBridge.sendToECU(p.keylessAddr.tx, p.keylessAddr.rx, '22 B0 11', 2500);
-            const rWin = await OBDBridge.sendToECU(p.bcmAddr.tx, p.bcmAddr.rx, '22 B0 12', 2500);
+            let rHandles = '', rAntLock = '', rWin = '';
+            if (p.keylessAddr.tx === p.bcmAddr.tx && p.keylessAddr.rx === p.bcmAddr.rx && OBDBridge.runEcuBatch) {
+                const res = await OBDBridge.runEcuBatch(p.bcmAddr.tx, p.bcmAddr.rx, ['22 B0 10', '22 B0 11', '22 B0 12'], { timeoutMs: 2200 });
+                [rHandles, rAntLock, rWin] = res;
+            } else {
+                const resK = OBDBridge.runEcuBatch
+                    ? await OBDBridge.runEcuBatch(p.keylessAddr.tx, p.keylessAddr.rx, ['22 B0 10', '22 B0 11'], { timeoutMs: 2200 })
+                    : [await OBDBridge.sendToECU(p.keylessAddr.tx, p.keylessAddr.rx, '22 B0 10', 2200), await OBDBridge.sendToECU(p.keylessAddr.tx, p.keylessAddr.rx, '22 B0 11', 2200)];
+                [rHandles, rAntLock] = resK;
+                rWin = await OBDBridge.sendToECU(p.bcmAddr.tx, p.bcmAddr.rx, '22 B0 12', 2200);
+            }
 
             const bh = extractBytesAfter(rHandles, '62B010');
             if (bh.length >= 4) {
@@ -500,6 +508,13 @@
                 </div>
             `);
             render();
+        } else if (res && res.error) {
+            setLog(`
+                <strong style="color:#fbbf24;">${esc(res.error)}</strong>
+                <div dir="ltr" class="mono-text" style="font-size:0.75rem; color:#94a3b8; margin-top:6px; line-height:1.5;">
+                    ${(res.steps || []).map(s => esc(s)).join('<br>')}
+                </div>
+            `);
         }
     }
 
@@ -560,7 +575,7 @@
 
         const familyOpts = [
             { id: 'AUTO', label: `🤖 ${pick('تلقائي حسب السيارة / VIN', 'Auto-Detect from Active Car / VIN', 'Détection Auto Véhicule / VIN')} (${p.family})` },
-            { id: 'PSA', label: '🇫🇷 PSA / Stellantis (BSI2010 / RFHM / ADML — 765/76D & 652/672)' },
+            { id: 'PSA', label: '🇫🇷 PSA / Stellantis (Citroën DS5 BSI2010 / ADML — CAN 752/652)' },
             { id: 'VAG', label: '🇩🇪 VAG Group (BCM 09 70E/778 • Convenience 46 710/77A)' },
             { id: 'BMW', label: '🇩🇪 BMW & MINI (FEM / BDC / CAS / FRM — 6F1 Gateway)' },
             { id: 'Mercedes', label: '🇩🇪 Mercedes-Benz (EIS/EZS + SAM + DMFL/DMFR 744/745)' },

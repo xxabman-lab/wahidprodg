@@ -356,7 +356,7 @@ public class ELM327Plugin extends Plugin {
                 s.setTcpNoDelay(true);
                 s.setKeepAlive(true);
                 s.connect(new InetSocketAddress(host, port), connectTimeout);
-                s.setSoTimeout(150);
+                s.setSoTimeout(50);
                 if (boundOut != null) boundOut[0] = sc.wifiBound;
                 return s;
             } catch (IOException e) {
@@ -678,7 +678,7 @@ public class ELM327Plugin extends Plugin {
         boolean gotPrompt = false;
         boolean extendedForSearch = false;
 
-        try { sock.setSoTimeout(150); } catch (Exception ignored) {}
+        try { sock.setSoTimeout(50); } catch (Exception ignored) {}
 
         while (System.currentTimeMillis() < deadline) {
             try {
@@ -748,7 +748,7 @@ public class ELM327Plugin extends Plugin {
                     }
                 }
             } else {
-                Thread.sleep(10);
+                Thread.sleep(2);
             }
         }
 

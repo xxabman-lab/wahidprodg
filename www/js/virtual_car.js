@@ -418,14 +418,15 @@ const VirtualCarSimulator = (function () {
     }
 
     function handleCommand(rawCmd) {
-        const cmd = String(rawCmd || '').toUpperCase().replace(/\s+/g, '');
+        let cmd = String(rawCmd || '').toUpperCase().replace(/\s+/g, '');
+        if (/^01[0-9A-F]{2}1$/.test(cmd)) cmd = cmd.slice(0, 4); // Fast single-frame CAN suffix
         const s = sample();
 
         if (cmd === 'ATZ' || cmd === 'ATWS') {
             headers = false; spaces = true; activeTxHeader = '7DF';
-            return 'ELM327 v2.3 (WahidProDG v6.0 Cloud Smart ECU)';
+            return 'ELM327 v2.3 (WahidProDG v8.2 Cloud Smart ECU)';
         }
-        if (cmd === 'ATI') return 'ELM327 v2.3 Smart Cloud ECU (v6.0)';
+        if (cmd === 'ATI') return 'ELM327 v2.3 Smart Cloud ECU (v8.2)';
         if (cmd === 'ATH0') { headers = false; return 'OK'; }
         if (cmd === 'ATH1') { headers = true; return 'OK'; }
         if (cmd === 'ATS0') { spaces = false; return 'OK'; }
@@ -522,18 +523,20 @@ const VirtualCarSimulator = (function () {
         }
         if (cmd === '223003') return fmt(`623003${toHex(29 + 40)}`);
         if (cmd === '1101') return fmt('5101');
-        if (cmd === '1003') return fmt('5003003201F4', activeTxHeader === '7E1' ? '7E9' : '7E8');
+        if (cmd === '1001') return fmt('5001003201F4', activeTxHeader === '7E1' ? '7E9' : (BCM_TX_HEADERS.has(activeTxHeader) ? '652' : '7E8'));
+        if (cmd === '3E00' || cmd === '3E80') return fmt('7E00', activeTxHeader === '7E1' ? '7E9' : (BCM_TX_HEADERS.has(activeTxHeader) ? '652' : '7E8'));
+        if (cmd === '1003') return fmt('5003003201F4', activeTxHeader === '7E1' ? '7E9' : (BCM_TX_HEADERS.has(activeTxHeader) ? '652' : '7E8'));
         if (cmd === '2701') return fmt('6701A5C39E12', activeTxHeader === '7E1' ? '7E9' : '7E8');
         if (cmd.startsWith('2702')) return fmt('6702', activeTxHeader === '7E1' ? '7E9' : '7E8');
 
-        // UDS Multi-ECU ReadDTCInformation (19 02 FF) & Clear (14 FF FF FF)
-        if (cmd === '1902FF' || cmd === '190208') {
+        // UDS Multi-ECU ReadDTCInformation (19 02 FF / 19 02 8F / 19 02 08) & Clear (14 FF FF FF)
+        if (cmd === '1902FF' || cmd === '19028F' || cmd === '190208' || cmd === '1902AF') {
             const isTcm = activeTxHeader === '7E1' || activeTxHeader === '02' || activeTxHeader === '18';
             const isBcm = BCM_TX_HEADERS.has(activeTxHeader);
             const list = isTcm
                 ? (activeKey === 'healthy' ? [] : tcmFaults)
                 : (isBcm ? bcmKeylessFaults : confirmed);
-            const canId = isTcm ? '7E9' : (isBcm ? '76D' : '7E8');
+            const canId = isTcm ? '7E9' : (isBcm ? '652' : '7E8');
             if (!list.length) return fmt('5902FF', canId);
             const dtcEntries = list.map(c => encodeDTCBytes(c) + '002F').join('');
             return fmt('5902FF' + dtcEntries, canId);

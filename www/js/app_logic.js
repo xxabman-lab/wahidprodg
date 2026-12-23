@@ -112,6 +112,7 @@ function switchPage(pageName) {
     } else if (navId === 'reports' && typeof window.renderPrintableReportSheet === 'function') {
         window.renderPrintableReportSheet();
     } else if (navId === 'dtc') {
+        if (window.AutoRepairPro) window.AutoRepairPro.renderAllMounts();
         if (typeof window.renderMultiSystemScanGrid === 'function') window.renderMultiSystemScanGrid();
         if (typeof window.ensureDtcEncyclopediaInit === 'function') window.ensureDtcEncyclopediaInit();
     } else if (navId === 'modules' && typeof window.renderEcuModulesPage === 'function') {
@@ -148,6 +149,7 @@ function switchPage(pageName) {
         if (window.EngineOilPro) window.EngineOilPro.renderLiveMount();
         if (window.WorkshopProV6) window.WorkshopProV6.renderOscilloscopePanel();
     } else if (navId === 'dashboard') {
+        if (window.AutoRepairPro) window.AutoRepairPro.renderAllMounts();
         if (window.AIInnovationsV6) window.AIInnovationsV6.renderDashboardWeaknessStrip();
         if (window.EngineOilPro) window.EngineOilPro.renderDashboardMount();
     }
