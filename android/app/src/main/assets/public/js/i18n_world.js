@@ -1742,7 +1742,12 @@ const V10_ULTRA_EN = {
     dock_updates: '2020+ Sync',
     themes: 'Themes & Background',
     dtc_db_title: '📚 Global DTC Encyclopedia (6,700+ Codes)',
-    ai_chat_status: 'Connected to Vehicle • 6,700+ Codes'
+    ai_chat_status: 'Connected to Vehicle • 6,700+ Codes',
+    odo_bsi: '🔐 Body / BSI / BCM',
+    odo_photo_title: '📸 Photo & Text Verification + Auto 5-ECU Audit (Read-Only)',
+    odo_photo_btn: '📷 Capture / Upload Cluster Photo',
+    odo_verify_auto_btn: '🔍 Auto Scan & Match Photo With 5 ECUs',
+    odo_cert_btn: '📄 SHA-256 PDF Certificate'
 };
 
 const V10_ULTRA_WORLD = {
@@ -1759,7 +1764,12 @@ const V10_ULTRA_WORLD = {
         dock_updates: 'تحديث 2020+',
         themes: 'المظهر والخلفية',
         dtc_db_title: '📚 موسوعة أكواد الأعطال العالمية (6,700+ كود)',
-        ai_chat_status: 'متصل ببيانات السيارة • 6,700+ كود'
+        ai_chat_status: 'متصل ببيانات السيارة • 6,700+ كود',
+        odo_bsi: '🔐 وحدة الهيكل / BSI / BCM',
+        odo_photo_title: '📸 التحقق بالصورة والكتابة + الفحص الأوتوماتيكي لـ 5 وحدات (قراءة فقط)',
+        odo_photo_btn: '📷 التقاط / رفع صورة عداد الطبلون',
+        odo_verify_auto_btn: '🔍 فحص أوتوماتيكي ومطابقة الصورة مع 5 وحدات',
+        odo_cert_btn: '📄 شهادة تحقق PDF موثّقة (SHA-256)'
     },
     fr: {
         nav_hub: '3. Innovations & Mises à jour 2020+',
@@ -1773,7 +1783,12 @@ const V10_ULTRA_WORLD = {
         dock_updates: 'Sync 2020+',
         themes: 'Thèmes & Fond',
         dtc_db_title: '📚 Encyclopédie Mondiale DTC (6 700+ Codes)',
-        ai_chat_status: 'Connecté au véhicule • 6 700+ Codes'
+        ai_chat_status: 'Connecté au véhicule • 6 700+ Codes',
+        odo_bsi: '🔐 Boîtier BSI / BCM',
+        odo_photo_title: '📸 Vérification Photo & Texte + Audit Auto 5 Calculateurs (Lecture seule)',
+        odo_photo_btn: '📷 Capturer / Importer Photo Compteur',
+        odo_verify_auto_btn: '🔍 Audit Auto & Comparaison 5 Calculateurs',
+        odo_cert_btn: '📄 Certificat PDF SHA-256'
     }
 };
 

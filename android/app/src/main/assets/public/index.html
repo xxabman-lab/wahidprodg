@@ -975,46 +975,92 @@
                 </div>
             </section>
 
-            <!-- ==================== 11. 4-MODULE MILEAGE TAMPERING PAGE ==================== -->
+            <!-- ==================== 11. PHOTO + 5-ECU ODOMETER AUTHENTICITY VERIFIER (READ-ONLY v10.1) ==================== -->
             <section class="page page-content" id="mileagePage">
-                <div class="page-title-card pro-panel flex-between">
+                <div class="page-title-card pro-panel flex-between" style="flex-wrap:wrap; gap:10px;">
                     <div>
-                        <h2 data-lang="mileage_check">🛡️ كشف التلاعب بالعداد ومطابقة الكيلومترات الحقيقية</h2>
-                        <p class="panel-helper-text" data-lang="mileage_sub">مقارنة قراءة العداد في لوحة القيادة مع المسافة المخزنة في كمبيوتر المحرك ECM وناقل الحركة TCM ونظام ABS.</p>
+                        <h2 data-lang="mileage_check">🛡️ كشف التلاعب بالعداد والتحقق بالصورة (قراءة فقط)</h2>
+                        <p class="panel-helper-text" data-lang="mileage_sub">صوّر عداد السيارة وأكد الرقم لمقارنته أوتوماتيكياً مع 5 وحدات إلكترونية (Cluster, ECM, TCM, ABS, BSI/BCM) وإصدار شهادة SHA-256 موثّقة.</p>
                     </div>
                     <div style="display:flex; gap:8px; flex-wrap:wrap;">
                         <button type="button" class="btn btn-warning btn-sm" onclick="simulateTamperedOdometer()">
                             <span data-lang="sim_tamper_btn">🧪 محاكاة سيارة ملعوب بعدادها</span>
                         </button>
-                        <button type="button" class="btn btn-primary btn-sm" onclick="startMileageCheck()">
-                            <span data-lang="start_mileage_btn">🔍 فحص ومطابقة الـ 4 وحدات الآن</span>
-                        </button>
                     </div>
                 </div>
-                <div class="glass-card" style="padding: 24px;">
-                    <div class="four-module-odo-grid">
+
+                <!-- Photo + Text Input Verification Card -->
+                <div class="glass-card odo-photo-verifier-card">
+                    <div class="flex-between" style="flex-wrap:wrap; gap:8px; margin-bottom:12px;">
+                        <h3 style="margin:0; font-size:0.98rem; color:#38bdf8;" data-lang="odo_photo_title">📸 التحقق بالصورة والكتابة + الفحص الأوتوماتيكي لـ 5 وحدات (قراءة فقط)</h3>
+                        <span class="preset-chip" dir="ltr" style="color:#6ee7b7;">🔒 READ-ONLY VERIFIED</span>
+                    </div>
+                    <div class="odo-photo-verifier-grid">
+                        <div>
+                            <input type="file" id="odoPhotoInput" accept="image/*" capture="environment" style="display:none;" onchange="MileageExpert.handlePhotoUpload(this)">
+                            <div id="odoPhotoPreviewBox" class="odo-photo-dropzone"></div>
+                            <button type="button" class="btn btn-info btn-sm" style="width:100%; margin-top:8px;" onclick="document.getElementById('odoPhotoInput').click()">
+                                <span data-lang="odo_photo_btn">📷 التقاط / رفع صورة عداد الطبلون</span>
+                            </button>
+                        </div>
+                        <div style="display:flex; flex-direction:column; gap:10px; justify-content:space-between;">
+                            <div class="conn-input-group">
+                                <label class="conn-label" for="odoPhotoManualKm">✍️ رقم الكيلومترات الظاهر بالصورة / الطبلون (KM):</label>
+                                <input type="number" id="odoPhotoManualKm" class="pro-input mono-text" min="0" max="2500000" inputmode="numeric" dir="ltr" placeholder="مثال: 187981">
+                                <small style="color:var(--text-gray); font-size:0.75rem;">عند اختيار صورة في المتصفحات الداعمة يحاول النظام اقتراح الرقم تلقائياً (OCR) مع إمكانية تأكيده أو كتابته يدوياً.</small>
+                            </div>
+                            <button type="button" class="btn btn-primary" style="width:100%;" onclick="MileageExpert.verifyPhotoAndAutoScan()">
+                                <span data-lang="odo_verify_auto_btn">🔍 فحص أوتوماتيكي ومطابقة الصورة مع 5 وحدات</span>
+                            </button>
+                            <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+                                <button type="button" class="btn btn-success btn-sm" onclick="MileageExpert.exportVerificationCertificate()">
+                                    <span data-lang="odo_cert_btn">📄 شهادة تحقق PDF</span>
+                                </button>
+                                <button type="button" class="btn btn-glass btn-sm" onclick="MileageExpert.shareVerificationWhatsApp()">
+                                    📲 مشاركة واتساب
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 5-ECU Read-Only Comparison Grid -->
+                <div class="glass-card" style="padding: 18px;">
+                    <div class="five-module-odo-grid">
                         <div class="pro-stat-box">
                             <span data-lang="odo_cluster">📟 عداد لوحة القيادة (Cluster)</span>
-                            <strong id="dashVal" dir="ltr" style="font-size: 1.7rem; color: #38bdf8;">---</strong>
+                            <strong id="dashVal" dir="ltr" style="font-size: 1.55rem; color: #38bdf8;">---</strong>
                             <small dir="ltr">KM (PID 01A6)</small>
                         </div>
                         <div class="pro-stat-box">
                             <span data-lang="odo_ecm">⚙️ كمبيوتر المحرك (ECM / PCM)</span>
-                            <strong id="ecuVal" dir="ltr" style="font-size: 1.7rem; color: #10b981;">---</strong>
+                            <strong id="ecuVal" dir="ltr" style="font-size: 1.55rem; color: #10b981;">---</strong>
                             <small dir="ltr">KM (UDS 220101)</small>
                         </div>
                         <div class="pro-stat-box">
                             <span data-lang="odo_tcm">⚡ كمبيوتر ناقل الحركة (TCM)</span>
-                            <strong id="tcmOdoVal" dir="ltr" style="font-size: 1.7rem; color: #a78bfa;">---</strong>
+                            <strong id="tcmOdoVal" dir="ltr" style="font-size: 1.55rem; color: #a78bfa;">---</strong>
                             <small dir="ltr">KM (UDS 220102)</small>
                         </div>
                         <div class="pro-stat-box">
                             <span data-lang="odo_abs">🛞 كمبيوتر الفرامل (ABS / ESP)</span>
-                            <strong id="absOdoVal" dir="ltr" style="font-size: 1.7rem; color: #fbbf24;">---</strong>
+                            <strong id="absOdoVal" dir="ltr" style="font-size: 1.55rem; color: #fbbf24;">---</strong>
                             <small dir="ltr">KM (UDS 220103)</small>
                         </div>
+                        <div class="pro-stat-box">
+                            <span data-lang="odo_bsi">🔐 وحدة الهيكل / BSI / BCM</span>
+                            <strong id="bsiOdoVal" dir="ltr" style="font-size: 1.55rem; color: #f472b6;">---</strong>
+                            <small dir="ltr">KM (UDS 220104)</small>
+                        </div>
                     </div>
-                    <div id="mileageStatus" style="margin-top: 16px; padding: 14px; border-radius: 10px; text-align: center; display: none;"></div>
+                    <div id="odoIntegrityMeta" class="odo-integrity-bar" style="display:none;"></div>
+                    <div id="mileageStatus" style="margin-top: 16px; padding: 14px; border-radius: 10px; text-align: center; display: none; line-height:1.6;"></div>
+                </div>
+
+                <!-- Saved Audit History -->
+                <div class="glass-card" style="padding:16px; margin-top:16px;">
+                    <h4 style="margin:0 0 8px; color:#e2e8f0;">🗂️ سجل فحوصات العداد الموثّقة</h4>
+                    <div id="odoAuditHistoryList" class="odo-history-list"></div>
                 </div>
             </section>
 

@@ -4135,3 +4135,93 @@ body.has-custom-bg .sidebar {
         grid-template-columns: repeat(2, 1fr);
     }
 }
+
+/* ==================== V10.1 PHOTO + 5-ECU ODOMETER AUTHENTICITY VERIFIER ==================== */
+.odo-photo-verifier-card {
+    padding: 16px;
+    margin-bottom: 16px;
+    border: 1.5px solid rgba(56, 189, 248, 0.35);
+    background: linear-gradient(155deg, rgba(14, 165, 233, 0.08) 0%, rgba(11, 19, 36, 0.94) 60%, rgba(16, 185, 129, 0.06) 100%);
+}
+.odo-photo-verifier-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+    gap: 14px;
+    align-items: stretch;
+}
+.odo-photo-dropzone {
+    min-height: 150px;
+    border-radius: 12px;
+    border: 1.5px dashed rgba(56, 189, 248, 0.42);
+    background: rgba(6, 12, 24, 0.85);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    position: relative;
+}
+.odo-photo-placeholder {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding: 16px;
+    text-align: center;
+    color: var(--text-gray);
+    font-size: 0.82rem;
+}
+.odo-photo-placeholder span { font-size: 2rem; }
+.odo-photo-preview-inner {
+    position: relative;
+    width: 100%;
+    height: 100%;
+}
+.odo-photo-thumb {
+    width: 100%;
+    max-height: 220px;
+    object-fit: cover;
+    display: block;
+}
+.odo-photo-overlay {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    padding: 5px 9px;
+    background: linear-gradient(transparent, rgba(2, 6, 23, 0.92));
+    color: #e0f2fe;
+    font-size: 0.7rem;
+    display: flex;
+    justify-content: space-between;
+    gap: 6px;
+}
+.odo-photo-remove-btn {
+    position: absolute;
+    top: 6px;
+    inset-inline-end: 6px;
+}
+.five-module-odo-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 12px;
+}
+.odo-integrity-bar {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+    gap: 8px;
+    margin-top: 12px;
+}
+.odo-history-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 10px;
+}
+@media (max-width: 720px) {
+    .odo-photo-verifier-grid {
+        grid-template-columns: 1fr;
+    }
+    .five-module-odo-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
