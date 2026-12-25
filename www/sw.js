@@ -1,4 +1,4 @@
-const CACHE_NAME = 'wahidprodg-v10.1.0';
+const CACHE_NAME = 'wahidprodg-v10.2.0';
 const urlsToCache = [
     './',
     './index.html',
@@ -14,6 +14,7 @@ const urlsToCache = [
     './js/i18n_world.js',
     './js/global_vehicles_db.js',
     './js/virtual_car.js',
+    './js/vin_decoder.js',
     './js/pid_parser.js',
     './js/obd_bridge.js',
     './js/pid_scheduler.js',

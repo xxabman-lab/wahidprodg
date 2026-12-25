@@ -155,16 +155,124 @@
 
     function parseUdsMileage(cmd, response) {
         if (!response || (typeof window !== 'undefined' && window.PIDParser && window.PIDParser.isErrorResponse(response))) return null;
-        const dataBytes = (typeof window !== 'undefined' && window.PIDParser) ? window.PIDParser.extractPayloadBytes(cmd, response) : null;
+        let dataBytes = null;
+        if (typeof window !== 'undefined' && window.PIDParser) {
+            // 1. Prefer properly reassembled ISO-TP messages
+            if (typeof window.PIDParser.reassembleIsoTpMessages === 'function') {
+                const msgs = window.PIDParser.reassembleIsoTpMessages(response);
+                const cleanCmd = String(cmd || '').toUpperCase().replace(/[^0-9A-F]/g, '');
+                if (cleanCmd.length >= 4) {
+                    const expSvc = ((parseInt(cleanCmd.slice(0, 2), 16) + 0x40) & 0xFF).toString(16).toUpperCase().padStart(2, '0');
+                    const expPrefix = expSvc + cleanCmd.slice(2);
+                    for (const m of msgs) {
+                        const j = (m.bytes || []).join('');
+                        const idx = j.indexOf(expPrefix);
+                        if (idx !== -1) {
+                            const b = j.slice(idx + expPrefix.length).match(/.{2}/g) || [];
+                            if (b.length >= 2) { dataBytes = b; break; }
+                        }
+                    }
+                }
+            }
+            if (!dataBytes) dataBytes = window.PIDParser.extractPayloadBytes(cmd, response);
+        }
         if (!dataBytes || dataBytes.length < 2) return null;
+
+        const cleanCmd = String(cmd || '').toUpperCase().replace(/\s+/g, '');
+        const hexJoined = dataBytes.slice(0, Math.min(4, dataBytes.length)).join('');
+        // Reject invalid sentinel values (all FF / all 00)
+        if (/^F+$/.test(hexJoined) || /^0+$/.test(hexJoined)) return null;
+
+        let val = null;
         if (dataBytes.length >= 4) {
-            const v = (parseInt(dataBytes[0], 16) * 16777216) + (parseInt(dataBytes[1], 16) * 65536) + (parseInt(dataBytes[2], 16) * 256) + parseInt(dataBytes[3], 16);
-            return v > 1500000 ? Math.round(v / 10) : v;
+            const raw4 = (parseInt(dataBytes[0], 16) * 16777216) + (parseInt(dataBytes[1], 16) * 65536) + (parseInt(dataBytes[2], 16) * 256) + parseInt(dataBytes[3], 16);
+            if (raw4 === 0 || raw4 >= 0xFFFFFF00) return null;
+            // F4A6 / D40B / 01A6 standards are commonly 0.1 km resolution
+            if (raw4 > 1500000 || cleanCmd === '22F4A6' || cleanCmd === '22D40B') {
+                val = raw4 > 1500000 ? Math.round(raw4 / 10) : raw4;
+            } else {
+                val = raw4;
+            }
+        } else if (dataBytes.length === 3) {
+            const raw3 = (parseInt(dataBytes[0], 16) * 65536) + (parseInt(dataBytes[1], 16) * 256) + parseInt(dataBytes[2], 16);
+            if (raw3 === 0 || raw3 >= 0xFFFFF0) return null;
+            val = raw3;
+        } else {
+            const raw2 = (parseInt(dataBytes[0], 16) * 256) + parseInt(dataBytes[1], 16);
+            if (raw2 === 0 || raw2 >= 0xFFF0) return null;
+            val = raw2;
         }
-        if (dataBytes.length === 3) {
-            return (parseInt(dataBytes[0], 16) * 65536) + (parseInt(dataBytes[1], 16) * 256) + parseInt(dataBytes[2], 16);
+        return (val !== null && val > 0 && val <= 1500000) ? val : null;
+    }
+
+    function getOemOdoDids(fam) {
+        if (fam === 'PSA') {
+            return {
+                ecm: ['22 D4 0B', '22 F4 A6', '22 01 01', '21 01'],
+                tcm: ['22 D4 0B', '22 F4 A6', '22 01 02'],
+                abs: ['22 D4 0B', '22 F4 A6', '22 01 03'],
+                bsi: ['22 D4 0B', '22 D4 01', '22 20 06', '22 F4 A6', '21 C0', '22 01 04']
+            };
         }
-        return (parseInt(dataBytes[0], 16) * 256) + parseInt(dataBytes[1], 16);
+        if (fam === 'VAG') {
+            return {
+                ecm: ['22 22 03', '22 29 5A', '22 F4 A6', '22 01 01'],
+                tcm: ['22 22 03', '22 F4 A6', '22 01 02'],
+                abs: ['22 22 03', '22 F4 A6', '22 01 03'],
+                bsi: ['22 22 03', '22 F4 A6', '22 01 04']
+            };
+        }
+        if (fam === 'BMW') {
+            return {
+                ecm: ['22 D0 10', '22 20 01', '22 F4 A6'],
+                tcm: ['22 D0 10', '22 F4 A6'],
+                abs: ['22 D0 10', '22 F4 A6'],
+                bsi: ['22 D0 10', '22 F4 A6']
+            };
+        }
+        if (fam === 'Renault') {
+            return {
+                ecm: ['22 20 06', '22 20 01', '22 F4 A6'],
+                tcm: ['22 20 06', '22 F4 A6'],
+                abs: ['22 20 06', '22 F4 A6'],
+                bsi: ['22 20 06', '22 20 01', '22 F4 A6']
+            };
+        }
+        return {
+            ecm: ['22 F4 A6', '22 01 01', '22 20 01'],
+            tcm: ['22 F4 A6', '22 01 02', '22 20 01'],
+            abs: ['22 F4 A6', '22 01 03', '22 20 01'],
+            bsi: ['22 F4 A6', '22 01 04', '22 20 01']
+        };
+    }
+
+    async function probeOdometerEcu(tx, rx, didList, label, altTx = null, altRx = null) {
+        const logFn = (m) => { if (typeof window !== 'undefined' && typeof window.logToSystem === 'function') window.logToSystem(m); };
+        const pairs = [{ tx, rx }];
+        if (altTx && altRx) pairs.push({ tx: altTx, rx: altRx });
+        const list = Array.isArray(didList) ? didList : [didList];
+
+        for (const pair of pairs) {
+            if (!window.OBDBridge) break;
+            let responses = [];
+            if (typeof window.OBDBridge.runEcuBatch === 'function') {
+                responses = await window.OBDBridge.runEcuBatch(pair.tx, pair.rx, list, { timeoutMs: 2200, extendedSession: false });
+            } else {
+                for (const d of list) responses.push(await window.OBDBridge.sendCommand(d, 2200));
+            }
+            for (let i = 0; i < list.length; i++) {
+                const did = list[i];
+                const raw = responses[i] || '';
+                if (raw && raw.trim()) {
+                    logFn(`🛞 ODO Probe [${label} ${pair.tx}/${pair.rx} → ${did}]: RX=${raw.replace(/\n/g, ' | ')}`);
+                }
+                const km = parseUdsMileage(did, raw);
+                if (km !== null) {
+                    return { km: Math.round(km), did, addr: `${pair.tx}/${pair.rx}` };
+                }
+            }
+        }
+        return { km: null, did: null, addr: `${tx}/${rx}` };
     }
 
     function loadAudits() {
@@ -332,7 +440,7 @@
             window.VirtualCarSimulator.setTamperSimulation(!!simulateTamper);
         }
 
-        const isSim = !!(window.OBDBridge && typeof window.OBDBridge.isSimulated === 'function' && window.OBDBridge.isSimulated());
+        const isSim = !!(window.OBDBridge && typeof window.OBDBridge.isVirtual === 'function' && window.OBDBridge.isVirtual());
         const resultDiv = document.getElementById('mileageStatus');
         const metaBar = document.getElementById('odoIntegrityMeta');
         const clusterEl = document.getElementById('dashVal');
@@ -346,7 +454,7 @@
             resultDiv.style.background = 'rgba(14, 165, 233, 0.14)';
             resultDiv.style.border = '1px solid rgba(56, 189, 248, 0.35)';
             resultDiv.style.color = '#38bdf8';
-            resultDiv.innerHTML = `⏳ ${esc(pick('جاري الفحص الأوتوماتيكي للقراءات (قراءة فقط) عبر 5 وحدات إلكترونية...', 'Auditing stored mileage (read-only) across 5 ECUs...', 'Audit en lecture seule sur 5 calculateurs...'))}`;
+            resultDiv.innerHTML = `⏳ ${esc(pick('جاري الفحص الأوتوماتيكي للقراءات الحقيقية (قراءة فقط) عبر 5 وحدات إلكترونية...', 'Auditing real stored mileage (read-only) across 5 ECUs...', 'Audit réel en lecture seule sur 5 calculateurs...'))}`;
         }
 
         try {
@@ -354,44 +462,55 @@
             const brandGrp = v.brandKey || 'Generic';
             const fam = window.OBDBridge.resolveBrandFamily ? window.OBDBridge.resolveBrandFamily(v) : 'Generic';
 
-            const odoResp = window.OBDBridge.sendFastPid ? await window.OBDBridge.sendFastPid('01A6', 2500) : await window.OBDBridge.sendCommand('01A6', 4000);
-            const ecmAddr = window.OBDBridge.getEcuAddress ? window.OBDBridge.getEcuAddress('engine', brandGrp) : { tx: '7E0', rx: '7E8', odoDid: '220101' };
-            const tcmAddr = window.OBDBridge.getEcuAddress ? window.OBDBridge.getEcuAddress('transmission', brandGrp) : { tx: '7E1', rx: '7E9', odoDid: '220102' };
-            const absAddr = window.OBDBridge.getEcuAddress ? window.OBDBridge.getEcuAddress('abs', brandGrp) : { tx: '760', rx: '768', odoDid: '220103' };
+            const odoResp = window.OBDBridge.sendFastPid ? await window.OBDBridge.sendFastPid('01A6', 2500) : await window.OBDBridge.sendCommand('01A6', 3500);
+            const ecmAddr = window.OBDBridge.getEcuAddress ? window.OBDBridge.getEcuAddress('engine', brandGrp) : { tx: '7E0', rx: '7E8' };
+            const tcmAddr = window.OBDBridge.getEcuAddress ? window.OBDBridge.getEcuAddress('transmission', brandGrp) : { tx: '7E1', rx: '7E9' };
+            const absAddr = window.OBDBridge.getEcuAddress ? window.OBDBridge.getEcuAddress('abs', brandGrp) : { tx: '760', rx: '768' };
             const bsiTx = fam === 'PSA' ? '752' : '765';
             const bsiRx = fam === 'PSA' ? '652' : '76D';
+            const bsiAltTx = fam === 'PSA' ? '765' : null;
+            const bsiAltRx = fam === 'PSA' ? '76D' : null;
 
-            const ecmDid = ecmAddr.odoDid || '220101';
-            const tcmDid = tcmAddr.odoDid || '220102';
-            const absDid = absAddr.odoDid || '220103';
-            const bsiDid = '220104';
+            const oemDids = getOemOdoDids(fam);
+            const ecmProbe = isSim
+                ? { km: parseUdsMileage(ecmAddr.odoDid || '220101', await window.OBDBridge.sendToECU(ecmAddr.tx, ecmAddr.rx, ecmAddr.odoDid || '220101', 1500)), did: ecmAddr.odoDid || '220101' }
+                : await probeOdometerEcu(ecmAddr.tx, ecmAddr.rx, oemDids.ecm, 'ECM', ecmAddr.altTx, ecmAddr.altRx);
+            const tcmProbe = isSim
+                ? { km: parseUdsMileage(tcmAddr.odoDid || '220102', await window.OBDBridge.sendToECU(tcmAddr.tx, tcmAddr.rx, tcmAddr.odoDid || '220102', 1500)), did: tcmAddr.odoDid || '220102' }
+                : await probeOdometerEcu(tcmAddr.tx, tcmAddr.rx, oemDids.tcm, 'TCM', tcmAddr.altTx, tcmAddr.altRx);
+            const absProbe = isSim
+                ? { km: parseUdsMileage(absAddr.odoDid || '220103', await window.OBDBridge.sendToECU(absAddr.tx, absAddr.rx, absAddr.odoDid || '220103', 1500)), did: absAddr.odoDid || '220103' }
+                : await probeOdometerEcu(absAddr.tx, absAddr.rx, oemDids.abs, 'ABS', absAddr.altTx, absAddr.altRx);
+            const bsiProbe = isSim
+                ? { km: parseUdsMileage('220104', await window.OBDBridge.sendToECU(bsiTx, bsiRx, '220104', 1500)), did: '220104' }
+                : await probeOdometerEcu(bsiTx, bsiRx, oemDids.bsi, 'BSI/BCM', bsiAltTx, bsiAltRx);
 
-            const ecmResp = window.OBDBridge.sendToECU ? await window.OBDBridge.sendToECU(ecmAddr.tx, ecmAddr.rx, ecmDid, 2600) : await window.OBDBridge.sendCommand(ecmDid, 2600);
-            const tcmResp = window.OBDBridge.sendToECU ? await window.OBDBridge.sendToECU(tcmAddr.tx, tcmAddr.rx, tcmDid, 2600) : await window.OBDBridge.sendCommand(tcmDid, 2600);
-            const absResp = window.OBDBridge.sendToECU ? await window.OBDBridge.sendToECU(absAddr.tx, absAddr.rx, absDid, 2600) : await window.OBDBridge.sendCommand(absDid, 2600);
-            const bsiResp = window.OBDBridge.sendToECU ? await window.OBDBridge.sendToECU(bsiTx, bsiRx, bsiDid, 2400) : null;
             const clrResp = window.OBDBridge.sendFastPid ? await window.OBDBridge.sendFastPid('0131', 1800) : await window.OBDBridge.sendCommand('0131', 2500);
             const milTimeResp = window.OBDBridge.sendFastPid ? await window.OBDBridge.sendFastPid('014D', 1800) : await window.OBDBridge.sendCommand('014D', 2500);
 
             const rawCluster = window.PIDParser ? window.PIDParser.parse('01A6', odoResp)?.value : null;
-            const rawEcm = parseUdsMileage(ecmDid, ecmResp);
-            const rawTcm = parseUdsMileage(tcmDid, tcmResp);
-            const rawAbs = parseUdsMileage(absDid, absResp);
-            const rawBsi = bsiResp ? parseUdsMileage(bsiDid, bsiResp) : null;
             const clrKm = window.PIDParser ? window.PIDParser.parse('0131', clrResp)?.value : null;
             const milMin = window.PIDParser ? window.PIDParser.parse('014D', milTimeResp)?.value : null;
 
-            const cRound = (rawCluster !== null && rawCluster !== undefined && !isNaN(rawCluster)) ? Math.round(rawCluster) : null;
-            const eRound = rawEcm !== null ? Math.round(rawEcm) : (isSim ? cRound : null);
-            const tRound = rawTcm !== null ? Math.round(rawTcm) : (isSim ? eRound : null);
-            const aRound = rawAbs !== null ? Math.round(rawAbs) : (isSim ? eRound : null);
-            const bRound = rawBsi !== null ? Math.round(rawBsi) : (isSim ? eRound : null);
+            const cRound = (rawCluster !== null && rawCluster !== undefined && !isNaN(rawCluster) && rawCluster > 0) ? Math.round(rawCluster) : null;
+            // STRICT ANTI-FAKE RULE: NEVER copy or fabricate ECU mileage on real hardware!
+            const eRound = ecmProbe.km !== null ? ecmProbe.km : (isSim ? cRound : null);
+            const tRound = tcmProbe.km !== null ? tcmProbe.km : (isSim ? eRound : null);
+            const aRound = absProbe.km !== null ? absProbe.km : (isSim ? eRound : null);
+            const bRound = bsiProbe.km !== null ? bsiProbe.km : (isSim ? eRound : null);
 
             if (clusterEl) clusterEl.textContent = cRound !== null ? cRound.toLocaleString() : 'N/A';
             if (ecmEl) ecmEl.textContent = eRound !== null ? eRound.toLocaleString() : 'N/A';
             if (tcmEl) tcmEl.textContent = tRound !== null ? tRound.toLocaleString() : 'N/A';
             if (absEl) absEl.textContent = aRound !== null ? aRound.toLocaleString() : 'N/A';
             if (bsiEl) bsiEl.textContent = bRound !== null ? bRound.toLocaleString() : 'N/A';
+
+            const setTag = (id, txt) => { const el = document.getElementById(id); if (el && txt) el.textContent = txt; };
+            setTag('dashDidTag', cRound !== null ? 'KM (PID 01A6 ✓)' : 'N/A (01A6 غير مدعوم)');
+            setTag('ecmDidTag', ecmProbe.did && eRound !== null ? `KM (${ecmProbe.did} ✓)` : 'N/A (Not reported)');
+            setTag('tcmDidTag', tcmProbe.did && tRound !== null ? `KM (${tcmProbe.did} ✓)` : 'N/A (Not reported)');
+            setTag('absDidTag', absProbe.did && aRound !== null ? `KM (${absProbe.did} ✓)` : 'N/A (Not reported)');
+            setTag('bsiDidTag', bsiProbe.did && bRound !== null ? `KM (${bsiProbe.did} ✓)` : 'N/A (Not reported)');
 
             const photoKm = parseManualKmInput();
             const readings = { clusterKm: cRound, ecmKm: eRound, tcmKm: tRound, absKm: aRound, bsiKm: bRound };

@@ -310,6 +310,18 @@ const PIDParser = {
             .toString(16).toUpperCase().padStart(2, '0');
         const expectedPrefix = expectedRespService + pidHex;
 
+        // First check properly reassembled ISO-TP multi-frame messages (handles UDS 22 XX XX across 2+ frames!)
+        const msgs = this.reassembleIsoTpMessages(response);
+        for (const m of msgs) {
+            const joined = (m.bytes || []).join('');
+            const idx = joined.indexOf(expectedPrefix);
+            if (idx !== -1) {
+                const payloadHex = joined.slice(idx + expectedPrefix.length);
+                const bytes = payloadHex.match(/.{2}/g) || [];
+                if (bytes.length > 0) return bytes;
+            }
+        }
+
         const lines = String(response).split(/[\r\n]+/);
         for (const line of lines) {
             const stripped = this.stripHeaderBytes(line).join('');
@@ -319,7 +331,6 @@ const PIDParser = {
                 const bytes = payloadHex.match(/.{2}/g) || [];
                 if (bytes.length > 0) return bytes;
             }
-            // Raw fallback search
             const rawHex = line.toUpperCase().replace(/[^0-9A-F]/g, '');
             idx = rawHex.indexOf(expectedPrefix);
             if (idx !== -1) {
@@ -496,146 +507,25 @@ const PIDParser = {
 
     /**
      * Decode Mode 09 PID 02 (or UDS 22 F1 90) 17-character VIN from ATH1 or ATH0 multi-frame output.
+     * Delegates to rock-solid per-ECU ISO-TP VinDecoder engine when available.
      */
     decodeVIN: function (response) {
+        const vd = (typeof window !== 'undefined' && window.VinDecoder) ||
+            (typeof require === 'function' ? (() => { try { return require('./vin_decoder.js'); } catch (_) { return null; } })() : null);
+        if (vd && typeof vd.decodeVinFromRawResponse === 'function') {
+            return vd.decodeVinFromRawResponse(response);
+        }
         if (this.isErrorResponse(response)) return null;
-
-        const lines = String(response).split(/[\r\n]+/).map(l => l.trim()).filter(Boolean);
-        let hexBytes = [];
-
-        for (const line of lines) {
-            if (/^[0-9A-Fa-f]{3}$/.test(line)) continue; // ISO-TP total length line like "014"
-            const stripped = this.stripHeaderBytes(line);
-            hexBytes = hexBytes.concat(stripped);
-        }
-
-        // Remove repeated KWP/ISO "49 02 0x" frame headers after the first frame
-        const cleanedBytes = [];
-        let seenFirst4902 = false;
-        for (let i = 0; i < hexBytes.length; i++) {
-            if (hexBytes[i] === '49' && hexBytes[i + 1] === '02') {
-                if (!seenFirst4902) {
-                    seenFirst4902 = true;
-                    cleanedBytes.push('49', '02');
-                    if (hexBytes[i + 2] && /^0[1-5]$/.test(hexBytes[i + 2])) {
-                        i += 2; // skip 02 + frame index 01
-                    } else {
-                        i += 1;
-                    }
-                    continue;
-                } else {
-                    i += (hexBytes[i + 2] && /^0[1-5]$/.test(hexBytes[i + 2])) ? 2 : 1;
-                    continue;
-                }
-            }
-            cleanedBytes.push(hexBytes[i]);
-        }
-
-        for (let i = 0; i < cleanedBytes.length - 1; i++) {
-            if ((cleanedBytes[i] === '49' && cleanedBytes[i + 1] === '02') ||
-                (cleanedBytes[i] === '62' && cleanedBytes[i + 1] === 'F1' && cleanedBytes[i + 2] === '90')) {
-                const start = cleanedBytes[i] === '62' ? i + 3 : i + 2;
-                const vinChars = [];
-                for (let j = start; j < cleanedBytes.length && vinChars.length < 17; j++) {
-                    const code = parseInt(cleanedBytes[j], 16);
-                    if (code >= 0x30 && code <= 0x5A) {
-                        const ch = String.fromCharCode(code);
-                        if (/[A-HJ-NPR-Z0-9]/.test(ch)) vinChars.push(ch);
-                    }
-                }
-                if (vinChars.length === 17) return vinChars.join('');
-            }
-        }
-
-        const ascii = cleanedBytes.map(b => {
-            const c = parseInt(b, 16);
-            return (c >= 0x30 && c <= 0x5A) ? String.fromCharCode(c) : '';
-        }).join('');
-        const match = ascii.match(/[A-HJ-NPR-Z0-9]{17}/);
-        return match ? match[0] : null;
+        return null;
     },
 
     decodeVINInfo: function (vin) {
-        const clean = String(vin || '').toUpperCase().replace(/[^A-HJ-NPR-Z0-9]/g, '');
-        if (clean.length !== 17) return null;
-
-        const wmi3 = clean.slice(0, 3);
-        const wmi2 = clean.slice(0, 2);
-        let entry = GLOBAL_WMI_MAP[wmi3];
-        if (!entry) {
-            const globalDb = (typeof window !== 'undefined' && window.GLOBAL_VEHICLES_DB) ||
-                             (typeof require === 'function' ? (() => { try { return require('./global_vehicles_db.js'); } catch (_) { return null; } })() : null);
-            if (globalDb && Array.isArray(globalDb.BRANDS)) {
-                const dbHit = globalDb.BRANDS.find(b => b.wmi === wmi3) || globalDb.BRANDS.find(b => b.wmi && b.wmi.slice(0, 2) === wmi2);
-                if (dbHit) {
-                    entry = { brand: dbHit.name, brandKey: dbHit.groupKey, country: dbHit.region, defaultModel: dbHit.models?.[0], defaultEngine: dbHit.engines?.[0] };
-                }
-            }
+        const vd = (typeof window !== 'undefined' && window.VinDecoder) ||
+            (typeof require === 'function' ? (() => { try { return require('./vin_decoder.js'); } catch (_) { return null; } })() : null);
+        if (vd && typeof vd.decodeVINInfo === 'function') {
+            return vd.decodeVINInfo(vin);
         }
-        if (!entry) {
-            const prefixHit = Object.keys(GLOBAL_WMI_MAP).find(k => k.startsWith(wmi2));
-            if (prefixHit) entry = GLOBAL_WMI_MAP[prefixHit];
-        }
-
-        const brand = entry ? entry.brand : 'OBD-II Vehicle';
-        const brandKey = entry ? entry.brandKey : 'PSA';
-        const country = entry ? entry.country : 'Global';
-
-        // ISO 3779 Model Year (10th char, disambiguated by 7th char alpha vs numeric)
-        const yearCodes = 'ABCDEFGHJKLMNPRSTVWXY123456789';
-        const yc = clean[9];
-        const idx = yearCodes.indexOf(yc);
-        let year = '--';
-        if (idx !== -1) {
-            const pos7IsLetter = /[A-Z]/.test(clean[6]);
-            const y2010 = 2010 + idx;
-            const currentMax = new Date().getFullYear() + 1;
-            if (pos7IsLetter && y2010 <= currentMax) {
-                year = String(y2010);
-            } else if (y2010 <= currentMax) {
-                year = String(y2010);
-            } else {
-                year = String(1980 + idx);
-            }
-        }
-
-        // Intelligent VDS (Chars 4-8) Model & Engine hints
-        const vds = clean.slice(3, 8);
-        let model = 'OBD-II Model';
-        let engine = 'Standard Engine';
-
-        if (wmi3 === 'WVW' && (vds.includes('AU') || vds.includes('CD'))) {
-            model = 'Golf 7 / Golf 8';
-            engine = '2.0L TSI / TDI';
-        } else if ((wmi3 === 'VF7' || wmi3 === 'VR7') && vds.startsWith('NC')) {
-            model = 'DS5 / C4';
-            engine = vds.includes('BHY') || vds.includes('RHH') ? '2.0L BlueHDi Turbo Diesel' : '1.6L THP / HDi';
-        } else if (wmi3 === 'JTD' && vds.startsWith('KN')) {
-            model = 'Corolla / Prius';
-            engine = '1.8L Dual VVT-i / Hybrid';
-        } else if (wmi3 === 'WBA' && vds.startsWith('8E')) {
-            model = '3-Series (320i / 320d)';
-            engine = '2.0L TwinPower Turbo';
-        } else {
-            const cat = VEHICLE_CATALOG.find(c => c.brandKey === brandKey);
-            if (cat) {
-                model = cat.models[0];
-                engine = cat.engines[0];
-            }
-        }
-
-        return {
-            vin: clean,
-            wmi: wmi3,
-            vds,
-            serial: clean.slice(11),
-            brand,
-            brandKey,
-            model,
-            engine,
-            country,
-            year
-        };
+        return null;
     },
 
     getUnit: function (pid) {

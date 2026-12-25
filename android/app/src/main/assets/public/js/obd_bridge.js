@@ -1289,8 +1289,8 @@ async function postConnectInit(label, protocolOverride = null) {
     }
     if (isRealHw) await new Promise(r => setTimeout(r, 750)); // Real ELM327 boot settle
 
-    // High-speed clone-safe init sequence (ATAT2 aggressive adaptive timing + ATST 32 = 200ms)
-    const initSeq = ['ATE0', 'ATL0', 'ATS0', 'ATH1', 'ATAL', 'ATAT2', 'ATST 32', protoCmd];
+    // High-speed clone-safe init sequence (ATCFC1 flow-control ON, ATAT2 aggressive adaptive timing + ATST 32 = 200ms)
+    const initSeq = ['ATE0', 'ATL0', 'ATS0', 'ATH1', 'ATAL', 'ATCFC1', 'ATAT2', 'ATST 32', protoCmd];
     for (const cmd of initSeq) {
         const resp = await sendCommand(cmd, 2500);
         if (resp && resp.length > 0) gotAnyAdapterReply = true;
@@ -1368,6 +1368,76 @@ async function postConnectInit(label, protocolOverride = null) {
 
     startKeepAlive();
     return true;
+}
+
+async function readRealVinMultiEcu() {
+    if (!isConnected) {
+        return { ok: false, vin: null, source: null, attempts: [] };
+    }
+    const decoder = (typeof window !== 'undefined' && window.VinDecoder)
+        ? window.VinDecoder
+        : (typeof window !== 'undefined' && window.PIDParser ? window.PIDParser : null);
+    const tryDecode = (raw) => {
+        if (!raw || !decoder) return null;
+        return typeof decoder.decodeVinFromRawResponse === 'function'
+            ? decoder.decodeVinFromRawResponse(raw)
+            : (typeof decoder.decodeVIN === 'function' ? decoder.decodeVIN(raw) : null);
+    };
+
+    const attempts = [];
+    const isRealHw = activeTransport !== Transports.VIRTUAL;
+    logToSystem('🔍 Starting strict multi-ECU ISO-TP VIN read (ATCFC1 / ATAL / ATST 64)...');
+
+    try {
+        if (isRealHw) {
+            await sendCommand('ATCFC1', 1500);
+            await sendCommand('ATAL', 1500);
+            await sendCommand('ATST 64', 1500); // 400ms wait for multi-frame ISO-TP VIN packets
+        }
+
+        // 1. Standard OBD-II functional broadcast 09 02 (covers 95% of real cars)
+        await sendCommand('ATFCSM 0', 1200);
+        await sendCommand('ATCRA', 1200);
+        await sendCommand('ATSH 7DF', 1200);
+        const rxBcast = await sendCommand('09 02', isRealHw ? 5500 : 2000);
+        attempts.push({ label: 'Broadcast 7DF 09 02', tx: '09 02', rx: rxBcast || '(EMPTY)' });
+        logToSystem(`🔍 VIN Try [Broadcast 7DF → 09 02]: RX=${(rxBcast || 'NO DATA').replace(/\n/g, ' | ')}`);
+        let vin = tryDecode(rxBcast);
+        if (vin) {
+            logToSystem(`✅ REAL ECU VIN DECODED: ${vin} (source: Broadcast 09 02)`);
+            return { ok: true, vin, source: 'OBD Broadcast 09 02', attempts };
+        }
+
+        // Physical ECU fallback targets (UDS 22 F1 90 + physical 09 02 + PSA BSI2010 752/652 + generic BCM 765/76D + TCM 7E1/7E9)
+        const targets = isRealHw ? [
+            { label: 'ECM 7E0 UDS 22 F1 90', tx: '7E0', rx: '7E8', cmd: '22 F1 90' },
+            { label: 'ECM 7E0 Mode 09 02', tx: '7E0', rx: '7E8', cmd: '09 02' },
+            { label: 'PSA BSI2010 752 UDS 22 F1 90', tx: '752', rx: '652', cmd: '22 F1 90' },
+            { label: 'BCM/SAM 765 UDS 22 F1 90', tx: '765', rx: '76D', cmd: '22 F1 90' },
+            { label: 'TCM 7E1 UDS 22 F1 90', tx: '7E1', rx: '7E9', cmd: '22 F1 90' }
+        ] : [];
+
+        for (const t of targets) {
+            if (!isConnected) break;
+            const res = await runEcuBatch(t.tx, t.rx, [t.cmd], { timeoutMs: 4500, extendedSession: false });
+            const rxRaw = res && res[0] ? res[0] : '';
+            attempts.push({ label: t.label, tx: `${t.tx}:${t.cmd}`, rx: rxRaw || '(EMPTY)' });
+            logToSystem(`🔍 VIN Try [${t.label}]: RX=${(rxRaw || 'NO DATA').replace(/\n/g, ' | ')}`);
+            vin = tryDecode(rxRaw);
+            if (vin) {
+                logToSystem(`✅ REAL ECU VIN DECODED: ${vin} (source: ${t.label})`);
+                return { ok: true, vin, source: t.label, attempts };
+            }
+        }
+
+        logToSystem('⚠️ Real ECU VIN read failed across all 6 strategies — NO fake VIN substituted.');
+        return { ok: false, vin: null, source: null, attempts };
+    } finally {
+        await restoreDefaultBusState(false);
+        if (isRealHw && isCanProtocolActive) {
+            try { await sendCommand('ATST 19', 1200); } catch (_) {}
+        }
+    }
 }
 
 async function runHardwareSelfTest() {
@@ -1655,9 +1725,12 @@ if (typeof window !== 'undefined') {
         setAutoReconnectEnabled: setAutoReconnectEnabled,
         getDiagnostics: getDiagnostics,
         runHardwareSelfTest: runHardwareSelfTest,
+        readRealVinMultiEcu: readRealVinMultiEcu,
         getStages: function () { return { ...connectionStages }; },
         isConnected: function () { return isConnected; },
         isVirtual: function () { return activeTransport === Transports.VIRTUAL; },
+        isSimulated: function () { return activeTransport === Transports.VIRTUAL; },
+        isRealHardware: function () { return isConnected && activeTransport !== Transports.VIRTUAL; },
         getTransport: function () { return activeTransport; },
         getLastVoltage: function () { return lastBatteryVoltage; },
         getAdapterInfo: function () { return adapterInfo; },

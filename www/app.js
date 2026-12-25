@@ -29,18 +29,20 @@ window.lastPermanentDTCs = [];
 window.lastFreezeFrameSnapshot = [];
 window.lastReadinessSummary = null;
 window.lastVehicleInfo = {
-    brandId: 'ds',
-    brandKey: 'PSA',
-    flag: '🇫🇷',
-    brand: 'DS Automobiles',
-    model: 'DS 5',
-    engine: '2.0L BlueHDi 180',
-    year: '2022',
-    vin: 'VR1DS50A6NW528410'
+    brandId: '',
+    brandKey: '',
+    flag: '🚗',
+    brand: '--',
+    model: '--',
+    engine: '--',
+    year: '--',
+    vin: '--',
+    isRealEcu: false,
+    isTemplateVin: false
 };
 
 let pickerSelectedRegion = 'ALL';
-let pickerSelectedBrandId = 'ds';
+let pickerSelectedBrandId = 'citroen';
 
 let perfState = {
     running: false,
@@ -961,11 +963,28 @@ async function connectToOBD(arg1, arg2, arg3, arg4) {
         document.querySelectorAll('.scenario-btn').forEach(b => b.classList.remove('active'));
         document.getElementById('quickSimBtn')?.classList.remove('active');
 
+        // Strict Anti-Fake-VIN rule: clear any cached/template vehicle BEFORE reading real ECU
+        window.lastVehicleInfo = {
+            brandId: '',
+            brandKey: '',
+            flag: '🚗',
+            brand: isAr() ? 'جاري التعرف من كمبيوتر السيارة...' : 'Reading from Car ECU...',
+            model: '--',
+            engine: '--',
+            year: '--',
+            vin: '--',
+            isRealEcu: true,
+            isTemplateVin: false,
+            userSelected: false,
+            vinReadFailed: false
+        };
+        syncVehicleCardUI();
+
         updateConnectionStatus(true);
         const diag = OBDBridge.getDiagnostics();
         showToast(`✅ ${diag.adapterInfo || 'ELM327 Connected'} (${String(diag.transport || 'VCI').toUpperCase()})`, 'success');
 
-        await readVehicleIdentity();
+        await readVehicleIdentity(true);
         await refreshBatteryVoltageQuick();
         await autoFullScan(true);
     } catch (error) {
@@ -1131,9 +1150,64 @@ function syncVehicleCardUI() {
     if (modTag) modTag.textContent = `${v.brand || ''} ${v.model || ''} (${v.year || ''})${isNew2020 ? ' ✨' : ''}`;
 }
 
-async function readVehicleIdentity() {
-    await ensureInteractiveConnection(true);
+async function readVehicleIdentity(forceReal = false) {
+    if (!forceReal && !(await ensureInteractiveConnection(true))) return window.lastVehicleInfo;
+    const isRealHw = !!(window.OBDBridge && typeof OBDBridge.isRealHardware === 'function' && OBDBridge.isRealHardware());
+
     try {
+        if (isRealHw && typeof OBDBridge.readRealVinMultiEcu === 'function') {
+            const res = await OBDBridge.readRealVinMultiEcu();
+            if (res && res.ok && res.vin) {
+                const info = window.PIDParser ? PIDParser.decodeVINInfo(res.vin) : (window.VinDecoder ? VinDecoder.decodeVINInfo(res.vin) : null);
+                const dbBrand = window.GLOBAL_VEHICLES_DB?.BRANDS.find(b =>
+                    info && b.name.toLowerCase() === String(info.brand || '').toLowerCase()
+                );
+                window.lastVehicleInfo = {
+                    brandId: dbBrand ? dbBrand.id : 'real_ecu',
+                    brandKey: (info && info.brandKey) || 'Generic',
+                    flag: dbBrand ? dbBrand.flag : '🚗',
+                    brand: info ? info.brand : 'OBD-II Vehicle',
+                    model: info ? info.model : '--',
+                    engine: info ? info.engine : 'Verified via ECU VIN',
+                    gearbox: info ? (info.gearbox || '') : '',
+                    year: info ? info.year : '--',
+                    vin: res.vin,
+                    vinSource: res.source || 'Real ECU',
+                    isRealEcu: true,
+                    isTemplateVin: false,
+                    userSelected: false,
+                    vinReadFailed: false
+                };
+                if (info && info.brandKey && window.PIDParser) PIDParser.setBrand(info.brandKey);
+                syncVehicleCardUI();
+                renderEcuModulesPage();
+                if (window.UniversalBodyKeyless && typeof UniversalBodyKeyless.render === 'function') UniversalBodyKeyless.render();
+                if (window.KeyImmoPro && typeof KeyImmoPro.render === 'function') KeyImmoPro.render();
+                if (window.InnovationsV9Pro && typeof InnovationsV9Pro.render === 'function') InnovationsV9Pro.render();
+                if (window.InnovationsV10Ultra && typeof InnovationsV10Ultra.render === 'function') InnovationsV10Ultra.render();
+                renderPrintableReportSheet();
+                showToast(`✅ VIN: ${res.vin} — ${window.lastVehicleInfo.brand} ${window.lastVehicleInfo.model} (${window.lastVehicleInfo.year})`, 'success');
+            } else {
+                // ZERO fake VIN fallback on real hardware!
+                window.lastVehicleInfo = {
+                    ...window.lastVehicleInfo,
+                    brand: isAr() ? 'سيارة حقيقية (VIN غير مقروء)' : 'Real Vehicle (VIN Unreadable)',
+                    model: '--',
+                    engine: '--',
+                    year: '--',
+                    vin: isAr() ? 'تعذر قراءة VIN من الكمبيوتر (تحقق من السويتش)' : 'Unable to read VIN from ECU (Check Ignition ON)',
+                    isRealEcu: true,
+                    isTemplateVin: false,
+                    vinReadFailed: true
+                };
+                syncVehicleCardUI();
+                renderPrintableReportSheet();
+                showToast(window.lastVehicleInfo.vin, 'warning');
+            }
+            return window.lastVehicleInfo;
+        }
+
+        // Virtual Simulator mode ONLY
         const vinResp = await sendELM327Command('0902', 6000);
         const vin = window.PIDParser ? PIDParser.decodeVIN(vinResp) : null;
         if (vin) {
@@ -1146,6 +1220,8 @@ async function readVehicleIdentity() {
                     engine: info.engine,
                     year: info.year,
                     vin: info.vin,
+                    isRealEcu: false,
+                    isTemplateVin: true,
                     brandKey: info.brandKey || window.lastVehicleInfo.brandKey
                 };
                 if (info.brandKey) PIDParser.setBrand(info.brandKey);
@@ -1155,14 +1231,19 @@ async function readVehicleIdentity() {
             syncVehicleCardUI();
             renderEcuModulesPage();
             if (window.UniversalBodyKeyless && typeof UniversalBodyKeyless.render === 'function') UniversalBodyKeyless.render();
-    if (window.KeyImmoPro && typeof KeyImmoPro.render === 'function') KeyImmoPro.render();
-    if (window.InnovationsV9Pro && typeof InnovationsV9Pro.render === 'function') InnovationsV9Pro.render();
-    if (window.InnovationsV10Ultra && typeof InnovationsV10Ultra.render === 'function') InnovationsV10Ultra.render();
+            if (window.KeyImmoPro && typeof KeyImmoPro.render === 'function') KeyImmoPro.render();
+            if (window.InnovationsV9Pro && typeof InnovationsV9Pro.render === 'function') InnovationsV9Pro.render();
+            if (window.InnovationsV10Ultra && typeof InnovationsV10Ultra.render === 'function') InnovationsV10Ultra.render();
             renderPrintableReportSheet();
             showToast(`🚗 VIN: ${vin} (${window.lastVehicleInfo.brand} ${window.lastVehicleInfo.model})`, 'success');
         }
     } catch (e) {
         console.warn('VIN read error:', e);
+        if (isRealHw) {
+            window.lastVehicleInfo.vin = isAr() ? 'تعذر قراءة VIN من الكمبيوتر (تحقق من السويتش)' : 'Unable to read VIN from ECU (Check Ignition ON)';
+            window.lastVehicleInfo.vinReadFailed = true;
+            syncVehicleCardUI();
+        }
     }
     return window.lastVehicleInfo;
 }
@@ -1315,13 +1396,21 @@ function selectBrandInModal(brandId, updateVin = true) {
 window.selectBrandInModal = selectBrandInModal;
 
 function regeneratePickerVin() {
+    const isRealHw = !!(window.OBDBridge && typeof OBDBridge.isRealHardware === 'function' && OBDBridge.isRealHardware());
+    const vinInp = document.getElementById('manualVinInput');
+    if (isRealHw) {
+        // NEVER fabricate a fake template VIN while connected to a real vehicle
+        const realVin = /^[A-HJ-NPR-Z0-9]{17}$/.test(String(window.lastVehicleInfo?.vin || '')) ? window.lastVehicleInfo.vin : '';
+        if (vinInp) vinInp.value = realVin;
+        updatePickerPreviewText();
+        return;
+    }
     const db = window.GLOBAL_VEHICLES_DB;
     if (!db) return;
     const brandObj = db.BRANDS.find(b => b.id === pickerSelectedBrandId) || db.BRANDS[0];
     const model = document.getElementById('pickerModel')?.value || brandObj.models[0];
     const year = parseInt(document.getElementById('pickerYear')?.value || '2023', 10);
     const vin = db.generateVinForVehicle(brandObj, model, year);
-    const vinInp = document.getElementById('manualVinInput');
     if (vinInp) vinInp.value = vin;
     updatePickerPreviewText();
 }
@@ -1376,8 +1465,13 @@ function applyGlobalVehicleSelection() {
     const model = document.getElementById('pickerModel')?.value || brandObj.models[0];
     const engine = document.getElementById('pickerEngine')?.value || brandObj.engines[0];
     const year = document.getElementById('pickerYear')?.value || '2023';
+    const isRealHw = !!(window.OBDBridge && typeof OBDBridge.isRealHardware === 'function' && OBDBridge.isRealHardware());
     const rawVin = document.getElementById('manualVinInput')?.value.trim().toUpperCase();
-    const vin = (rawVin && rawVin.length === 17) ? rawVin : db.generateVinForVehicle(brandObj, model, parseInt(year, 10));
+    const hasValidTypedVin = !!(rawVin && /^[A-HJ-NPR-Z0-9]{17}$/.test(rawVin));
+    const existingRealVin = /^[A-HJ-NPR-Z0-9]{17}$/.test(String(window.lastVehicleInfo?.vin || '')) ? window.lastVehicleInfo.vin : '';
+    const vin = hasValidTypedVin
+        ? rawVin
+        : (isRealHw ? (existingRealVin || '--') : db.generateVinForVehicle(brandObj, model, parseInt(year, 10)));
 
     window.lastVehicleInfo = {
         brandId: brandObj.id,
@@ -1388,6 +1482,8 @@ function applyGlobalVehicleSelection() {
         engine,
         year,
         vin,
+        isRealEcu: isRealHw,
+        isTemplateVin: !isRealHw && !hasValidTypedVin,
         userSelected: true
     };
     applyCurrentVehicleEverywhere();

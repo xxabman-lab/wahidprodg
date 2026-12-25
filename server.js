@@ -43,6 +43,9 @@ try {
 function getPidParser() {
     try { return require(path.join(WWW_DIR, 'js', 'pid_parser.js')); } catch (_) { return null; }
 }
+function getVinDecoder() {
+    try { return require(path.join(WWW_DIR, 'js', 'vin_decoder.js')); } catch (_) { return null; }
+}
 function getGlobalVehicles() {
     try { return require(path.join(WWW_DIR, 'js', 'global_vehicles_db.js')); } catch (_) { return null; }
 }
@@ -341,8 +344,8 @@ app.use(express.json({ limit: '2mb' }));
 app.get('/api/health', (req, res) => {
     res.json({
         ok: true,
-        service: 'WahidProDG v10.0 Ultra Master Cloud & VCI Platform',
-        version: '2026.10.0',
+        service: 'WahidProDG v10.2 Real-ECU Zero-Fake Cloud & VCI Platform',
+        version: '2026.10.2',
         innovationsCount: 113,
         cloudHosted: IS_CLOUD,
         environment: process.env.RAILWAY_ENVIRONMENT || process.env.NODE_ENV || 'local',
@@ -360,14 +363,14 @@ app.get('/api/vehicles', (req, res) => {
     res.json({ ok: true, totalBrands: db.BRANDS.length, count: list.length, brands: list });
 });
 
-// 3. VIN Decoder Endpoint
+// 3. VIN Decoder Endpoint (Uses rock-solid PSA/Global VDS VinDecoder)
 app.post('/api/vin/decode', (req, res) => {
     const vin = String(req.body?.vin || req.query?.vin || '').trim().toUpperCase();
-    const parser = getPidParser();
-    if (!parser || vin.length !== 17) {
+    const decoder = getVinDecoder() || getPidParser();
+    if (!decoder || vin.length !== 17) {
         return res.status(400).json({ ok: false, error: 'Valid 17-character VIN required' });
     }
-    const info = parser.decodeVINInfo(vin);
+    const info = decoder.decodeVINInfo(vin);
     res.json({ ok: !!info, info });
 });
 

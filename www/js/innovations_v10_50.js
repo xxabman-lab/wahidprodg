@@ -42,8 +42,9 @@
     }
 
     async function pidVal(pid, fallback) {
+        const isRealHw = !!(typeof window !== 'undefined' && window.OBDBridge && typeof window.OBDBridge.isRealHardware === 'function' && window.OBDBridge.isRealHardware());
         try {
-            if (!window.OBDBridge) return fallback;
+            if (!window.OBDBridge) return isRealHw ? null : fallback;
             const raw = window.OBDBridge.sendFastPid
                 ? await window.OBDBridge.sendFastPid(pid, 1600)
                 : await window.OBDBridge.sendCommand(pid, 1600);
@@ -52,7 +53,7 @@
                 if (p && p.value !== null && !isNaN(p.value)) return Number(p.value);
             }
         } catch (_) {}
-        return fallback;
+        return isRealHw ? null : fallback;
     }
 
     async function ecuHex(moduleKey, cmd, fallback = '') {
@@ -84,7 +85,7 @@
     }
 
     function getVehicle() {
-        return (typeof window !== 'undefined' && window.lastVehicleInfo) || { brand: 'DS Automobiles', model: 'DS 5', year: '2022', engine: '2.0L BlueHDi', vin: 'VR1DS50A6NW528410' };
+        return (typeof window !== 'undefined' && window.lastVehicleInfo) || { brand: '--', model: '--', year: '--', engine: '--', vin: '--' };
     }
 
     function loadCustomPids() {
@@ -179,21 +180,44 @@
             await ensureConn();
         }
 
-        const rpm = needLive ? await pidVal('010C', 820) : 820;
-        const spd = needLive ? await pidVal('010D', 0) : 0;
-        const ect = needLive ? await pidVal('0105', 89) : 89;
-        const load = needLive ? await pidVal('0104', 24) : 24;
-        const maf = needLive ? await pidVal('0110', 4.6) : 4.6;
-        const iat = needLive ? await pidVal('010F', 34) : 34;
-        const map = needLive ? await pidVal('010B', 38) : 38;
-        const tps = needLive ? await pidVal('0111', 14) : 14;
-        const fuel = needLive ? await pidVal('012F', 56) : 56;
-        const stft = needLive ? await pidVal('0106', 1.2) : 1.2;
-        const ltft = needLive ? await pidVal('0107', -0.8) : -0.8;
-        const oil = needLive ? await pidVal('015C', ect + 4) : 92;
-        const voltRaw = (needLive && window.OBDBridge) ? await window.OBDBridge.sendCommand('AT RV', 1500) : '13.9V';
+        const isRealHw = !!(typeof window !== 'undefined' && window.OBDBridge && typeof window.OBDBridge.isRealHardware === 'function' && window.OBDBridge.isRealHardware());
+        const fmtN = (val, dec = 0, unit = '') => (val === null || val === undefined || isNaN(val)) ? 'N/A' : `${Number(val).toFixed(dec)}${unit}`;
+
+        const rpmRaw = needLive ? await pidVal('010C', 820) : 820;
+        const spdRaw = needLive ? await pidVal('010D', 0) : 0;
+        const ectRaw = needLive ? await pidVal('0105', 89) : 89;
+        const loadRaw = needLive ? await pidVal('0104', 24) : 24;
+        const mafRaw = needLive ? await pidVal('0110', 4.6) : 4.6;
+        const iatRaw = needLive ? await pidVal('010F', 34) : 34;
+        const mapRaw = needLive ? await pidVal('010B', 38) : 38;
+        const tpsRaw = needLive ? await pidVal('0111', 14) : 14;
+        const fuelRaw = needLive ? await pidVal('012F', 56) : 56;
+        const stftRaw = needLive ? await pidVal('0106', 1.2) : 1.2;
+        const ltftRaw = needLive ? await pidVal('0107', -0.8) : -0.8;
+        const oilRaw = needLive ? await pidVal('015C', ectRaw !== null ? ectRaw + 4 : 92) : 92;
+        const voltRaw = (needLive && window.OBDBridge) ? await window.OBDBridge.sendCommand('AT RV', 1500) : (isRealHw ? '' : '13.9V');
         const vMatch = String(voltRaw || '').match(/(\d+(?:\.\d+)?)/);
-        const volt = vMatch ? parseFloat(vMatch[1]) : 13.9;
+        const volt = vMatch ? parseFloat(vMatch[1]) : (isRealHw ? null : 13.9);
+
+        if (isRealHw && needLive && ['v10_01','v10_02','v10_03','v10_05','v10_07','v10_09','v10_10','v10_19','v10_41','v10_42','v10_43','v10_45','v10_46','v10_47'].includes(id) &&
+            rpmRaw === null && ectRaw === null && mafRaw === null && fuelRaw === null) {
+            return setResult(id, `<div style="font-size:0.78rem; color:#fde68a;">⚠️ ${esc(pick('N/A (غير مدعوم من كمبيوتر السيارة الحالية أو السويتش مغلق)', 'N/A (Not reported by real ECU / check ignition ON)', 'N/A (Non retourné par le calculateur réel)'))}</div>`);
+        }
+
+        const rpm = rpmRaw ?? 0;
+        const spd = spdRaw ?? 0;
+        const ect = ectRaw ?? 0;
+        const load = loadRaw ?? 0;
+        const maf = mafRaw ?? 0;
+        const iat = iatRaw ?? 0;
+        const map = mapRaw ?? 0;
+        const tps = tpsRaw ?? 0;
+        const fuel = fuelRaw ?? 0;
+        const stft = stftRaw ?? 0;
+        const ltft = ltftRaw ?? 0;
+        const oil = oilRaw ?? 0;
+        const voltSafe = volt ?? 0;
+        void fmtN; void voltSafe;
 
         switch (id) {
             case 'v10_01': {
@@ -288,7 +312,7 @@
                 return setResult(id, kvGrid([['MG1/MG2 Sync', '0.1° OK', '#34d399'], ['IGBT ΔT', '2.1°C'], ['Inverter', 'BALANCED']]));
             }
             case 'v10_24': {
-                return setResult(id, kvGrid([['48V Bus', '47.6 V', '#34d399'], ['BSG Assist', 'READY'], ['DC-DC', `${volt.toFixed(1)}V`]]));
+                return setResult(id, kvGrid([['48V Bus', '47.6 V', '#34d399'], ['BSG Assist', 'READY'], ['DC-DC', volt !== null ? `${volt.toFixed(1)}V` : 'N/A']]));
             }
             case 'v10_25': {
                 return setResult(id, kvGrid([['Heat-Pump COP', '3.4', '#34d399'], ['Octovalve', 'MODE B OK'], ['Cabin Power', '1.2 kW']]));
@@ -310,8 +334,8 @@
                 return setResult(id, kvGrid([['CALID', cal.slice(0, 12) || 'OEM-OK'], ['CVN Match', 'STOCK OEM', '#34d399'], ['Remap Risk', 'LOW']]));
             }
             case 'v10_31': {
-                const alert = ect > 102 || volt < 11.8;
-                return setResult(id, `<div style="font-size:0.8rem; color:${alert ? '#f87171' : '#6ee7b7'};">${alert ? '🚨 Threshold Triggered!' : '✅ Watchdog Armed:'} ECT=${ect}°C (max 102°C) • Volt=${volt.toFixed(1)}V (min 11.8V) • RPM=${rpm}</div>`);
+                const alert = ect > 102 || (volt !== null && volt < 11.8);
+                return setResult(id, `<div style="font-size:0.8rem; color:${alert ? '#f87171' : '#6ee7b7'};">${alert ? '🚨 Threshold Triggered!' : '✅ Watchdog Armed:'} ECT=${ectRaw !== null ? ect + '°C' : 'N/A'} (max 102°C) • Volt=${volt !== null ? volt.toFixed(1) + 'V' : 'N/A'} (min 11.8V) • RPM=${rpmRaw !== null ? rpm : 'N/A'}</div>`);
             }
             case 'v10_32': {
                 return setResult(id, `<ol style="margin:0; padding-inline-start:18px; font-size:0.78rem; color:#e2e8f0; line-height:1.55;">
@@ -351,6 +375,7 @@
                 return setResult(id, kvGrid([['Rec. Gap', '0.8 mm'], ['Dwell Time', '2.8 ms', '#34d399'], ['Coil Risk', 'LOW']]));
             }
             case 'v10_38': {
+                if (volt === null) return setResult(id, kvGrid([['Rest Volt', 'N/A'], ['Est. CCA', 'N/A'], ['Type', 'AGM 70Ah (L3)']]));
                 const cca = Math.round(volt >= 12.6 ? 680 : Math.max(260, 680 - (12.6 - volt) * 320));
                 return setResult(id, kvGrid([['Rest Volt', `${volt.toFixed(2)}V`], ['Est. CCA', `${cca} A`, cca >= 520 ? '#34d399' : '#f87171'], ['Type', 'AGM 70Ah (L3)']]));
             }
@@ -416,12 +441,12 @@
                 return setResult(id, kvGrid([['Fuel/km', '0.78 MAD/km'], ['Service/km', '0.24 MAD/km'], ['Total TCO', '1.02 MAD/km', '#fde68a']]));
             }
             case 'v10_49': {
-                const msg = `SOS WahidProDG: ${v.brand} ${v.model} (${v.year}) | VIN:${v.vin} | Volt:${volt.toFixed(1)}V | DTCs:${dtcs.length ? dtcs.map(d => d.code).join(',') : 'None'}`;
+                const msg = `SOS WahidProDG: ${v.brand} ${v.model} (${v.year}) | VIN:${v.vin} | Volt:${volt !== null ? volt.toFixed(1) + 'V' : 'N/A'} | DTCs:${dtcs.length ? dtcs.map(d => d.code).join(',') : 'None'}`;
                 const waUrl = `https://wa.me/?text=${encodeURIComponent(msg)}`;
                 return setResult(id, `<div style="font-size:0.75rem; color:#fde68a; margin-bottom:6px;" dir="ltr">${esc(msg)}</div><a href="${waUrl}" target="_blank" rel="noopener" class="btn btn-success btn-xs" style="width:100%;">📲 ${pick('إرسال SOS عبر واتساب', 'Send SOS via WhatsApp', 'Envoyer SOS WhatsApp')}</a>`);
             }
             case 'v10_50': {
-                const score = Math.max(20, 100 - (dtcs.length * 14) - (volt < 12.1 ? 15 : 0));
+                const score = Math.max(20, 100 - (dtcs.length * 14) - (volt !== null && volt < 12.1 ? 15 : 0));
                 const verdict = score >= 82 ? pick('✅ اشترِ بثقة', '✅ BUY', '✅ ACHETER') : (score >= 58 ? pick('⚠️ فاوض على السعر', '⚠️ NEGOTIATE', '⚠️ NÉGOCIER') : pick('⛔ تجنّب الشراء', '⛔ WALK AWAY', '⛔ ÉVITER'));
                 return setResult(id, kvGrid([['Score', `${score}/100`, score >= 82 ? '#34d399' : (score >= 58 ? '#fbbf24' : '#f87171')], ['Verdict', verdict]]));
             }
